@@ -1019,8 +1019,8 @@ function test1973_plainTextAndUtf8Strings() {
   const string = MediaUrn.fromString(MEDIA_STRING);
   for (const urn of [
     MEDIA_TXT, MEDIA_MD, MEDIA_RST, MEDIA_LOG, MEDIA_TEXTABLE_PAGE,
-    'media:digitized;enc=utf8;ext=txt;plain-text',
-    'media:enc=utf8;ext=txt;image-description;plain-text',
+    'media:enc=utf8;text=prose;text-kind=digitized',
+    'media:enc=utf8;text=prose;text-kind=image-description',
   ]) {
     assert(MediaUrn.fromString(urn).conformsTo(plain), `${urn} is plain text`);
   }
@@ -1083,8 +1083,8 @@ function test074_mediaUrnMatching() {
   assert(pdfUrn.conformsTo(pdfPattern), 'MEDIA_PDF should conform to media:document;ext=pdf');
 
   const mdUrn = MediaUrn.fromString(MEDIA_MD);
-  const mdPattern = MediaUrn.fromString('media:ext=md;plain-text');
-  assert(mdUrn.conformsTo(mdPattern), 'MEDIA_MD should conform to media:ext=md;plain-text');
+  const mdPattern = MediaUrn.fromString('media:ext=md;text=prose');
+  assert(mdUrn.conformsTo(mdPattern), 'MEDIA_MD should conform to media:ext=md;text=prose');
 
   // Same URN conforms to itself
   assert(pdfUrn.conformsTo(pdfUrn), 'Same URN should conform to itself');
@@ -1500,10 +1500,10 @@ function test6208_CapFabGetOutgoingConformsToMatching() {
   const graph = new CapFab();
   graph.addCap(makeGraphCap('media:enc=utf8', 'media:embedding-vector', 'Embed text'), 'registry');
 
-  // 'media:enc=utf8;ext=txt;plain-text' conforms to 'media:enc=utf8' — renderer relies on
+  // 'media:enc=utf8;ext=txt;text=prose' conforms to 'media:enc=utf8' — renderer relies on
   // this for the browse-mode fan-out from specific source URNs to caps that
   // accept a broader media pattern.
-  const outgoingFromSpecific = graph.getOutgoing('media:enc=utf8;ext=txt;plain-text');
+  const outgoingFromSpecific = graph.getOutgoing('media:enc=utf8;ext=txt;text=prose');
   assertEqual(outgoingFromSpecific.length, 1, 'Specific URN must match broader cap input');
 
   // The broad URN still matches its own edge.
@@ -1654,7 +1654,7 @@ function test304_mediaAvailabilityOutputConstant() {
   const urn = MediaUrn.fromString(MEDIA_AVAILABILITY_OUTPUT);
   assertEqual(urn.exactValue('fmt'), 'json', 'model-availability is a JSON record');
   assertEqual(urn.exactValue('enc'), 'utf8', 'a JSON record is UTF-8');
-  assert(!urn.hasMarkerTag('plain-text'), 'a JSON record is not plain text');
+  assertEqual(urn.getTag('text'), undefined, 'a JSON record is not a text');
   assert(urn.isRecord(), 'model-availability must be record');
   const reparsed = MediaUrn.fromString(urn.toString());
   assert(urn.conformsTo(reparsed), 'roundtrip must match original');
@@ -1665,7 +1665,7 @@ function test305_mediaPathOutputConstant() {
   const urn = MediaUrn.fromString(MEDIA_PATH_OUTPUT);
   assertEqual(urn.exactValue('fmt'), 'json', 'model-path is a JSON record');
   assertEqual(urn.exactValue('enc'), 'utf8', 'a JSON record is UTF-8');
-  assert(!urn.hasMarkerTag('plain-text'), 'a JSON record is not plain text');
+  assertEqual(urn.getTag('text'), undefined, 'a JSON record is not a text');
   assert(urn.isRecord(), 'model-path must be record');
   const reparsed = MediaUrn.fromString(urn.toString());
   assert(urn.conformsTo(reparsed), 'roundtrip must match original');
@@ -1964,10 +1964,10 @@ const sampleRegistry = {
       cap_groups: [
         {
           name: 'text-processing',
-          adapter_urns: ['media:enc=utf8;ext=txt;plain-text'],
+          adapter_urns: ['media:enc=utf8;ext=txt;text=prose'],
           caps: [
             {
-              urn: 'cap:in="media:enc=utf8;ext=txt;plain-text";disbind;out="media:disbound-page;enc=utf8;list"',
+              urn: 'cap:in="media:enc=utf8;ext=txt;text=prose";disbind;out="media:disbound-page;enc=utf8;list"',
               title: 'Disbind Text',
               description: 'Extract text pages'
             }
@@ -3471,7 +3471,7 @@ function test560_withInOutSpec() {
   // Chain both
   const changedBoth = cap.withInSpec('media:document;ext=pdf').withOutSpec(MEDIA_TXT);
   assertEqual(changedBoth.getInSpec(), 'media:document;ext=pdf', 'Chain should set inSpec');
-  assertEqual(changedBoth.getOutSpec(), 'media:enc=utf8;ext=txt;plain-text', 'Chain should set outSpec');
+  assertEqual(changedBoth.getOutSpec(), 'media:enc=utf8;ext=txt;text=prose', 'Chain should set outSpec');
 
   const identity = CapUrn.fromString('cap:effect=none');
   assertThrows(
@@ -4224,7 +4224,7 @@ function test825_dispatchRequestUnconstrainedInput() {
 // request spelled that way asked for a cap that takes everything, and found
 // none. The unknown side asks nothing; the stated side is held to.
 function test12368_aQuestionMayLeaveASideUnknown() {
-  const pages = CapUrn.fromString('cap:disbind;in="media:document;ext=pdf";out="media:enc=utf8;ext=txt;page;plain-text"');
+  const pages = CapUrn.fromString('cap:disbind;in="media:document;ext=pdf";out="media:enc=utf8;ext=txt;text=prose"');
   const toJpeg = CapUrn.fromString('cap:convert-image;in="media:ext=png;image";out="media:ext=jpeg;image"');
   const someImage = CapUrn.fromString('cap:render;in="media:document;ext=pdf";out="media:ext;image"');
   const passesThrough = CapUrn.fromString('cap:decimate-sequence;effect=none');
@@ -4563,24 +4563,24 @@ function test128_effectDispatchRequiresExplicitWildcard() {
 // --- CapUrn.isEquivalent/isComparable tests ---
 
 function test6444_Machine_capUrnIsEquivalent() {
-  const a = CapUrn.fromString('cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;plain-text"');
-  const b = CapUrn.fromString('cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;plain-text"');
+  const a = CapUrn.fromString('cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;text=prose"');
+  const b = CapUrn.fromString('cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;text=prose"');
   assert(a.isEquivalent(b), 'Same cap URNs should be equivalent');
-  const c = CapUrn.fromString('cap:in="media:document;ext=pdf";summarize;out="media:enc=utf8;ext=txt;plain-text"');
+  const c = CapUrn.fromString('cap:in="media:document;ext=pdf";summarize;out="media:enc=utf8;ext=txt;text=prose"');
   assert(!a.isEquivalent(c), 'Different cap URNs should not be equivalent');
 }
 
 // TEST6446: Machine cap urn is comparable
 function test6446_Machine_capUrnIsComparable() {
-  const general = CapUrn.fromString('cap:in="media:document;ext=pdf";out="media:enc=utf8;ext=txt;plain-text"');
-  const specific = CapUrn.fromString('cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;plain-text"');
+  const general = CapUrn.fromString('cap:in="media:document;ext=pdf";out="media:enc=utf8;ext=txt;text=prose"');
+  const specific = CapUrn.fromString('cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;text=prose"');
   assert(general.isComparable(specific), 'General should be comparable to specific');
   assert(specific.isComparable(general), 'isComparable should be symmetric');
 }
 
 // TEST6448: Machine cap urn in media urn
 function test6448_Machine_capUrnInMediaUrn() {
-  const cap = CapUrn.fromString('cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;plain-text"');
+  const cap = CapUrn.fromString('cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;text=prose"');
   const inUrn = cap.inMediaUrn();
   assert(inUrn instanceof MediaUrn, 'inMediaUrn should return MediaUrn');
   assert(inUrn.isEquivalent(MediaUrn.fromString('media:document;ext=pdf')), 'inMediaUrn should be media:document;ext=pdf');
@@ -4588,10 +4588,10 @@ function test6448_Machine_capUrnInMediaUrn() {
 
 // TEST6449: Machine cap urn out media urn
 function test6449_Machine_capUrnOutMediaUrn() {
-  const cap = CapUrn.fromString('cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;plain-text"');
+  const cap = CapUrn.fromString('cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;text=prose"');
   const outUrn = cap.outMediaUrn();
   assert(outUrn instanceof MediaUrn, 'outMediaUrn should return MediaUrn');
-  assert(outUrn.isEquivalent(MediaUrn.fromString('media:enc=utf8;ext=txt;plain-text')), 'outMediaUrn should be media:enc=utf8;ext=txt;plain-text');
+  assert(outUrn.isEquivalent(MediaUrn.fromString('media:enc=utf8;ext=txt;text=prose')), 'outMediaUrn should be media:enc=utf8;ext=txt;text=prose');
 }
 
 // --- MediaUrn.isEquivalent/isComparable tests ---
@@ -4600,14 +4600,14 @@ function test6450_Machine_mediaUrnIsEquivalent() {
   const a = MediaUrn.fromString('media:document;ext=pdf');
   const b = MediaUrn.fromString('media:document;ext=pdf');
   assert(a.isEquivalent(b), 'Same media URNs should be equivalent');
-  const c = MediaUrn.fromString('media:enc=utf8;ext=txt;plain-text');
+  const c = MediaUrn.fromString('media:enc=utf8;ext=txt;text=prose');
   assert(!a.isEquivalent(c), 'Different media URNs should not be equivalent');
 }
 
 // TEST6451: Machine media urn is comparable
 function test6451_Machine_mediaUrnIsComparable() {
   const general = MediaUrn.fromString('media:enc=utf8');
-  const specific = MediaUrn.fromString('media:enc=utf8;ext=txt;plain-text');
+  const specific = MediaUrn.fromString('media:enc=utf8;ext=txt;text=prose');
   assert(general.isComparable(specific), 'General should be comparable to specific');
   assert(specific.isComparable(general), 'isComparable should be symmetric');
   const unrelated = MediaUrn.fromString('media:document;ext=pdf');
@@ -4621,7 +4621,7 @@ function test6451_Machine_mediaUrnIsComparable() {
 
 const REGISTRY = 'https://fabric.example';
 const PDF = 'media:document;ext=pdf';
-const TEXT = 'media:enc=utf8;ext=txt;plain-text';
+const TEXT = 'media:enc=utf8;ext=txt;text=prose';
 const PAGES = 'media:integer;max-pages';
 const WHOLE = 'media:integer';
 const COUNT = 'media:integer;page-count';
@@ -4855,6 +4855,61 @@ async function test7211_aCapNamingAPublishedTypeRefinedByAbsenceIsHeld() {
   }
   assertEqual(asked.filter(url => url === mediaUrl).length, 1, 'the base definition is fetched once');
   assertEqual(asked.filter(url => url.includes('/media/')).length, 1, 'and no other media definition');
+}
+
+/** A registry serving a cap taking prose or pip requirements content and
+ * giving JSON, and the prose, pip requirements and JSON definitions; its
+ * manifest names the cap and the definitions `listed`. */
+async function setProbeRegistry(listed) {
+  const textContent = 'media:enc=utf8;text=prose|pip-requirements;!ext';
+  const json = 'media:enc=utf8;fmt=json';
+  const capUrn = CapUrn.fromString(`cap:in="${textContent}";out="${json}";set-probe`).toString();
+  const titles = { 'media:enc=utf8;text=prose': 'Prose', 'media:enc=utf8;text=pip-requirements': 'Pip Requirements', [json]: 'JSON' };
+  const objects = new Map();
+  const at = async (kind, name) => `${REGISTRY}/${kind}/${await sha256OfText(name)}/1.json`;
+  objects.set(`${REGISTRY}/charter.json`, fabricCharterJSON(REGISTRY));
+  const media = {};
+  for (const urn of listed) media[MediaUrn.fromString(urn).toString()] = 1;
+  objects.set(`${REGISTRY}/manifest/12.json`, { version: 12, previous: 11, caps: { [capUrn]: 1 }, media, aliases: {}, dims: {} });
+  objects.set(await at('caps', capUrn), {
+    urn: capUrn, title: 'Set probe', aliases: ['set-probe'], version: 1,
+    args: [{ media_urn: textContent, name: 'input', required: true, sources: [{ stdin: textContent }] }],
+    outputs: [{ media_urn: json, name: 'output', output_description: 'out' }],
+  });
+  for (const [urn, title] of Object.entries(titles)) objects.set(await at('media', MediaUrn.fromString(urn).toString()), mediaJSON(urn, title, 1));
+  const asked = [];
+  const fetch = async url => {
+    const bare = url.split('?')[0];
+    asked.push(bare);
+    if (!objects.has(bare)) return { status: 404, ok: false, json: async () => ({}) };
+    return { status: 200, ok: true, json: async () => JSON.parse(JSON.stringify(objects.get(bare))) };
+  };
+  return { client: new FabricRegistryClient(REGISTRY, 12, { fetch }), capUrn, textContent, asked };
+}
+
+// TEST7350: a cap naming a set of values (prose or pip requirements content)
+// is held with the definition of each shape of its base: the registry fetches
+// the prose and the pip requirements definitions, each once, and the cap keeps
+// its URN as written.
+async function test7350_aCapNamingASetOfValuesIsHeldWithEachShape() {
+  const prose = 'media:enc=utf8;text=prose';
+  const pip = 'media:enc=utf8;text=pip-requirements';
+  const { client, capUrn, textContent, asked } = await setProbeRegistry([prose, pip, 'media:enc=utf8;fmt=json']);
+  const held = await client.getCap(capUrn);
+  assertEqual(held.urn.getInSpec(), MediaUrn.fromString(textContent).toString(), 'the cap keeps its input as written');
+  assertEqual(client.mediaDefinition(prose).title, 'Prose', 'the prose definition is held');
+  assertEqual(client.mediaDefinition(pip).title, 'Pip Requirements', 'the pip requirements definition is held');
+  assertEqual(asked.filter(url => url.includes('/media/')).length, 3, 'its three media definitions, each once');
+}
+
+// TEST7351: a manifest holding the prose definition and not the pip
+// requirements one refuses a cap naming both, naming the shape it lacks.
+async function test7351_aShapeTheManifestLacksIsRefusedByName() {
+  const { client, capUrn, textContent } = await setProbeRegistry(['media:enc=utf8;text=prose', 'media:enc=utf8;fmt=json']);
+  const error = await refusedRegistry(client.getCap(capUrn), FabricRegistryErrorCodes.NOT_FOUND, 'a shape the manifest lacks');
+  assertEqual(error.message,
+    `cap '${capUrn}' references media URN '${MediaUrn.fromString(textContent).toString()}', whose shape 'media:enc=utf8;text=pip-requirements' is not in manifest v12`,
+    'the refusal names the shape');
 }
 
 // TEST7212: a media URN written as a reference resolves to the published definition without every tag that lets its key be absent (!k, ?k, k?=v); a tag that requires its key (k, k=v, k!=v) stays, and a URN with none is its own base.
@@ -5709,7 +5764,7 @@ function test12872_Renderer_browsePathIsAMachine() {
     outputs: [{ media_urn: output, name: 'output', output_description: title }],
   });
   const pdf = 'media:document;ext=pdf';
-  const text = 'media:enc=utf8;ext=txt;plain-text';
+  const text = 'media:enc=utf8;ext=txt;text=prose';
   const summary = 'media:enc=utf8;summary';
   const built = rendererBuildBrowseGraphData([
     record(`cap:in="${pdf}";extract;out="${text}"`, 'Extract', 'extract-pdf', pdf, text, 'PDF', 'Text'),
@@ -5736,10 +5791,10 @@ function test6483_Renderer_buildBrowseGraphData_rejectsMissingMediaTitles() {
   try {
     rendererBuildBrowseGraphData([
       {
-        urn: 'cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;plain-text"',
+        urn: 'cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;text=prose"',
         title: 'Extract Text',
         in_spec: 'media:document;ext=pdf',
-        out_spec: 'media:enc=utf8;ext=txt;plain-text',
+        out_spec: 'media:enc=utf8;ext=txt;text=prose',
         in_media_title: 'PDF',
         out_media_title: '',
       },
@@ -5871,8 +5926,8 @@ function test6487_Renderer_classifyStrandCapSteps_capFlags() {
     makeForEachStep('media:document;ext=pdf;list'),
     makeCapStep('cap:in="media:document;ext=pdf";a;out="media:ext=png;image"', 'a', 'media:document;ext=pdf', 'media:ext=png;image', false, false),
     makeCapStep('cap:in="media:ext=png;image";b;out="media:ext=jpg"', 'b', 'media:ext=png;image', 'media:ext=jpg', false, false),
-    makeCapStep('cap:in="media:ext=jpg";c;out="media:ext=txt;plain-text"', 'c', 'media:ext=jpg', 'media:ext=txt;plain-text', false, false),
-    makeCollectStep('media:ext=txt;plain-text'),
+    makeCapStep('cap:in="media:ext=jpg";c;out="media:ext=txt;text=prose"', 'c', 'media:ext=jpg', 'media:ext=txt;text=prose', false, false),
+    makeCollectStep('media:ext=txt;text=prose'),
   ]);
   const { capStepIndices, capFlags } = rendererClassifyStrandCapSteps(steps);
   assertEqual(capStepIndices.length, 3, 'three cap steps');
@@ -5983,12 +6038,12 @@ function test6492_Renderer_buildStrandGraphData_foreachCollectSpan() {
     target_media_urn: 'media:txt;list',
     steps: wireLinearStepInputs([
       makeForEachStep('media:document;ext=pdf;list'),
-      makeCapStep('cap:in="media:document;ext=pdf";extract;out="media:ext=txt;plain-text"', 'extract', 'media:document;ext=pdf', 'media:ext=txt;plain-text', false, false),
-      makeCollectStep('media:ext=txt;plain-text'),
+      makeCapStep('cap:in="media:document;ext=pdf";extract;out="media:ext=txt;text=prose"', 'extract', 'media:document;ext=pdf', 'media:ext=txt;text=prose', false, false),
+      makeCollectStep('media:ext=txt;text=prose'),
     ]),
   }, {
     'media:document;ext=pdf;list': 'PDF List',
-    'media:ext=txt;plain-text': 'Plain Text',
+    'media:ext=txt;text=prose': 'Plain Text',
     'media:txt;list': 'Text List',
   });
   const built = rendererBuildStrandGraphData(payload);
@@ -6131,12 +6186,12 @@ function test6496_Renderer_collapseStrand_singleCapBodyKeepsCapOwnLabel() {
     target_media_urn: 'media:txt;list',
     steps: wireLinearStepInputs([
       makeForEachStep('media:document;ext=pdf;list'),
-      makeCapStep('cap:in="media:document;ext=pdf";extract;out="media:ext=txt;plain-text"', 'extract', 'media:document;ext=pdf', 'media:ext=txt;plain-text', false, false),
-      makeCollectStep('media:ext=txt;plain-text'),
+      makeCapStep('cap:in="media:document;ext=pdf";extract;out="media:ext=txt;text=prose"', 'extract', 'media:document;ext=pdf', 'media:ext=txt;text=prose', false, false),
+      makeCollectStep('media:ext=txt;text=prose'),
     ]),
   }, {
     'media:document;ext=pdf;list': 'PDF List',
-    'media:ext=txt;plain-text': 'Plain Text',
+    'media:ext=txt;text=prose': 'Plain Text',
     'media:txt;list': 'Text List',
   });
   const built = rendererBuildStrandGraphData(payload);
@@ -6583,12 +6638,12 @@ function test6504_Renderer_buildRunGraphData_pagesSuccessesAndFailures() {
   // failures.
   const strand = {
     source_media_urn: 'media:document;ext=pdf;list',
-    target_media_urn: 'media:ext=txt;plain-text',
+    target_media_urn: 'media:ext=txt;text=prose',
     steps: wireLinearStepInputs([
       makeForEachStep('media:document;ext=pdf;list'),
       makeCapStep('cap:in="media:document;ext=pdf";a;out="media:ext=png;image"', 'a', 'media:document;ext=pdf', 'media:ext=png;image', false, false),
-      makeCapStep('cap:in="media:ext=png;image";b;out="media:ext=txt;plain-text"', 'b', 'media:ext=png;image', 'media:ext=txt;plain-text', false, false),
-      makeCollectStep('media:ext=txt;plain-text'),
+      makeCapStep('cap:in="media:ext=png;image";b;out="media:ext=txt;text=prose"', 'b', 'media:ext=png;image', 'media:ext=txt;text=prose', false, false),
+      makeCollectStep('media:ext=txt;text=prose'),
     ]),
   };
   const outcomes = [];
@@ -6615,7 +6670,7 @@ function test6504_Renderer_buildRunGraphData_pagesSuccessesAndFailures() {
       'media:document;ext=pdf;list': 'PDF List',
       'media:document;ext=pdf': 'PDF',
       'media:ext=png;image': 'PNG',
-      'media:ext=txt;plain-text': 'Text',
+      'media:ext=txt;text=prose': 'Text',
     },
     body_outcomes: outcomes,
     visible_success_count: 3,
@@ -6651,11 +6706,11 @@ function test6505_Renderer_buildRunGraphData_unattributedFailureStopsAtEntry() {
   // replica emits 1 entry node + 1 body cap node = 2 nodes.
   const strand = {
     source_media_urn: 'media:document;ext=pdf;list',
-    target_media_urn: 'media:ext=txt;plain-text',
+    target_media_urn: 'media:ext=txt;text=prose',
     steps: wireLinearStepInputs([
       makeForEachStep('media:document;ext=pdf;list'),
-      makeCapStep('cap:in="media:document;ext=pdf";a;out="media:ext=txt;plain-text"', 'a', 'media:document;ext=pdf', 'media:ext=txt;plain-text', false, false),
-      makeCollectStep('media:ext=txt;plain-text'),
+      makeCapStep('cap:in="media:document;ext=pdf";a;out="media:ext=txt;text=prose"', 'a', 'media:document;ext=pdf', 'media:ext=txt;text=prose', false, false),
+      makeCollectStep('media:ext=txt;text=prose'),
     ]),
   };
   const payload = {
@@ -6663,7 +6718,7 @@ function test6505_Renderer_buildRunGraphData_unattributedFailureStopsAtEntry() {
     media_display_names: {
       'media:document;ext=pdf;list': 'PDF List',
       'media:document;ext=pdf': 'PDF',
-      'media:ext=txt;plain-text': 'Text',
+      'media:ext=txt;text=prose': 'Text',
     },
     body_outcomes: [
       { body_index: 0, foreach_token_id: strand.steps[0].token_id, success: false, cap_urns: [], saved_paths: [], total_bytes: 0, duration_ms: 0, failed_token_id: null, failed_arg_urn: null, error: 'unknown' },
@@ -6944,8 +6999,8 @@ function test6510_Renderer_buildRunGraphData_closedForeachSuccessMergesAtCollect
     target_media_urn: 'media:txt;list',
     steps: wireLinearStepInputs([
       makeForEachStep('media:document;ext=pdf;list'),
-      makeCapStep('cap:in="media:document;ext=pdf";extract;out="media:ext=txt;plain-text"', 'extract', 'media:document;ext=pdf', 'media:ext=txt;plain-text', false, false),
-      makeCollectStep('media:ext=txt;plain-text'),
+      makeCapStep('cap:in="media:document;ext=pdf";extract;out="media:ext=txt;text=prose"', 'extract', 'media:document;ext=pdf', 'media:ext=txt;text=prose', false, false),
+      makeCollectStep('media:ext=txt;text=prose'),
     ]),
   };
   const payload = {
@@ -6953,7 +7008,7 @@ function test6510_Renderer_buildRunGraphData_closedForeachSuccessMergesAtCollect
     media_display_names: {
       'media:document;ext=pdf;list': 'PDF List',
       'media:document;ext=pdf': 'PDF',
-      'media:ext=txt;plain-text': 'Text',
+      'media:ext=txt;text=prose': 'Text',
       'media:txt;list': 'Text List',
     },
     body_outcomes: [
@@ -7128,10 +7183,10 @@ function payloadEdge(alias, capUrn, title, assignment, outputs, extra = {}) {
   }, extra);
 }
 
-const EXTRACT_PAYLOAD_EDGE = payloadEdge('edge_0', 'cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;plain-text"',
+const EXTRACT_PAYLOAD_EDGE = payloadEdge('edge_0', 'cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;text=prose"',
   'Extract Text',
   [{ cap_arg_media_urn: 'media:document;ext=pdf', arg_name: 'input', source_node: 'n0' }],
-  [{ output_media_urn: 'media:enc=utf8;ext=txt;plain-text', output_name: 'output', node: 'n1' }]);
+  [{ output_media_urn: 'media:enc=utf8;ext=txt;text=prose', output_name: 'output', node: 'n1' }]);
 
 /** The edges of a built machine graph as `source->target:label`. */
 const drawnEdges = built => built.edges.map(e => `${e.data.source}->${e.data.target}:${e.data.label}`);
@@ -7143,7 +7198,7 @@ function test6517_Renderer_buildResolvedMachineGraphData_singleStrandLinearChain
     strands: [{
       nodes: [
         { id: 'n0', urn: 'media:document;ext=pdf', title: 'PDF' },
-        { id: 'n1', urn: 'media:enc=utf8;ext=txt;plain-text', title: 'Plain Text' },
+        { id: 'n1', urn: 'media:enc=utf8;ext=txt;text=prose', title: 'Plain Text' },
         { id: 'n2', urn: 'media:embedding;record', title: 'Embedding Record' },
       ],
       edges: [
@@ -7245,7 +7300,7 @@ function test6520_Renderer_buildResolvedMachineGraphData_multiStrandKeepsStrands
       {
         nodes: [
           { id: 'n0', urn: 'media:document;ext=pdf', title: 'PDF' },
-          { id: 'n1', urn: 'media:enc=utf8;ext=txt;plain-text', title: 'Plain Text' },
+          { id: 'n1', urn: 'media:enc=utf8;ext=txt;text=prose', title: 'Plain Text' },
         ],
         edges: [EXTRACT_PAYLOAD_EDGE],
         input_anchor_nodes: ['n0'],
@@ -8130,12 +8185,12 @@ function test1980_aliasNamesLowercaseOnlyAsciiLetters() {
 // declares two is an error naming it. A body that still carries a stored
 // `default_model_spec` is read, and the stored value is not used.
 function test1983_theDefaultModelIsTheModelSpecArgumentsDefault() {
-  const prompt = { media_urn: 'media:enc=utf8;plain-text', name: 'prompt', required: true, sources: [{ stdin: 'media:enc=utf8;plain-text' }] };
+  const prompt = { media_urn: 'media:enc=utf8;text=prose', name: 'prompt', required: true, sources: [{ stdin: 'media:enc=utf8;text=prose' }] };
   const model = (name, defaultValue) => Object.assign(
     { media_urn: 'media:candle;enc=utf8;llm;model-spec', name, required: false, sources: [{ cli_flag: `--${name}` }] },
     defaultValue === undefined ? {} : { default_value: defaultValue });
   const cap = (args, extra = {}) => Cap.fromJSON(Object.assign({
-    urn: 'cap:in="media:enc=utf8;plain-text";generate;out="media:enc=utf8;ext=txt;plain-text"',
+    urn: 'cap:in="media:enc=utf8;text=prose";generate;out="media:enc=utf8;ext=txt;text=prose"',
     title: 'Generate', aliases: ['generate'], args,
   }, extra));
 
@@ -8544,7 +8599,7 @@ function test1514_installSourceVocabularyTolerance() {
 function test1450_planRequestDefaults() {
   const request = new plannerNS.PlanRequest({
     sources: [{ mediaUrn: 'media:document;ext=pdf', isSequence: false }],
-    exactTargets: ['media:enc=utf8;ext=txt;plain-text'],
+    exactTargets: ['media:enc=utf8;ext=txt;text=prose'],
   });
   assertEqual(request.isConfigured, false, 'defaults are not configured');
   const wire = request.toProtoJSON();
@@ -8563,19 +8618,19 @@ function test1450_planRequestDefaults() {
 function test1451_planRequestKnobValidation() {
   assertThrowsPlanState(() => new plannerNS.PlanRequest({
     sources: [{ mediaUrn: 'media:document;ext=pdf', isSequence: false }],
-    exactTargets: ['media:enc=utf8;ext=txt;plain-text'],
+    exactTargets: ['media:enc=utf8;ext=txt;text=prose'],
     convergenceLocation: 'at-depth',
   }), 'at-depth without a depth must throw');
 
   assertThrowsPlanState(() => new plannerNS.PlanRequest({
     sources: [{ mediaUrn: 'media:document;ext=pdf', isSequence: false }],
-    exactTargets: ['media:enc=utf8;ext=txt;plain-text'],
+    exactTargets: ['media:enc=utf8;ext=txt;text=prose'],
     convergenceAtDepth: 2,
   }), 'a depth without at-depth must throw');
 
   const ranked = new plannerNS.PlanRequest({
     sources: [{ mediaUrn: 'media:document;ext=pdf', isSequence: false }],
-    exactTargets: ['media:enc=utf8;ext=txt;plain-text'],
+    exactTargets: ['media:enc=utf8;ext=txt;text=prose'],
     ranking: 'shortest',
   });
   assertEqual(ranked.isConfigured, false, 'ranking alone never configures');
@@ -8583,7 +8638,7 @@ function test1451_planRequestKnobValidation() {
 
   const constrained = new plannerNS.PlanRequest({
     sources: [{ mediaUrn: 'media:document;ext=pdf', isSequence: false }],
-    exactTargets: ['media:enc=utf8;ext=txt;plain-text'],
+    exactTargets: ['media:enc=utf8;ext=txt;text=prose'],
     convergenceMechanism: 'collect',
   });
   assertEqual(constrained.isConfigured, true, 'a mechanism constrains');
@@ -8591,7 +8646,7 @@ function test1451_planRequestKnobValidation() {
 
   assertThrowsPlanState(() => new plannerNS.PlanRequest({
     sources: [],
-    exactTargets: ['media:enc=utf8;ext=txt;plain-text'],
+    exactTargets: ['media:enc=utf8;ext=txt;text=prose'],
   }), 'no sources must throw');
   assertThrowsPlanState(() => new plannerNS.PlanRequest({
     sources: [{ mediaUrn: 'media:document;ext=pdf', isSequence: false }],
@@ -8627,7 +8682,7 @@ function test1453_planResponseParsers() {
         notation: '[n0 -> edge_1 -> n1]',
         label: 'Convert each',
         rank: 1,
-        profile: { source_media: ['media:document;ext=pdf'], target_media: ['media:enc=utf8;ext=txt;plain-text'], apexes: [], converged: false, diverged: false },
+        profile: { source_media: ['media:document;ext=pdf'], target_media: ['media:enc=utf8;ext=txt;text=prose'], apexes: [], converged: false, diverged: false },
         cost: { cap_steps: 2, total_steps: 2, max_leg_depth: 0, intent_score: 0.5 },
       },
       {
@@ -8635,8 +8690,8 @@ function test1453_planResponseParsers() {
         label: 'Combine via text',
         rank: 0,
         profile: {
-          source_media: ['media:document;ext=pdf', 'media:ext=md;plain-text'],
-          target_media: ['media:enc=utf8;ext=txt;plain-text'],
+          source_media: ['media:document;ext=pdf', 'media:ext=md;text=prose'],
+          target_media: ['media:enc=utf8;ext=txt;text=prose'],
           apexes: [{ media_urn: 'media:enc=utf8;page', mechanism: 2, depth: 1 }],
           converged: true,
           diverged: false,
@@ -8658,7 +8713,7 @@ function test1453_planResponseParsers() {
   const targets = plannerNS.parseConvergentTargets({
     targets: [
       {
-        media_def: 'media:enc=utf8;ext=txt;plain-text',
+        media_def: 'media:enc=utf8;ext=txt;text=prose',
         display_name: 'Plain Text',
         min_total_steps: 3,
         apex: { media_urn: 'media:enc=utf8;page', mechanism: 2, depth: 1 },
@@ -9029,6 +9084,8 @@ async function runTests() {
   await runTest('TEST7168: a_manifest_the_registry_does_not_have_is_not_found', test7168_aManifestTheRegistryDoesNotHaveIsNotFound);
   await runTest('TEST7169: a_refused_definition_fetch_is_reported_as_the_refusal', test7169_aRefusedDefinitionFetchIsReportedAsTheRefusal);
   await runTest('TEST7211: a_cap_naming_a_published_type_refined_by_absence_is_held', test7211_aCapNamingAPublishedTypeRefinedByAbsenceIsHeld);
+  await runTest('TEST7350: a_cap_naming_a_set_of_values_is_held_with_each_shape', test7350_aCapNamingASetOfValuesIsHeldWithEachShape);
+  await runTest('TEST7351: a_shape_the_manifest_lacks_is_refused_by_name', test7351_aShapeTheManifestLacksIsRefusedByName);
   await runTest('TEST7212: reference_base_drops_tags_admitting_absence', test7212_referenceBaseDropsTagsAdmittingAbsence);
   await runTest('TEST7170: a_registry_that_keeps_failing_is_reported_with_its_status', test7170_aRegistryThatKeepsFailingIsReportedWithItsStatus);
   await runTest('TEST7171: a_registry_that_does_not_answer_is_reported_as_a_timeout', test7171_aRegistryThatDoesNotAnswerIsReportedAsATimeout);

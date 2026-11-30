@@ -978,7 +978,7 @@ function test12867_renderPayloadMarksTheMainInputAndOutput() {
 // is refused, as the notation would be.
 function test12871_aCapPathIsAMachine() {
   const pdf = 'media:document;ext=pdf';
-  const text = 'media:enc=utf8;ext=txt;plain-text';
+  const text = 'media:enc=utf8;ext=txt;text=prose';
   const summary = 'media:enc=utf8;summary';
   const extract = stdinCap(`cap:in="${pdf}";extract;out="${text}"`, 'extract', pdf, text);
   const summarize = stdinCap(`cap:in="${text}";summarize;out="${summary}"`, 'summarize', text, summary);
@@ -1189,8 +1189,8 @@ function test1402_gatherAmbiguityAndScalarPigeonholeFailHard() {
 }
 
 const URN_A = 'cap:in="media:document;ext=pdf";op-a;out="media:enc=utf8;page"';
-const URN_B = 'cap:in="media:ext=md;plain-text";op-b;out="media:enc=utf8;page"';
-const URN_CONCAT = 'cap:in="media:enc=utf8";concat;out="media:enc=utf8;ext=txt;plain-text"';
+const URN_B = 'cap:in="media:ext=md;text=prose";op-b;out="media:enc=utf8;page"';
+const URN_CONCAT = 'cap:in="media:enc=utf8";concat;out="media:enc=utf8;ext=txt;text=prose"';
 
 /** A wiring numbered against a nodes list, with no names and the default policy. */
 const preInterned = (tokenId, capUrn, sourceNodeIds, targets) => ({
@@ -1210,17 +1210,17 @@ const preInterned = (tokenId, capUrn, sourceNodeIds, targets) => ({
 function gatherFixture(firstProducesSequence) {
   const capA = stdinCap(URN_A, 'op_a', 'media:document;ext=pdf', 'media:enc=utf8;page');
   capA.mainOutput().is_sequence = firstProducesSequence;
-  const capB = stdinCap(URN_B, 'op_b', 'media:ext=md;plain-text', 'media:enc=utf8;page');
-  const concat = stdinCap(URN_CONCAT, 'concat', 'media:enc=utf8', 'media:enc=utf8;ext=txt;plain-text');
+  const capB = stdinCap(URN_B, 'op_b', 'media:ext=md;text=prose', 'media:enc=utf8;page');
+  const concat = stdinCap(URN_CONCAT, 'concat', 'media:enc=utf8', 'media:enc=utf8;ext=txt;text=prose');
   concat.args[0].is_sequence = true;
   const definitions = definitionsOf([capA, capB, concat]);
   // nodes: 0=pdf, 1=md, 2=page(from a), 3=page(from b), 4=txt
   const nodes = [
     media('media:document;ext=pdf'),
-    media('media:ext=md;plain-text'),
+    media('media:ext=md;text=prose'),
     media('media:enc=utf8;page'),
     media('media:enc=utf8;page'),
-    media('media:enc=utf8;ext=txt;plain-text'),
+    media('media:enc=utf8;ext=txt;text=prose'),
   ];
   return resolvePreInterned(nodes, [
     preInterned('tok-a', URN_A, [0], [2]),
@@ -1251,7 +1251,7 @@ function test1403_resolveGatherEmitsNBindingsOnSequenceArg() {
   assertEqual(strand.outputAnchors().length, 1, 'one output');
   // Anchors come by the URN they hold, not by when their node was made.
   assertEqual(strand.inputAnchors().map(anchor => anchor.toString()),
-    [canonical('media:document;ext=pdf'), canonical('media:ext=md;plain-text')], 'inputs by URN');
+    [canonical('media:document;ext=pdf'), canonical('media:ext=md;text=prose')], 'inputs by URN');
   assertEqual(strand.inputAnchorIds(), [0, 1], 'their ids');
   // The gather is written as its arg's name once per member, in item order.
   // Nodes are named in the order the canonical walk meets them.
@@ -2011,11 +2011,11 @@ function simpleCap(capUrn, stdinUrn, outUrn, slotUrn = stdinUrn) {
 const match = (sources, args) => matchSourcesToArgs(sources, sources.map(() => false), args, args.map(() => false), null);
 const refusedScalar = (sources, args) => refusedMatch(sources, args, args.map(() => false));
 
-const URN_EXTRACT = 'cap:extract;in="media:document;ext=pdf";out="media:enc=utf8;ext=txt;plain-text"';
+const URN_EXTRACT = 'cap:extract;in="media:document;ext=pdf";out="media:enc=utf8;ext=txt;text=prose"';
 const URN_EMBED = 'cap:embed;in="media:enc=utf8";out="media:vec;record"';
 
 const extractEmbedDefinitions = () => definitionsOf([
-  simpleCap(URN_EXTRACT, 'media:document;ext=pdf', 'media:enc=utf8;ext=txt;plain-text'),
+  simpleCap(URN_EXTRACT, 'media:document;ext=pdf', 'media:enc=utf8;ext=txt;text=prose'),
   simpleCap(URN_EMBED, 'media:enc=utf8', 'media:vec;record'),
 ]);
 
@@ -2029,8 +2029,8 @@ function test1188_resolveStrandNoCapStepsFailsHard() {
 
 // TEST1187: Strand resolution fails when a referenced cap is not among the definitions.
 function test1187_unknownCapErrorWhenNotInRegistry() {
-  const capUrn = 'cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;plain-text"';
-  const nodes = [media('media:document;ext=pdf'), media('media:enc=utf8;ext=txt;plain-text')];
+  const capUrn = 'cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;text=prose"';
+  const nodes = [media('media:document;ext=pdf'), media('media:enc=utf8;ext=txt;text=prose')];
   const error = thrown(() => resolvePreInterned(nodes, [preInterned('t', capUrn, [0], [1])], definitionsOf([]), 0), 'unknown cap');
   assert(isAbstraction(error, AE.UNKNOWN_CAP), error.stack);
   assert(error.message.includes('extract'), error.message);
@@ -2261,13 +2261,13 @@ function test7222_aPatchOutputNodeHoldsWhatTheCapGives() {
 
 // TEST1308: A wiring that forms a cycle is refused, naming the strand.
 function test1308_cyclicStrandFailsHard() {
-  const urnA = 'cap:in="media:document;ext=pdf";op-a;out="media:enc=utf8;ext=txt;plain-text"';
-  const urnB = 'cap:in="media:enc=utf8;ext=txt;plain-text";op-b;out="media:document;ext=pdf"';
+  const urnA = 'cap:in="media:document;ext=pdf";op-a;out="media:enc=utf8;ext=txt;text=prose"';
+  const urnB = 'cap:in="media:enc=utf8;ext=txt;text=prose";op-b;out="media:document;ext=pdf"';
   const definitions = definitionsOf([
-    simpleCap(urnA, 'media:document;ext=pdf', 'media:enc=utf8;ext=txt;plain-text'),
-    simpleCap(urnB, 'media:enc=utf8;ext=txt;plain-text', 'media:document;ext=pdf'),
+    simpleCap(urnA, 'media:document;ext=pdf', 'media:enc=utf8;ext=txt;text=prose'),
+    simpleCap(urnB, 'media:enc=utf8;ext=txt;text=prose', 'media:document;ext=pdf'),
   ]);
-  const nodes = [media('media:document;ext=pdf'), media('media:enc=utf8;ext=txt;plain-text')];
+  const nodes = [media('media:document;ext=pdf'), media('media:enc=utf8;ext=txt;text=prose')];
   // node 0 -> cap_a -> node 1  and  node 1 -> cap_b -> node 0 (cycle)
   const error = thrown(() => resolvePreInterned(nodes,
     [preInterned('a', urnA, [0], [1]), preInterned('b', urnB, [1], [0])], definitions, 5), 'a cycle');
@@ -2299,10 +2299,10 @@ function test1309_parseMachineSingleWiringOneStrand() {
 
 // TEST1164: Parsing two disconnected strand definitions yields two separate machine strands.
 function test1164_parseMachineDisconnectedWiringsBecomeSeparateStrands() {
-  const urnCaption = 'cap:in=media:image;caption;out="media:enc=utf8;ext=txt;plain-text"';
+  const urnCaption = 'cap:in=media:image;caption;out="media:enc=utf8;ext=txt;text=prose"';
   const definitions = definitionsOf([
-    simpleCap(URN_EXTRACT, 'media:document;ext=pdf', 'media:enc=utf8;ext=txt;plain-text'),
-    simpleCap(urnCaption, 'media:image', 'media:enc=utf8;ext=txt;plain-text'),
+    simpleCap(URN_EXTRACT, 'media:document;ext=pdf', 'media:enc=utf8;ext=txt;text=prose'),
+    simpleCap(urnCaption, 'media:image', 'media:enc=utf8;ext=txt;text=prose'),
   ]);
   const machine = parseMachine(`[extract ${URN_EXTRACT}]\n[caption ${urnCaption}]\n[doc -> extract -> text1]\n[img -> caption -> text2]`, definitions);
   assertEqual(machine.strandCount(), 2, 'two strands');
@@ -2334,19 +2334,19 @@ function test6713_bindingSlotIdentityIsOuterMediaUrn() {
 
 // TEST1310: Two strands differing only in one node's media URN are not equivalent.
 function test1310_strandEquivalenceRejectsMismatchedNodeUrns() {
-  const urnTxt = 'cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;plain-text"';
-  const urnMd = 'cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=md;plain-text"';
+  const urnTxt = 'cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;text=prose"';
+  const urnMd = 'cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=md;text=prose"';
   const definitions = definitionsOf([
-    simpleCap(urnTxt, 'media:document;ext=pdf', 'media:enc=utf8;ext=txt;plain-text'),
-    simpleCap(urnMd, 'media:document;ext=pdf', 'media:enc=utf8;ext=md;plain-text'),
+    simpleCap(urnTxt, 'media:document;ext=pdf', 'media:enc=utf8;ext=txt;text=prose'),
+    simpleCap(urnMd, 'media:document;ext=pdf', 'media:enc=utf8;ext=md;text=prose'),
   ]);
   const txt = parseMachine(`[e ${urnTxt}][doc -> e -> out]`, definitions);
   const md = parseMachine(`[e ${urnMd}][doc -> e -> out]`, definitions);
   assert(!txt.strands()[0].isEquivalent(md.strands()[0]), 'another output URN');
   // The same step over nodes that differ in one URN: the steps alone do not
   // make two strands one.
-  const nodes = [media('media:document;ext=pdf'), media('media:enc=utf8;ext=txt;plain-text')];
-  const scanned = [media('media:document;ext=pdf;scanned'), media('media:enc=utf8;ext=txt;plain-text')];
+  const nodes = [media('media:document;ext=pdf'), media('media:enc=utf8;ext=txt;text=prose')];
+  const scanned = [media('media:document;ext=pdf;scanned'), media('media:enc=utf8;ext=txt;text=prose')];
   const plain = resolvePreInterned(nodes, [preInterned('t', urnTxt, [0], [1])], definitions, 0);
   const other = resolvePreInterned(scanned, [preInterned('t', urnTxt, [0], [1])], definitions, 0);
   assert(!plain.isEquivalent(other) && !other.isEquivalent(plain), 'one node holds another type');
@@ -2362,10 +2362,10 @@ function test1136_parseMachineUndefinedAliasRaisesSyntaxError() {
 
 // TEST6691: A machine with two strands serializes to notation that names both caps.
 function test6691_twoStrandMachineSerializesToNotation() {
-  const urnCaption = 'cap:in=media:image;caption;out="media:enc=utf8;ext=txt;plain-text"';
+  const urnCaption = 'cap:in=media:image;caption;out="media:enc=utf8;ext=txt;text=prose"';
   const definitions = definitionsOf([
-    simpleCap(URN_EXTRACT, 'media:document;ext=pdf', 'media:enc=utf8;ext=txt;plain-text'),
-    simpleCap(urnCaption, 'media:image', 'media:enc=utf8;ext=txt;plain-text'),
+    simpleCap(URN_EXTRACT, 'media:document;ext=pdf', 'media:enc=utf8;ext=txt;text=prose'),
+    simpleCap(urnCaption, 'media:image', 'media:enc=utf8;ext=txt;text=prose'),
   ]);
   const machine = parseMachine(`[extract ${URN_EXTRACT}][caption ${urnCaption}][doc -> extract -> t1][img -> caption -> t2]`, definitions);
   const notation = machine.toMachineNotation();
@@ -2380,13 +2380,13 @@ function test6691_twoStrandMachineSerializesToNotation() {
 // TEST6692: A step's bindings are sorted by the arg's media URN, whatever order
 // the args are declared and the sources written in.
 function test6692_assignmentBindingsSortedBySlotUrn() {
-  const capUrn = 'cap:in="media:document;ext=pdf";merge;out="media:enc=utf8;ext=txt;plain-text"';
+  const capUrn = 'cap:in="media:document;ext=pdf";merge;out="media:enc=utf8;ext=txt;text=prose"';
   const cap = new Cap(CapUrn.fromString(capUrn), 'Merge', ['merge']);
   cap.addArg(new CapArg('media:enc=utf8', 'text', false, [new ArgSource({ cli_flag: '--text' })]));
   cap.addArg(new CapArg('media:document;ext=pdf', 'input', true, [new ArgSource({ stdin: 'media:document;ext=pdf' })]));
-  cap.addOutput(new CapOutput('media:enc=utf8;ext=txt;plain-text', 'output', 'merged output'));
+  cap.addOutput(new CapOutput('media:enc=utf8;ext=txt;text=prose', 'output', 'merged output'));
   const definitions = definitionsOf([cap]);
-  const nodes = [media('media:document;ext=pdf'), media('media:enc=utf8'), media('media:enc=utf8;ext=txt;plain-text')];
+  const nodes = [media('media:document;ext=pdf'), media('media:enc=utf8'), media('media:enc=utf8;ext=txt;text=prose')];
   for (const sources of [[0, 1], [1, 0]]) {
     const strand = resolvePreInterned(nodes, [preInterned('t', capUrn, sources, [2])], definitions, 0);
     const slots = strand.edges()[0].assignment.map(binding => binding.capArgMediaUrn);
@@ -2520,7 +2520,7 @@ function test1176_renderPayloadJsonIncludesStrandWithAnchors() {
   const machine = parseMachine(EXTRACT_EMBED, extractEmbedDefinitions());
   const titled = extractEmbedDefinitions().addMediaDefs([
     new MediaDef('application/pdf', null, null, 'PDF', null, 'media:document;ext=pdf'),
-    new MediaDef('text/plain', null, null, 'Plain Text', null, 'media:enc=utf8;ext=txt;plain-text'),
+    new MediaDef('text/plain', null, null, 'Plain Text', null, 'media:enc=utf8;ext=txt;text=prose'),
     new MediaDef('application/json', null, null, 'Vector', null, 'media:vec;record'),
   ]);
   const payload = machine.toRenderPayloadJson(titled);
@@ -2534,7 +2534,7 @@ function test1176_renderPayloadJsonIncludesStrandWithAnchors() {
   assert(untitled.message.includes(canonical('media:document;ext=pdf')), untitled.message);
   const noCap = definitionsOf([]).addMediaDefs([
     new MediaDef('application/pdf', null, null, 'PDF', null, 'media:document;ext=pdf'),
-    new MediaDef('text/plain', null, null, 'Plain Text', null, 'media:enc=utf8;ext=txt;plain-text'),
+    new MediaDef('text/plain', null, null, 'Plain Text', null, 'media:enc=utf8;ext=txt;text=prose'),
     new MediaDef('application/json', null, null, 'Vector', null, 'media:vec;record'),
   ]);
   const uncached = thrown(() => machine.toRenderPayloadJson(noCap), 'no cap definitions');
@@ -2621,11 +2621,11 @@ function test1178_matchSingleSourcePicksUniqueArg() {
 // alphabetical) in the wiring with no header, keeps the URN and a header for a
 // cap with no alias, and reads back as the same machine.
 function test1196_aliasedSerializationUsesAliasAndRoundTrips() {
-  const extractUrn = 'cap:extract;in="media:document;ext=pdf";out="media:enc=utf8;ext=txt;plain-text"';
-  const embedUrn = 'cap:embed;in="media:enc=utf8;ext=txt;plain-text";out="media:vec;record"';
+  const extractUrn = 'cap:extract;in="media:document;ext=pdf";out="media:enc=utf8;ext=txt;text=prose"';
+  const embedUrn = 'cap:embed;in="media:enc=utf8;ext=txt;text=prose";out="media:vec;record"';
   const definitions = definitionsOf([
-    simpleCap(extractUrn, 'media:document;ext=pdf', 'media:enc=utf8;ext=txt;plain-text'),
-    simpleCap(embedUrn, 'media:enc=utf8;ext=txt;plain-text', 'media:vec;record'),
+    simpleCap(extractUrn, 'media:document;ext=pdf', 'media:enc=utf8;ext=txt;text=prose'),
+    simpleCap(embedUrn, 'media:enc=utf8;ext=txt;text=prose', 'media:vec;record'),
   ]).addAlias('extract-pdf', extractUrn).addAlias('ex', extractUrn);
   const first = parseMachine(`[x ${extractUrn}][y ${embedUrn}][doc -> x -> txt][txt -> y -> vec]`, definitions);
   const aliased = first.toMachineNotationAliased(definitions);
@@ -2652,9 +2652,9 @@ function test1196_aliasedSerializationUsesAliasAndRoundTrips() {
 // definition declares, whoever built the wiring: a member or a target naming
 // what the cap does not declare is refused by name, with what it does declare.
 function test12837_theResolverRefusesNamesADefinitionDoesNotDeclare() {
-  const capUrn = 'cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;plain-text"';
-  const definitions = definitionsOf([simpleCap(capUrn, 'media:document;ext=pdf', 'media:enc=utf8;ext=txt;plain-text')]);
-  const nodes = [media('media:document;ext=pdf'), media('media:enc=utf8;ext=txt;plain-text')];
+  const capUrn = 'cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;text=prose"';
+  const definitions = definitionsOf([simpleCap(capUrn, 'media:document;ext=pdf', 'media:enc=utf8;ext=txt;text=prose')]);
+  const nodes = [media('media:document;ext=pdf'), media('media:enc=utf8;ext=txt;text=prose')];
   const wiring = (named, targets) => ({ ...preInterned('t', capUrn, [], []), namedSources: named, targets });
 
   // By the names the definition declares, it resolves.
@@ -2676,9 +2676,9 @@ function test12837_theResolverRefusesNamesADefinitionDoesNotDeclare() {
 // points.
 // ============================================================================
 
-const EXTRACT_HEADER = '[extract cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;plain-text"]';
-const extractDefinitions = () => definitionsOf([simpleCap('cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;plain-text"',
-  'media:document;ext=pdf', 'media:enc=utf8;ext=txt;plain-text')]);
+const EXTRACT_HEADER = '[extract cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;text=prose"]';
+const extractDefinitions = () => definitionsOf([simpleCap('cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;text=prose"',
+  'media:document;ext=pdf', 'media:enc=utf8;ext=txt;text=prose')]);
 
 /** The text a location covers. */
 const covered = (text, location) => text.slice(location.start.offset, location.end.offset);
@@ -2692,7 +2692,7 @@ function test6452_Machine_parseMachineWithAST_headerLocation() {
   assertEqual(header.kind, SYNTAX_CAP_HEADER, 'a header');
   assertEqual(covered(input, header.location), EXTRACT_HEADER, 'the statement');
   assertEqual(covered(input, header.aliasLocation), 'extract', 'the alias');
-  assertEqual(covered(input, header.capUrnLocation), 'cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;plain-text"', 'the URN');
+  assertEqual(covered(input, header.capUrnLocation), 'cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;text=prose"', 'the URN');
   assertEqual(header.location.start.line, 1, 'line 1');
   assertEqual(header.location.start.column, 1, 'column 1');
 }
@@ -2743,16 +2743,16 @@ function test6456_Machine_parseMachineWithAST_aliasMap() {
   const result = parseMachineWithAST(input, definitions);
   assertEqual([...result.aliasMap.keys()].sort(), ['embed', 'extract'], 'both aliases');
   const extract = result.aliasMap.get('extract');
-  assert(extract.capUrn.isEquivalent(CapUrn.fromString('cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;plain-text"')), 'its cap');
+  assert(extract.capUrn.isEquivalent(CapUrn.fromString('cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;text=prose"')), 'its cap');
   assertEqual(covered(input, extract.aliasLocation), 'extract', 'where its alias stands');
-  assertEqual(covered(input, extract.capUrnLocation), 'cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;plain-text"', 'where its URN stands');
+  assertEqual(covered(input, extract.capUrnLocation), 'cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;text=prose"', 'where its URN stands');
 }
 
 // TEST6457: every node, by the name the text gave it, with the media it holds.
 function test6457_Machine_parseMachineWithAST_nodeMedia() {
   const result = parseMachineWithAST(EXTRACT_HEADER + '[doc -> extract -> text]', extractDefinitions());
   assertEqual(result.nodeMedia.get('doc').toString(), canonical('media:document;ext=pdf'), 'doc');
-  assertEqual(result.nodeMedia.get('text').toString(), canonical('media:enc=utf8;ext=txt;plain-text'), 'text');
+  assertEqual(result.nodeMedia.get('text').toString(), canonical('media:enc=utf8;ext=txt;text=prose'), 'text');
   assertEqual(result.nodeMedia.size, 2, 'two nodes');
   assertEqual(result.nodeNames[0].get('doc'), result.machine.strands()[0].inputAnchorIds()[0], 'the input, by name');
 }
@@ -2790,7 +2790,7 @@ function test6462_Machine_toMermaid_linearChain() {
   assert(mermaid.startsWith('flowchart LR'), mermaid);
   assert(mermaid.includes('s0["edge_0"]'), mermaid);
   assert(mermaid.includes(`n0(["n0: ${canonical('media:document;ext=pdf')}"])`), mermaid);
-  assert(mermaid.includes(`n1(["n1: ${canonical('media:enc=utf8;ext=txt;plain-text')}"])`), mermaid);
+  assert(mermaid.includes(`n1(["n1: ${canonical('media:enc=utf8;ext=txt;text=prose')}"])`), mermaid);
   assert(mermaid.includes('n0 -- "input" --> s0'), mermaid);
   assert(mermaid.includes('s0 -- "output" --> n1'), mermaid);
 }

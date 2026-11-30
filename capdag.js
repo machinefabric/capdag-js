@@ -1393,11 +1393,11 @@ const MEDIA_VOID = 'media:void';
 // Media URN for string type — any UTF-8 string (enc=utf8): prose, code, markup or a
 // textual serialization alike. Scalar by default (no list marker).
 const MEDIA_STRING = 'media:enc=utf8';
-// Media URN for plain text — UTF-8 text written to be read. What a cap that reads
+// Media URN for prose — UTF-8 text written to be read. What a cap that reads
 // text as language (summarizing, classifying, embedding, prompting a model) takes;
 // every prose file type, document page, digitized text and image description
 // conforms to it, and source code, markup and serialized data do not.
-const MEDIA_PLAIN_TEXT = 'media:enc=utf8;plain-text';
+const MEDIA_PLAIN_TEXT = 'media:enc=utf8;text=prose';
 // Media URN for integer type — numeric (math ops valid), scalar by default
 const MEDIA_INTEGER = 'media:integer;numeric';
 // Media URN for number type — numeric, scalar by default
@@ -1485,13 +1485,13 @@ const MEDIA_EPUB = 'media:document;ext=epub';
 
 // Text format types (PRIMARY naming - type IS the format)
 // Media URN for Markdown text
-const MEDIA_MD = 'media:enc=utf8;ext=md;plain-text';
-// Media URN for plain text
-const MEDIA_TXT = 'media:enc=utf8;ext=txt;plain-text';
+const MEDIA_MD = 'media:enc=utf8;ext=md;text=prose';
+// Media URN for a .txt file of prose, the kind the extension presumes
+const MEDIA_TXT = 'media:enc=utf8;ext=txt;text=prose';
 // Media URN for reStructuredText
-const MEDIA_RST = 'media:enc=utf8;ext=rst;plain-text';
+const MEDIA_RST = 'media:enc=utf8;ext=rst;text=prose';
 // Media URN for log files
-const MEDIA_LOG = 'media:enc=utf8;ext=log;plain-text';
+const MEDIA_LOG = 'media:enc=utf8;ext=log;text=prose';
 // Media URN for HTML documents
 const MEDIA_HTML = 'media:enc=utf8;ext=html';
 // Media URN for XML documents
@@ -1545,17 +1545,16 @@ const MEDIA_AVAILABILITY_OUTPUT = 'media:enc=utf8;fmt=json;model-availability;re
 const MEDIA_PATH_OUTPUT = 'media:enc=utf8;fmt=json;model-path;record';
 // Media URN for embedding vector output - has record marker
 const MEDIA_EMBEDDING_VECTOR = 'media:embedding-vector;enc=utf8;fmt=json;record';
-// Media URN for vision inference output — a concrete plain-text terminal.
-// Carries `image-description` (the kind of plain text a vision model writes),
-// `plain-text` (text written to be read, so every cap that reads text as
-// language accepts it), and `ext=txt` (binds the URN to the `.txt` extension).
-const MEDIA_IMAGE_DESCRIPTION = 'media:enc=utf8;ext=txt;image-description;plain-text';
+// Media URN for a vision model's description of an image, as content: prose
+// (`text=prose`, so every cap that reads text as language accepts it) whose
+// kind is `text-kind=image-description`. No file type carries a text kind.
+const MEDIA_IMAGE_DESCRIPTION = 'media:enc=utf8;text=prose;text-kind=image-description';
 // Media URN for transcription output - has record marker
 const MEDIA_TRANSCRIPT_OUTPUT = 'media:enc=utf8;fmt=json;record;transcript';
 // Media URN for decision output - JSON record
 const MEDIA_DECISION = 'media:decision;enc=utf8;fmt=json;record';
-// Media URN for a single page of finalised plain text extracted from a document
-const MEDIA_TEXTABLE_PAGE = 'media:enc=utf8;ext=txt;page;plain-text';
+// Media URN for a single page of prose extracted from a document, as content
+const MEDIA_TEXTABLE_PAGE = 'media:enc=utf8;page;text=prose';
 // Media URN for Hugging Face API token (secret)
 const MEDIA_HF_TOKEN = 'media:enc=utf8;hf-token;secret';
 // Media URN for a list of model architectures — JSON record
@@ -12347,10 +12346,22 @@ class FabricRegistryClient {
     const defver = await this._defver('caps', canonical, `cap '${canonical}'`);
     const url = await this._definitionUrl('caps', canonical, defver);
     const cap = capFromStored(await this._get(url, `cap '${canonical}'`), canonical, defver);
-    // Every media URN the cap names, the universal type `media:` among
-    // them: the fabric defines it like any other media URN.
-    const named = new Set();
-    const name = text => named.add(mediaDefinitionKey(text));
+    // Every published media definition the cap is held with, the universal
+    // type `media:` among them (the fabric defines it like any other media
+    // URN): each shape of the base of every media URN the cap names, by
+    // `referenceBase` and `splits`. `media:enc=utf8;fmt=json;!ext` refines the
+    // published `media:enc=utf8;fmt=json` by an absence, and
+    // `media:enc=utf8;text=prose|pip-requirements;!ext` names one kind for each
+    // value, the prose definition and the pip requirements definition. Each
+    // shape is held with the reference that named it first.
+    const named = new Map();
+    const name = (text) => {
+      const reference = MediaUrn.fromString(text);
+      for (const shape of reference.referenceBase().splits()) {
+        const key = shape.toString();
+        if (!named.has(key)) named.set(key, reference.toString());
+      }
+    };
     name(cap.urn.getInSpec());
     name(cap.urn.getOutSpec());
     for (const arg of cap.args) {
@@ -12358,7 +12369,14 @@ class FabricRegistryClient {
       name(arg.acceptedUrn());
     }
     for (const output of cap.getOutputs()) name(output.media_urn);
-    for (const media of named) await this.getMediaDef(media);
+    const manifest = await this.manifest();
+    for (const [shape, reference] of named) {
+      if (manifest.media[shape] === undefined) {
+        throw new FabricRegistryError(FabricRegistryErrorCodes.NOT_FOUND,
+          `cap '${canonical}' references media URN '${reference}', whose shape '${shape}' is not in manifest v${this._manifestVersion}`);
+      }
+      await this.getMediaDef(shape);
+    }
     // Every dim the cap names, at its pinned version, with the value named.
     await this._ensureDimsCached(`cap '${canonical}'`, cap.dims);
     this._caps.set(canonical, cap);
