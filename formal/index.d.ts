@@ -1429,6 +1429,16 @@ export class CapdagFormal {
    */
   splits(u: Wf): Array<Wf>;
   /**
+   * Does `stated`, read complete, lie inside `output`, read complete? What a
+   * handler states of an output other than the cap's main one is held to: an
+   * output does not give what it does not mention, so a label naming more than
+   * it says is outside it. `audit` asks the same of a declared cap's main
+   * output.
+   *
+   * Lean's CapDAG.Exec.withinComplete : TaggedUrn.Exec.Wf → TaggedUrn.Exec.Wf → Bool
+   */
+  withinComplete(stated: Wf, output: Wf): boolean;
+  /**
    * Whether a run in this phase takes new work.
    *
    * Lean's CapDAG.Run.Control.admits : CapDAG.Run.Control.RunPhase → Bool

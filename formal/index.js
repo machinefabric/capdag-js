@@ -5062,11 +5062,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 459,
+          "line": 472,
           "column": 1
         },
         "end": {
-          "line": 463,
+          "line": 476,
           "column": 49
         }
       }
@@ -5301,11 +5301,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 510,
+          "line": 523,
           "column": 1
         },
         "end": {
-          "line": 514,
+          "line": 527,
           "column": 61
         }
       }
@@ -5336,11 +5336,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 439,
+          "line": 452,
           "column": 1
         },
         "end": {
-          "line": 443,
+          "line": 456,
           "column": 46
         }
       }
@@ -5400,11 +5400,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 599,
+          "line": 612,
           "column": 1
         },
         "end": {
-          "line": 605,
+          "line": 618,
           "column": 34
         }
       }
@@ -5433,11 +5433,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 516,
+          "line": 529,
           "column": 1
         },
         "end": {
-          "line": 534,
+          "line": 547,
           "column": 72
         }
       }
@@ -5468,11 +5468,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 504,
+          "line": 517,
           "column": 1
         },
         "end": {
-          "line": 508,
+          "line": 521,
           "column": 62
         }
       }
@@ -5503,11 +5503,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 541,
+          "line": 554,
           "column": 1
         },
         "end": {
-          "line": 543,
+          "line": 556,
           "column": 62
         }
       }
@@ -5538,11 +5538,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 449,
+          "line": 462,
           "column": 1
         },
         "end": {
-          "line": 453,
+          "line": 466,
           "column": 48
         }
       }
@@ -5573,11 +5573,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 548,
+          "line": 561,
           "column": 1
         },
         "end": {
-          "line": 550,
+          "line": 563,
           "column": 64
         }
       }
@@ -5608,11 +5608,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 381,
+          "line": 394,
           "column": 1
         },
         "end": {
-          "line": 387,
+          "line": 400,
           "column": 24
         }
       }
@@ -5643,11 +5643,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 283,
+          "line": 296,
           "column": 1
         },
         "end": {
-          "line": 288,
+          "line": 301,
           "column": 80
         }
       }
@@ -5678,11 +5678,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 279,
+          "line": 292,
           "column": 1
         },
         "end": {
-          "line": 281,
+          "line": 294,
           "column": 84
         }
       }
@@ -5713,11 +5713,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 422,
+          "line": 435,
           "column": 1
         },
         "end": {
-          "line": 431,
+          "line": 444,
           "column": 46
         }
       }
@@ -5748,11 +5748,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 394,
+          "line": 407,
           "column": 1
         },
         "end": {
-          "line": 400,
+          "line": 413,
           "column": 24
         }
       }
@@ -5783,11 +5783,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 262,
+          "line": 275,
           "column": 1
         },
         "end": {
-          "line": 264,
+          "line": 277,
           "column": 58
         }
       }
@@ -5818,11 +5818,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 266,
+          "line": 279,
           "column": 1
         },
         "end": {
-          "line": 273,
+          "line": 286,
           "column": 30
         }
       }
@@ -5853,11 +5853,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 275,
+          "line": 288,
           "column": 1
         },
         "end": {
-          "line": 277,
+          "line": 290,
           "column": 86
         }
       }
@@ -5888,11 +5888,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 616,
+          "line": 629,
           "column": 1
         },
         "end": {
-          "line": 618,
+          "line": 631,
           "column": 90
         }
       }
@@ -5923,11 +5923,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 688,
+          "line": 701,
           "column": 1
         },
         "end": {
-          "line": 698,
+          "line": 711,
           "column": 32
         }
       }
@@ -5958,11 +5958,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 633,
+          "line": 646,
           "column": 1
         },
         "end": {
-          "line": 675,
+          "line": 688,
           "column": 77
         }
       }
@@ -5993,11 +5993,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 609,
+          "line": 622,
           "column": 1
         },
         "end": {
-          "line": 610,
+          "line": 623,
           "column": 77
         }
       }
@@ -6026,12 +6026,47 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 559,
+          "line": 572,
           "column": 1
         },
         "end": {
-          "line": 563,
+          "line": 576,
           "column": 7
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Exec.withinComplete_decides",
+      "relation": "lungo.decides",
+      "subjects": [
+        "CapDAG.Exec.withinComplete"
+      ],
+      "specifications": [
+        "TaggedUrn.refinesBothClosed"
+      ],
+      "statement": "∀ (stated output : TaggedUrn.Exec.Wf),\n  CapDAG.Exec.withinComplete stated output = true ↔ TaggedUrn.refinesBothClosed stated.urn output.urn",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "89da4ff931a9f8d02f81155c7dbcd72208a59cf5045d360559a8d0462818252d",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Exec.lean",
+        "start": {
+          "line": 217,
+          "column": 1
+        },
+        "end": {
+          "line": 220,
+          "column": 42
         }
       }
     },
@@ -9424,11 +9459,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 455,
+          "line": 468,
           "column": 1
         },
         "end": {
-          "line": 457,
+          "line": 470,
           "column": 43
         }
       }
@@ -9625,11 +9660,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 502,
+          "line": 515,
           "column": 1
         },
         "end": {
-          "line": 502,
+          "line": 515,
           "column": 70
         }
       }
@@ -9666,11 +9701,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 435,
+          "line": 448,
           "column": 1
         },
         "end": {
-          "line": 437,
+          "line": 450,
           "column": 46
         }
       }
@@ -9738,11 +9773,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 581,
+          "line": 594,
           "column": 1
         },
         "end": {
-          "line": 583,
+          "line": 596,
           "column": 98
         }
       }
@@ -9777,11 +9812,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 501,
+          "line": 514,
           "column": 1
         },
         "end": {
-          "line": 501,
+          "line": 514,
           "column": 70
         }
       }
@@ -9814,11 +9849,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 538,
+          "line": 551,
           "column": 1
         },
         "end": {
-          "line": 539,
+          "line": 552,
           "column": 74
         }
       }
@@ -9855,11 +9890,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 445,
+          "line": 458,
           "column": 1
         },
         "end": {
-          "line": 447,
+          "line": 460,
           "column": 48
         }
       }
@@ -9892,11 +9927,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 545,
+          "line": 558,
           "column": 1
         },
         "end": {
-          "line": 546,
+          "line": 559,
           "column": 74
         }
       }
@@ -9933,11 +9968,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 376,
+          "line": 389,
           "column": 1
         },
         "end": {
-          "line": 379,
+          "line": 392,
           "column": 78
         }
       }
@@ -9967,11 +10002,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 258,
+          "line": 271,
           "column": 1
         },
         "end": {
-          "line": 260,
+          "line": 273,
           "column": 99
         }
       }
@@ -10001,11 +10036,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 254,
+          "line": 267,
           "column": 1
         },
         "end": {
-          "line": 256,
+          "line": 269,
           "column": 93
         }
       }
@@ -10042,11 +10077,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 414,
+          "line": 427,
           "column": 1
         },
         "end": {
-          "line": 420,
+          "line": 433,
           "column": 18
         }
       }
@@ -10083,11 +10118,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 389,
+          "line": 402,
           "column": 1
         },
         "end": {
-          "line": 392,
+          "line": 405,
           "column": 76
         }
       }
@@ -10117,11 +10152,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 236,
+          "line": 249,
           "column": 1
         },
         "end": {
-          "line": 239,
+          "line": 252,
           "column": 96
         }
       }
@@ -10154,11 +10189,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 241,
+          "line": 254,
           "column": 1
         },
         "end": {
-          "line": 247,
+          "line": 260,
           "column": 42
         }
       }
@@ -10188,11 +10223,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 249,
+          "line": 262,
           "column": 1
         },
         "end": {
-          "line": 252,
+          "line": 265,
           "column": 94
         }
       }
@@ -10228,11 +10263,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 612,
+          "line": 625,
           "column": 1
         },
         "end": {
-          "line": 614,
+          "line": 627,
           "column": 50
         }
       }
@@ -10277,11 +10312,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 682,
+          "line": 695,
           "column": 1
         },
         "end": {
-          "line": 686,
+          "line": 699,
           "column": 45
         }
       }
@@ -10323,11 +10358,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 620,
+          "line": 633,
           "column": 1
         },
         "end": {
-          "line": 631,
+          "line": 644,
           "column": 9
         }
       }
@@ -10361,11 +10396,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 607,
+          "line": 620,
           "column": 1
         },
         "end": {
-          "line": 607,
+          "line": 620,
           "column": 54
         }
       }
@@ -10400,12 +10435,49 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 554,
+          "line": 567,
           "column": 1
         },
         "end": {
-          "line": 557,
+          "line": 570,
           "column": 72
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Exec.withinComplete",
+      "module": "CapDAG.Exec",
+      "async": false,
+      "trust": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false,
+        "unsafe_dependencies": [],
+        "partial_dependencies": [],
+        "extern_dependencies": [
+          "lean_string_dec_eq",
+          "lean_string_dec_lt"
+        ]
+      },
+      "claims": [
+        "CapDAG.Exec.withinComplete_decides"
+      ],
+      "assumptions": [],
+      "facilities": [],
+      "roles": [],
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Exec.lean",
+        "start": {
+          "line": 209,
+          "column": 1
+        },
+        "end": {
+          "line": 215,
+          "column": 49
         }
       }
     },
@@ -11005,6 +11077,9 @@ export class CapdagFormal {
   }
   splits(u) {
     return this.#program.invoke("capdagFormal__call_l_CapDAG_dExec_dsplits", [], [[wfType(), u]], L.value(L.list(wfType())));
+  }
+  withinComplete(stated, output) {
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dExec_dwithinComplete", [], [[wfType(), stated], [wfType(), output]], L.value(L.BOOL));
   }
   admits(a) {
     return this.#program.invoke("capdagFormal__call_l_CapDAG_dRun_dControl_dadmits", [], [[runPhaseType(), a]], L.value(L.BOOL));
