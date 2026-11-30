@@ -2808,9 +2808,9 @@ async function test12923_aRegistryFolderIsProvenByItsCharterNotItsName() {
 // A probed cartridge's stderr (cartridge_discovery.rs)
 // ============================================================================
 
-// TEST8063: a probed cartridge is started at a level, never writes on this
+// TEST8078: a probed cartridge is started at a level, never writes on this
 // process's stderr, and a probe that fails quotes what it wrote there.
-async function test8063_aFailedProbeQuotesTheCartridgesStderr() {
+async function test8078_aFailedProbeQuotesTheCartridgesStderr() {
   const dir = discoveryMakeTempRoot();
   try {
     const entry = path.join(dir, 'cart');
@@ -8793,7 +8793,7 @@ async function runTests() {
   await runTest('TEST1876: other_channel_subtree_is_skipped', test1876_otherChannelSubtreeIsSkipped);
   await runTest('TEST1877: registry_cartridge_under_wrong_slug_is_bad_install', test1877_registryCartridgeUnderWrongSlugIsBadInstall);
   await runTest('TEST12923: a_registry_folder_is_proven_by_its_charter_not_its_name', test12923_aRegistryFolderIsProvenByItsCharterNotItsName);
-  await runTest('TEST8063: a_failed_probe_quotes_the_cartridges_stderr', test8063_aFailedProbeQuotesTheCartridgesStderr);
+  await runTest('TEST8078: a_failed_probe_quotes_the_cartridges_stderr', test8078_aFailedProbeQuotesTheCartridgesStderr);
   await runTest('TEST12912: a_charter_for_another_anchor_is_refused', test12912_aCharterForAnotherAnchorIsRefused);
   await runTest('TEST12913: a_charter_of_another_kind_is_refused', test12913_aCharterOfAnotherKindIsRefused);
   await runTest('TEST12919: a_location_takes_exactly_its_placeholders', test12919_aLocationTakesExactlyItsPlaceholders);
