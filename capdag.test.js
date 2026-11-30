@@ -21,6 +21,7 @@ import {
   fetchCharter, readStoredCharter, storedCharterFor, DEV_SLUG, CHARTER_FILE, CHARTER_SIG_FILE,
   CartridgeJson, CartridgeJsonError, CartridgeJsonErrorKind, hashCartridgeDirectory,
   DiscoveryIdentity, DiscoveredCartridge, discoverCartridges, cartridgeAdmission, newestVersionDir,
+  probeCartridgeCapGroups, CARTRIDGE_LOG_LEVEL_ENV, readCartridgeStderrLine,
   CartridgeAttachmentErrorKind, CartridgeChannel,
   RegistryVerdict, RegistryVerdictState, ChainFailureReason,
   REGISTRY_VERDICT_STATES, CHAIN_FAILURE_REASONS,
@@ -2800,6 +2801,62 @@ async function test12923_aRegistryFolderIsProvenByItsCharterNotItsName() {
     discoveryExpectIncompatible(await discoverCartridges(placed, nightly), CartridgeAttachmentErrorKind.HANDSHAKE_FAILED);
   } finally {
     roots.forEach(discoveryRemoveRoot);
+  }
+}
+
+// ============================================================================
+// A cartridge's own log (cartridge_log.rs)
+// ============================================================================
+
+// TEST7281: what is not a record is a raw line, and a line that names
+// capdag_log but breaks the record's shape is malformed, saying how.
+function test7281_rawAndMalformedLines() {
+  for (const line of ["thread 'main' panicked at src/main.rs:3:5", '{"level":"warn","message":"x"}', '[1, 2]']) {
+    assertEqual(readCartridgeStderrLine(line).kind, 'raw', line);
+  }
+  const record = readCartridgeStderrLine('{"capdag_log":"warn","target":"t","message":"m"}');
+  assertEqual(JSON.stringify(record), JSON.stringify({ kind: 'record', level: 'warn', target: 't', message: 'm' }), 'a record');
+  const says = [
+    ['{"capdag_log":"loud","target":"t","message":"m"}', 'loud'],
+    ['{"capdag_log":"off","target":"t","message":"m"}', 'off'],
+    ['{"capdag_log":"warn","message":"m"}', 'target'],
+    ['{"capdag_log":"warn","target":"t","message":3}', 'message'],
+    ['{"capdag_log":"warn","target":"t","message":"m","at":1}', '"at"'],
+  ];
+  for (const [line, what] of says) {
+    const read = readCartridgeStderrLine(line);
+    assertEqual(read.kind, 'malformed', line);
+    assert(read.what.includes(what), `${line}: ${read.what}`);
+  }
+}
+
+// TEST8063: a probed cartridge is started at a level, never writes on this
+// process's stderr, and a probe that fails quotes what it wrote, records
+// rendered.
+async function test8063_aFailedProbeQuotesTheCartridgesRecords() {
+  const dir = discoveryMakeTempRoot();
+  try {
+    const entry = path.join(dir, 'cart');
+    fs.writeFileSync(entry, [
+      '#!/bin/sh',
+      `printf '{"capdag_log":"warn","target":"fixture","message":"started at %s"}\\n' "$${CARTRIDGE_LOG_LEVEL_ENV}" >&2`,
+      'echo "a raw line" >&2',
+      'exit 3',
+      '',
+    ].join('\n'));
+    fs.chmodSync(entry, 0o755);
+    let failure = null;
+    try {
+      await probeCartridgeCapGroups(entry);
+    } catch (e) {
+      failure = e;
+    }
+    assert(failure !== null, 'a cartridge that exits before HELLO fails its probe');
+    assert(failure.message.includes('HELLO failed'), failure.message);
+    assert(failure.message.includes('warn fixture: started at warn'), failure.message);
+    assert(failure.message.includes('a raw line'), failure.message);
+  } finally {
+    discoveryRemoveRoot(dir);
   }
 }
 
@@ -8759,6 +8816,8 @@ async function runTests() {
   await runTest('TEST1876: other_channel_subtree_is_skipped', test1876_otherChannelSubtreeIsSkipped);
   await runTest('TEST1877: registry_cartridge_under_wrong_slug_is_bad_install', test1877_registryCartridgeUnderWrongSlugIsBadInstall);
   await runTest('TEST12923: a_registry_folder_is_proven_by_its_charter_not_its_name', test12923_aRegistryFolderIsProvenByItsCharterNotItsName);
+  runTest('TEST7281: raw_and_malformed_lines', test7281_rawAndMalformedLines);
+  await runTest('TEST8063: a_failed_probe_quotes_the_cartridges_records', test8063_aFailedProbeQuotesTheCartridgesRecords);
   await runTest('TEST12912: a_charter_for_another_anchor_is_refused', test12912_aCharterForAnotherAnchorIsRefused);
   await runTest('TEST12913: a_charter_of_another_kind_is_refused', test12913_aCharterOfAnotherKindIsRefused);
   await runTest('TEST12919: a_location_takes_exactly_its_placeholders', test12919_aLocationTakesExactlyItsPlaceholders);
