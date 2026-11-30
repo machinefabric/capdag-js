@@ -1960,20 +1960,6 @@ class MediaUrn {
   isComparable(other) { return this._urn.isComparable(other._urn); }
 
   /**
-   * Compute the coordinate-space delta from `base` to this media URN.
-   * @param {MediaUrn} base
-   * @returns {TaggedUrnCoordinateDelta}
-   */
-  deltaFrom(base) { return this._urn.deltaFrom(base._urn); }
-
-  /**
-   * Apply a coordinate-space delta to this media URN.
-   * @param {TaggedUrnCoordinateDelta} delta
-   * @returns {MediaUrn}
-   */
-  applyDelta(delta) { return new MediaUrn(this._urn.applyDelta(delta)); }
-
-  /**
    * @param {MediaUrn} other
    * @returns {boolean}
    */
