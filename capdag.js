@@ -7577,6 +7577,73 @@ function encodeHelloFrame() {
   return Buffer.concat([prefix, body]);
 }
 
+// A cartridge's own log, as it writes it on stderr. Mirrors
+// capdag::bifaci::cartridge_log: a line is a log record — one JSON object
+// whose "capdag_log" key holds its level, with "target" and "message" text —
+// or a raw line. A host starts a cartridge with the level it listens at in
+// CARTRIDGE_LOG_LEVEL_ENV.
+
+/** The environment variable a cartridge reads the level to write at from. */
+const CARTRIDGE_LOG_LEVEL_ENV = 'CAPDAG_CARTRIDGE_LOG';
+/** The key of a log record that names its level. */
+const CARTRIDGE_LOG_RECORD_KEY = 'capdag_log';
+const CARTRIDGE_LOG_RECORD_LEVELS = ['error', 'warn', 'info', 'debug', 'trace'];
+/**
+ * The level a probe starts a cartridge at. A probe logs nothing of what the
+ * cartridge writes; it quotes it when the probe fails, and what explains a
+ * failure is its warnings and errors.
+ */
+const PROBE_CARTRIDGE_LOG_LEVEL = 'warn';
+/** How much of what a probed cartridge writes on stderr is kept: the end of it. */
+const PROBE_STDERR_TAIL = 4096;
+
+/**
+ * Read one line of a cartridge's stderr (without its end).
+ *
+ * @param {string} line
+ * @returns {{kind: 'record', level: string, target: string, message: string}
+ *   | {kind: 'malformed', what: string} | {kind: 'raw'}}
+ */
+function readCartridgeStderrLine(line) {
+  let value;
+  try {
+    value = JSON.parse(line);
+  } catch (_e) {
+    return { kind: 'raw' };
+  }
+  if (value === null || typeof value !== 'object' || Array.isArray(value) || !(CARTRIDGE_LOG_RECORD_KEY in value)) {
+    return { kind: 'raw' };
+  }
+  const level = value[CARTRIDGE_LOG_RECORD_KEY];
+  if (typeof level !== 'string' || !CARTRIDGE_LOG_RECORD_LEVELS.includes(level)) {
+    return { kind: 'malformed', what: `its ${CARTRIDGE_LOG_RECORD_KEY} is ${JSON.stringify(level)}, not one of error, warn, info, debug, trace` };
+  }
+  for (const key of ['target', 'message']) {
+    if (!(key in value)) return { kind: 'malformed', what: `it has no ${key}` };
+    if (typeof value[key] !== 'string') return { kind: 'malformed', what: `its ${key} is ${JSON.stringify(value[key])}, not text` };
+  }
+  for (const key of Object.keys(value)) {
+    if (![CARTRIDGE_LOG_RECORD_KEY, 'target', 'message'].includes(key)) {
+      return { kind: 'malformed', what: `it has a key ${JSON.stringify(key)} a record does not have` };
+    }
+  }
+  return { kind: 'record', level, target: value.target, message: value.message };
+}
+
+/**
+ * What a cartridge wrote on stderr as a failure quotes it: each record as
+ * `<level> <target>: <message>`, each other line as it is.
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+function quotedCartridgeStderr(text) {
+  return text.trimEnd().split('\n').map((line) => {
+    const read = readCartridgeStderrLine(line.replace(/\r$/, ''));
+    return read.kind === 'record' ? `${read.level} ${read.target}: ${read.message}` : line;
+  }).join('\n');
+}
+
 /**
  * Probe a cartridge binary for its capability surface. Spawns the binary,
  * performs the bifaci HELLO handshake (engine sends first), parses the
@@ -7599,26 +7666,71 @@ function probeCartridgeCapGroups(entryPath) {
   return new Promise((resolve, reject) => {
     let child;
     try {
-      child = spawn(entryPath, [], { stdio: ['pipe', 'pipe', 'inherit'] });
+      // Its stderr is never this process's: whoever ran it owns that
+      // stream. It is drained, and its end quoted if the probe fails.
+      child = spawn(entryPath, [], {
+        stdio: ['pipe', 'pipe', 'pipe'],
+        env: { ...process.env, [CARTRIDGE_LOG_LEVEL_ENV]: PROBE_CARTRIDGE_LOG_LEVEL },
+      });
     } catch (e) {
       reject(new Error(`Failed to spawn cartridge ${entryPath}: ${e.message}`));
       return;
     }
 
     let settled = false;
+    let closed = false;
     let buf = Buffer.alloc(0);
+    let stderrTail = Buffer.alloc(0);
     let timer = null;
+    let failure = null;
+
+    child.stderr.on('data', (chunk) => {
+      stderrTail = Buffer.concat([stderrTail, chunk]);
+      if (stderrTail.length > PROBE_STDERR_TAIL) {
+        stderrTail = stderrTail.subarray(stderrTail.length - PROBE_STDERR_TAIL);
+      }
+    });
+
+    // A failure is reported once the process has ended, with what it wrote
+    // on stderr by then.
+    const rejectWithStderr = () => {
+      const text = stderrTail.toString('utf8');
+      if (text.trim() === '') {
+        reject(failure);
+        return;
+      }
+      reject(new Error(
+        `${failure.message}\n--- cartridge stderr (last ${stderrTail.length} bytes) ---\n${quotedCartridgeStderr(text)}`
+      ));
+    };
 
     const finish = (err, value) => {
       if (settled) return;
       settled = true;
       if (timer) clearTimeout(timer);
       try { child.kill('SIGKILL'); } catch (_e) { /* already gone */ }
-      if (err) reject(err); else resolve(value);
+      if (!err) {
+        resolve(value);
+        return;
+      }
+      failure = err;
+      if (closed) rejectWithStderr();
     };
 
-    child.on('error', (e) => finish(new Error(`cartridge ${entryPath} spawn error: ${e.message}`)));
-    child.on('close', () => finish(new Error(`cartridge ${entryPath} HELLO failed: connection closed before receiving HELLO`)));
+    // A process that could not be started wrote nothing, and may never
+    // close: its failure is reported at once.
+    child.on('error', (e) => {
+      closed = true;
+      finish(new Error(`cartridge ${entryPath} spawn error: ${e.message}`));
+    });
+    child.on('close', () => {
+      closed = true;
+      if (!settled) {
+        finish(new Error(`cartridge ${entryPath} HELLO failed: connection closed before receiving HELLO`));
+      } else if (failure) {
+        rejectWithStderr();
+      }
+    });
 
     // A cartridge that exits or closes its stdin before reading our HELLO
     // surfaces the broken pipe as an ASYNCHRONOUS 'error' event on the pipe
@@ -13718,6 +13830,11 @@ export {
   DiscoveredCartridge,
   probeCartridgeCapGroups,
   discoverCartridges,
+  // A cartridge's own log
+  CARTRIDGE_LOG_LEVEL_ENV,
+  CARTRIDGE_LOG_RECORD_KEY,
+  readCartridgeStderrLine,
+  quotedCartridgeStderr,
   cartridgeAdmission,
   newestVersionDir,
   // Registry charters
