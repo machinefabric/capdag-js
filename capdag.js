@@ -7577,72 +7577,16 @@ function encodeHelloFrame() {
   return Buffer.concat([prefix, body]);
 }
 
-// A cartridge's own log, as it writes it on stderr. Mirrors
-// capdag::bifaci::cartridge_log: a line is a log record — one JSON object
-// whose "capdag_log" key holds its level, with "target" and "message" text —
-// or a raw line. A host starts a cartridge with the level it listens at in
-// CARTRIDGE_LOG_LEVEL_ENV.
-
-/** The environment variable a cartridge reads the level to write at from. */
-const CARTRIDGE_LOG_LEVEL_ENV = 'CAPDAG_CARTRIDGE_LOG';
-/** The key of a log record that names its level. */
-const CARTRIDGE_LOG_RECORD_KEY = 'capdag_log';
-const CARTRIDGE_LOG_RECORD_LEVELS = ['error', 'warn', 'info', 'debug', 'trace'];
 /**
- * The level a probe starts a cartridge at. A probe logs nothing of what the
- * cartridge writes; it quotes it when the probe fails, and what explains a
- * failure is its warnings and errors.
+ * The environment variable a host starts a cartridge with: the level it
+ * listens at, which the cartridge sends its log at as LOG frames
+ * (capdag::bifaci::cartridge_log).
  */
+const CARTRIDGE_LOG_LEVEL_ENV = 'CAPDAG_CARTRIDGE_LOG';
+/** The level a probe starts a cartridge at: one of the variable's words. */
 const PROBE_CARTRIDGE_LOG_LEVEL = 'warn';
 /** How much of what a probed cartridge writes on stderr is kept: the end of it. */
 const PROBE_STDERR_TAIL = 4096;
-
-/**
- * Read one line of a cartridge's stderr (without its end).
- *
- * @param {string} line
- * @returns {{kind: 'record', level: string, target: string, message: string}
- *   | {kind: 'malformed', what: string} | {kind: 'raw'}}
- */
-function readCartridgeStderrLine(line) {
-  let value;
-  try {
-    value = JSON.parse(line);
-  } catch (_e) {
-    return { kind: 'raw' };
-  }
-  if (value === null || typeof value !== 'object' || Array.isArray(value) || !(CARTRIDGE_LOG_RECORD_KEY in value)) {
-    return { kind: 'raw' };
-  }
-  const level = value[CARTRIDGE_LOG_RECORD_KEY];
-  if (typeof level !== 'string' || !CARTRIDGE_LOG_RECORD_LEVELS.includes(level)) {
-    return { kind: 'malformed', what: `its ${CARTRIDGE_LOG_RECORD_KEY} is ${JSON.stringify(level)}, not one of error, warn, info, debug, trace` };
-  }
-  for (const key of ['target', 'message']) {
-    if (!(key in value)) return { kind: 'malformed', what: `it has no ${key}` };
-    if (typeof value[key] !== 'string') return { kind: 'malformed', what: `its ${key} is ${JSON.stringify(value[key])}, not text` };
-  }
-  for (const key of Object.keys(value)) {
-    if (![CARTRIDGE_LOG_RECORD_KEY, 'target', 'message'].includes(key)) {
-      return { kind: 'malformed', what: `it has a key ${JSON.stringify(key)} a record does not have` };
-    }
-  }
-  return { kind: 'record', level, target: value.target, message: value.message };
-}
-
-/**
- * What a cartridge wrote on stderr as a failure quotes it: each record as
- * `<level> <target>: <message>`, each other line as it is.
- *
- * @param {string} text
- * @returns {string}
- */
-function quotedCartridgeStderr(text) {
-  return text.trimEnd().split('\n').map((line) => {
-    const read = readCartridgeStderrLine(line.replace(/\r$/, ''));
-    return read.kind === 'record' ? `${read.level} ${read.target}: ${read.message}` : line;
-  }).join('\n');
-}
 
 /**
  * Probe a cartridge binary for its capability surface. Spawns the binary,
@@ -7700,7 +7644,7 @@ function probeCartridgeCapGroups(entryPath) {
         return;
       }
       reject(new Error(
-        `${failure.message}\n--- cartridge stderr (last ${stderrTail.length} bytes) ---\n${quotedCartridgeStderr(text)}`
+        `${failure.message}\n--- cartridge stderr (last ${stderrTail.length} bytes) ---\n${text.trimEnd()}`
       ));
     };
 
@@ -13832,9 +13776,6 @@ export {
   discoverCartridges,
   // A cartridge's own log
   CARTRIDGE_LOG_LEVEL_ENV,
-  CARTRIDGE_LOG_RECORD_KEY,
-  readCartridgeStderrLine,
-  quotedCartridgeStderr,
   cartridgeAdmission,
   newestVersionDir,
   // Registry charters
