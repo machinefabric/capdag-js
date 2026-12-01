@@ -1419,6 +1419,14 @@ export class CapdagFormal {
    * Lean's CapDAG.Exec.select : List CapDAG.Exec.WfCap → CapDAG.Exec.WfCap → Option CapDAG.Exec.WfCap
    */
   select(candidates: Array<WfCap>, request: WfCap): L.Option<WfCap>;
+  /**
+   * The concrete cap specializes the abstract cap: the widest input both take
+   * holds something, and the concrete cap serves the abstract cap read as a
+   * call on that input, with any effect. What the publisher's XV7 and XV8 ask.
+   *
+   * Lean's CapDAG.Exec.specializes : CapDAG.Exec.WfCap → CapDAG.Exec.WfCap → Bool
+   */
+  specializes(abstractCap: WfCap, concrete: WfCap): boolean;
   /** Lean's CapDAG.Exec.specificity : CapDAG.Exec.WfCap → Nat */
   specificity(c: WfCap): bigint;
   /**

@@ -863,6 +863,22 @@ class CapUrn {
   }
 
   /**
+   * Whether this concrete cap specializes the abstract cap `abstractCap`: the
+   * widest input both take holds something, and this cap serves the abstract
+   * cap read as a call on that input, with the abstract cap's output and tags
+   * and any effect. So a pass-through or a patch converter specializes an
+   * umbrella over the converters of its kind, and a cap that shares no input
+   * with the umbrella does not. Decided by the proved model
+   * (CapDAG.Exec.specializes, which is CapDAG.specializes).
+   *
+   * @param {CapUrn} abstractCap
+   * @returns {boolean}
+   */
+  specializes(abstractCap) {
+    return model.specializes(abstractCap.formal, this.formal);
+  }
+
+  /**
    * The position in `candidates` of the cap the proved ranking chooses to
    * serve `request` (CapDAG.Exec.select): among the candidates that serve it,
    * the one whose ranking key is least, and of equal keys the first.
