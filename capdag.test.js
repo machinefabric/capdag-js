@@ -9138,6 +9138,8 @@ async function runTests() {
   runTest('TEST7340: a_kind_saying_utf8_is_refuted_by_bytes_that_are_no_utf8', test7340_aKindSayingUtf8IsRefutedByBytesThatAreNoUtf8);
   await runTest('TEST7341: a_character_the_window_divides_is_the_windows', test7341_aCharacterTheWindowDividesIsTheWindows);
   runTest('TEST7342: a_byte_signature_tells_a_transport_stream_from_typescript', test7342_aByteSignatureTellsATransportStreamFromTypescript);
+  runTest('TEST7343: only_a_valid_sequence_the_window_cuts_is_the_windows', test7343_onlyAValidSequenceTheWindowCutsIsTheWindows);
+  runTest('TEST7344: a_byte_signature_is_read_strictly', test7344_aByteSignatureIsReadStrictly);
   console.log('  SKIP TEST7186-7187: N/A for JS (FabricRegistryClient holds what it fetches in memory only: it has no on-disk definition cache, so there is no cached manifest file to keep the file types beside)');
 
   // cap-fab-renderer pure helpers (no DOM dependency)
@@ -9980,6 +9982,25 @@ async function test7341_aCharacterTheWindowDividesIsTheWindows() {
   }
 }
 
+// TEST7343: only a valid sequence the window cuts short is the window's: a
+// lead byte that begins a sequence, followed by fewer bytes than it needs, each
+// in its lead's range. A window ending in a byte that begins no sequence (FF,
+// F5, C0) or in a lead followed by a byte outside its range (E0 80, ED A0,
+// F0 80, F4 90) is no UTF-8, and a kind saying enc=utf8 does not stand on it.
+function test7343_onlyAValidSequenceTheWindowCutsIsTheWindows() {
+  const textAlone = [unruledKind(KIND_DAT_TEXT)];
+  const window = tail => ({ bytes: new Uint8Array([0x63, 0x61, 0x66, ...tail]), whole: false });
+  const hex = tail => tail.map(b => b.toString(16)).join(' ');
+  for (const tail of [[0xc3], [0xe0, 0xa0], [0xed, 0x9f], [0xf0, 0x90, 0x80], [0xf4, 0x8f, 0xbf]]) {
+    assertSameList(standingTexts(window(tail), textAlone, verdictOf()), [KIND_DAT_TEXT],
+      `${hex(tail)} begins a character the window divides`);
+  }
+  for (const tail of [[0xff], [0xf5], [0xc0], [0xe0, 0x80], [0xed, 0xa0], [0xf0, 0x80], [0xf4, 0x90]]) {
+    assertSameList(standingTexts(window(tail), textAlone, verdictOf()), [],
+      `${hex(tail)} begins no character, so the window is no UTF-8`);
+  }
+}
+
 const KIND_TS_SOURCE = 'media:code;enc=utf8;ext=typescript;typescript';
 const KIND_TS_STREAM = 'media:ext=ts;video';
 const signedKind = (urn, signature) => ({ urn: MediaUrn.fromString(urn), validation: { signature } });
@@ -10031,6 +10052,31 @@ function test7342_aByteSignatureTellsATransportStreamFromTypescript() {
   assertEqual(validationViolation(held, 'MZ90'), null, 'a string is held to it by its UTF-8 bytes');
   assertEqual(validationViolation(held, 'ZM'), "signature '4d5a' at 0", 'a string without it');
   assertEqual(validationViolation(held, 3), "signature '4d5a' at 0", 'no other value bears one');
+}
+
+// TEST7344: a byte signature is read as a definition declares it: a stride of
+// null is no stride, so the signature stands once, at its offset, and a value
+// breaking it is told so without a stride; a field a signature does not have,
+// and a signature without its hex or offset, are refused, naming the field.
+function test7344_aByteSignatureIsReadStrictly() {
+  const read = signature => JSON.parse(`{"signature": ${signature}}`);
+  const once = read('{"hex": "47", "offset": 0, "stride": null}');
+  const stream = { urn: MediaUrn.fromString(KIND_TS_STREAM), validation: once };
+  assertSameList(standingTexts({ bytes: new Uint8Array([0x47, 0xff, 0xff]), whole: true }, [stream], verdictOf()), [KIND_TS_STREAM],
+    'the signature stands once, at its offset');
+  assertEqual(validationViolation(once, 'G'), null, 'a stride of null is no stride');
+  assertEqual(validationViolation(once, 'x'), "signature '47' at 0", 'told without a stride');
+  for (const [signature, field] of [['{"hex": "47", "offset": 0, "strides": 188}', 'strides'], ['{"hex": "47"}', 'offset'],
+    ['{"offset": 0}', 'hex']]) {
+    let refused = null;
+    try {
+      survivingCandidates({ bytes: new Uint8Array([0x47]), whole: true },
+        [{ urn: MediaUrn.fromString(KIND_TS_STREAM), validation: read(signature) }], verdictOf());
+    } catch (error) {
+      refused = error;
+    }
+    assert(refused && refused.message.includes(field), `a signature ${signature} is refused naming ${field}: ${refused}`);
+  }
 }
 
 // Run the tests

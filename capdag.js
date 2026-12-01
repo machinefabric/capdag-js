@@ -9661,9 +9661,10 @@ function validationViolation(validation, value) {
     const defect = signatureDefect(signature);
     if (defect !== null) throw new Error(defect);
     if (typeof value !== 'string' || !signatureHeldBy(signature, new TextEncoder().encode(value))) {
-      return signature.stride === undefined
+      const stride = signatureStride(signature);
+      return stride === null
         ? `signature '${signature.hex}' at ${signature.offset}`
-        : `signature '${signature.hex}' at ${signature.offset} every ${signature.stride}`;
+        : `signature '${signature.hex}' at ${signature.offset} every ${stride}`;
     }
   }
   return null;
@@ -12983,6 +12984,14 @@ function checkedRules(urn, rules) {
 }
 
 /**
+ * A byte signature's stride, or null when it has none: a stride left out and
+ * a stride of null are both no stride, as every library reads a definition.
+ */
+function signatureStride(signature) {
+  return signature.stride === undefined || signature.stride === null ? null : signature.stride;
+}
+
+/**
  * What is wrong with a byte signature, naming its field, or null when it is
  * one: `hex` an even number of lower-case hexadecimal digits, `offset` a whole
  * number from 0, and `stride`, when it has one, a positive whole number.
@@ -12999,7 +13008,8 @@ function signatureDefect(signature) {
   if (!Number.isInteger(signature.offset) || signature.offset < 0) {
     return `signature.offset '${signature.offset}' is no offset: a whole number, 0 or more`;
   }
-  if (signature.stride !== undefined && !(Number.isInteger(signature.stride) && signature.stride >= 1)) {
+  const stride = signatureStride(signature);
+  if (stride !== null && !(Number.isInteger(stride) && stride >= 1)) {
     return `signature.stride '${signature.stride}' is no stride: a positive whole number`;
   }
   return null;
@@ -13015,8 +13025,9 @@ function signatureHeldBy(signature, bytes) {
   const expected = Uint8Array.from(signature.hex.match(/../g), pair => parseInt(pair, 16));
   if (bytes.length < signature.offset + expected.length) return false;
   const at = start => expected.every((b, i) => bytes[start + i] === b);
-  if (signature.stride === undefined) return at(signature.offset);
-  for (let start = signature.offset; start + expected.length <= bytes.length; start += signature.stride) {
+  const stride = signatureStride(signature);
+  if (stride === null) return at(signature.offset);
+  for (let start = signature.offset; start + expected.length <= bytes.length; start += stride) {
     if (!at(start)) return false;
   }
   return true;
