@@ -7775,6 +7775,26 @@ function test6762_documentedCanonicalForms() {
   assertEqual(cap.kind(), CapKind.TRANSFORM, 'a transform');
 }
 
+// TEST7410: A concrete cap specializes an abstract cap when it serves the abstract cap read as a call on the input both take, with any effect: a pass-through that takes anything, a patch converter and a converter that takes anything specialize an image umbrella; a converter from JPEG does not specialize an umbrella over PNG
+function test7410_specializesOnTheInputBothTakeWithAnyEffect() {
+  const p = (s) => CapUrn.fromString(s);
+  const umbrella = p('cap:convert-image;in=media:image;out=media:image');
+  for (const concrete of [
+    'cap:convert-image;effect=none;in=media:;out=media:',
+    'cap:convert-image;effect=patch;in=media:image;out="media:ext=png;image"',
+    'cap:convert-image;in=media:;out=media:image',
+  ]) {
+    assert(p(concrete).specializes(umbrella), `${concrete} specializes ${umbrella}`);
+  }
+  const pngUmbrella = p('cap:convert-image;in="media:ext=png;image";out=media:image');
+  const fromJpeg = p('cap:convert-image;in="media:ext=jpeg;image";out=media:image');
+  assert(!fromJpeg.specializes(pngUmbrella), 'they share no input');
+  // The umbrella's own call, with the pass-through's input, asks for the
+  // effect the umbrella writes, which the pass-through does not have.
+  const passThrough = p('cap:convert-image;effect=none;in=media:;out=media:');
+  assert(!passThrough.isDispatchable(umbrella.withInSpec('media:')), 'the umbrella\'s own call is not served');
+}
+
 // TEST6763: The ranking docs' worked examples hold: each candidate's specificity, that it serves the request, the order find_all_matches gives and the choice select makes
 function test6763_documentedRankingExamples() {
   const p = (s) => CapUrn.fromString(s);
@@ -9130,6 +9150,7 @@ async function runTests() {
   runTest('TEST6761: cu1_cu2_messages', test6761_cu1Cu2Messages);
   runTest('TEST6762: documented_canonical_forms', test6762_documentedCanonicalForms);
   runTest('TEST6763: documented_ranking_examples', test6763_documentedRankingExamples);
+  runTest('TEST7410: specializes_on_the_input_both_take_with_any_effect', test7410_specializesOnTheInputBothTakeWithAnyEffect);
 
   console.log('\n--- Truth-table cross-product + axis weighting (test1842–test1846) ---');
   runTest('TEST1842: truth_table_full_cross_product',       test1842_truthTableFullCrossProduct);

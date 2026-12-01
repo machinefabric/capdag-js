@@ -1,5 +1,5 @@
 {
-  "build_key": "b276d9adef0e8c26c66acc8e00a14df1fcc81902b0892277ce23120751b6e8e8",
+  "build_key": "59969188e6f17c3c53f97b2952e387bda3ec022cd6ba0fce3c43e3e7917fce72",
   "lean_version": "4.34.1",
   "lean_githash": "5045d0056413266e57c625dcd7c365b10e377c52",
   "bir_version": 3,
@@ -44,9 +44,9 @@
     "CapDAG/Bifaci/Request.lean": "604c9ab7c41ee1d61431c2a4bcaafd172b8dc8db5d31bda2f47feb226024b674",
     "CapDAG/Cap.lean": "868f89bcb97726027af28ac18bae3409a8ea0244bf32e5133d8ab0b21de63dd6",
     "CapDAG/Detect.lean": "7b5905cb1e1a02b1c950532e57d69fc8bf4ba6ff48adfa8d2f5c01c752b52f23",
-    "CapDAG/Exec.lean": "1f13e6a1b2511bb7416b7e15ecdd5d7988ed0dc83ede618140129000192d5bb0",
+    "CapDAG/Exec.lean": "e0ff8d02417b080ef00da651413408fdc5ad77ac9f6f1be830147a4e3651925b",
     "CapDAG/Meet.lean": "a1cd6dd8972e48579260f68eb7fdc9e5e45fa0c1c72729faa44919b754d8126d",
-    "CapDAG/Query.lean": "3663b4e5643fbad67ed5ba881b61c2d27ae4c359005777e45bcb13792d8d7f99",
+    "CapDAG/Query.lean": "d7c06a739ba7150ce1b97f10c00b01404a9c6aa9cd2d97ecc2c2438da6d97748",
     "CapDAG/Ranking.lean": "bc91e49b36aa687a2eaa72164ed4c9040e759b3a31f3a705b57932a584f8abf5",
     "CapDAG/Route.lean": "480055d187d89b8e4316d9ca45c3decca01fc5ec3372313edcc2a40a32a7c907",
     "CapDAG/RouteOrder.lean": "4e54ccc7fb092d32c171a956a045b1c996292ca2e35bd0249c88b0d81265b7fd",
@@ -61,9 +61,9 @@
   "project": ".",
   "link_directives": [],
   "output_digests": {
-    "assurance.json": "e7d356cf8443f3cdb88237d00f21ccb7ba212ece94104f540267efeedbc806b6",
-    "index.d.ts": "fd8e8ac1f0f38f9f9446ae0f099a08ca2cd2cd187a6b847090e48cb1374d7881",
-    "index.js": "21623504994902950e8aa3002f1c68959e4eda7907ff040ca14b1650b63fcb55"
+    "assurance.json": "7ad210de1050578ef3a37a01250bc8d284bb716c705e77c1af47b6ff94de39c7",
+    "index.d.ts": "ce7eee35ea7f8cf356abbf4957c153526d50261fe1795a312fa746b1500d4e63",
+    "index.js": "9ecdd46aa660f1081711e8c544ee3f334ae21f02afcb0e7cbba9eb2dd78e0454"
   },
   "platform_products": [
     "program.wasm"
