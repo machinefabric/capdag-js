@@ -5187,19 +5187,19 @@ async function test6470_registryAliasesAndMachinesReadAgainstIt() {
 // and what a file is.
 //
 // The fixture registry serves, at its charter's `definition` location, every
-// media definition of fabric manifest 13 that carries the `ext=` file-type
+// media definition of fabric manifest 17 that carries the `ext=` file-type
 // tag, and the JSON records that list an extension without one, as published
-// (fixtures/fabric13_file_media.json). Its manifest names them all; what the
+// (fixtures/fabric17_file_media.json). Its manifest names them all; what the
 // client holds is what a test has it fetch first.
 // ============================================================================
 
-const FILE_MEDIA_FIXTURE = JSON.parse(fs.readFileSync(path.join(here, 'fixtures', 'fabric13_file_media.json'), 'utf8'));
-const FILE_MEDIA_ANCHOR = 'https://fabric13.example';
-const FILE_MEDIA_MANIFEST_VERSION = 13;
+const FILE_MEDIA_FIXTURE = JSON.parse(fs.readFileSync(path.join(here, 'fixtures', 'fabric17_file_media.json'), 'utf8'));
+const FILE_MEDIA_ANCHOR = 'https://fabric17.example';
+const FILE_MEDIA_MANIFEST_VERSION = 17;
 const CSV_FILE = 'media:enc=utf8;ext=csv;fmt=csv;list;record';
-const TXT_FILE = 'media:enc=utf8;ext=txt;plain-text';
+const TXT_FILE = 'media:enc=utf8;ext=txt;text=prose';
+const PIP_FILE = 'media:enc=utf8;ext=txt;text=pip-requirements';
 const DOWNLOAD_RESULT = 'media:download-result;enc=utf8;fmt=json;record';
-const DIGITIZED_TEXT = 'media:digitized;enc=utf8;ext=txt;plain-text';
 
 /** A media definition as the registry publishes it. */
 function fileTypeJSON(urn, title, mediaType, extensions, extra = {}) {
@@ -5207,7 +5207,7 @@ function fileTypeJSON(urn, title, mediaType, extensions, extra = {}) {
 }
 
 /**
- * A registry pinned at manifest 13 whose manifest names every one of
+ * A registry pinned at manifest 17 whose manifest names every one of
  * `definitions` (URN → published JSON; the fixture's when not given), served
  * where its charter says. `served` lists every media definition it answered
  * with; `goOffline` makes every later fetch fail as an unreachable registry
@@ -5302,20 +5302,17 @@ async function test7177_extensionsNameTheManifestsFileTypesOnAColdCache() {
   assertSameList(await fileMediaUrns(client, 'YML'), yaml, '.YML');
   assertSameList(await fileMediaUrns(client, 'json'), [
     'media:enc=utf8;ext=json;fmt=json',
+    'media:enc=utf8;ext=json;fmt=json;json-schema;record',
     'media:enc=utf8;ext=json;fmt=json;list',
     'media:enc=utf8;ext=json;fmt=json;list;record',
     'media:enc=utf8;ext=json;fmt=json;record',
   ], '.json');
-  assertSameList(await fileMediaUrns(client, 'txt'), [
-    DIGITIZED_TEXT,
-    'media:enc=utf8;ext=requirements',
-    'media:enc=utf8;ext=txt;image-description;plain-text',
-    'media:enc=utf8;ext=txt;page;plain-text',
-    TXT_FILE,
-  ], '.txt');
+  assertSameList(await fileMediaUrns(client, 'txt'), [PIP_FILE, TXT_FILE], '.txt');
+  assertSameList(await fileMediaUrns(client, 'ts'), ['media:code;enc=utf8;ext=typescript;typescript', 'media:ext=ts;video'], '.ts');
+  assertSameList(await fileMediaUrns(client, 'key'), ['media:document;ext=keynote', 'media:enc=utf8;ext=pem'], '.key');
 
   const fileTypes = Object.keys(FILE_MEDIA_FIXTURE.definitions).filter(isFileTypeUrn).length;
-  assertEqual(fileTypes, 156, 'manifest 13 has 156 file media types');
+  assertEqual(fileTypes, 202, 'manifest 17 has 202 file media types');
   const fetched = served.slice(before);
   assertEqual(fetched.length, fileTypes, 'every file media type is fetched, and nothing else');
   assertEqual(new Set(fetched).size, fetched.length, 'each once');
@@ -5332,7 +5329,7 @@ async function test7178_fileMediaTypesLoadLazilyAndOnce() {
 
   await fileMediaUrns(client, 'pdf');
   const afterFirst = served.length;
-  assertEqual(afterFirst, 1 + 156, 'the first question loads every file media type');
+  assertEqual(afterFirst, 1 + 202, 'the first question loads every file media type');
   await fileMediaUrns(client, 'csv');
   await fileMediaUrns(client, 'md');
   assertEqual(served.length, afterFirst, 'the index is loaded once');
@@ -5358,11 +5355,11 @@ async function test7180_offlineOnAColdCacheFailsNamingWhatItCouldNotLoad() {
   goOffline();
 
   const error = await refusedRegistry(client.fileMediaForExtension('txt'), FabricRegistryErrorCodes.FILE_TYPES, 'offline');
-  assert(error.message.startsWith(`154 of the 156 file media types of manifest v${FILE_MEDIA_MANIFEST_VERSION} could not be loaded`), error.message);
-  assert(error.message.includes(`${CSV_FILE}: the fetch of media definition '${CSV_FILE}' for fabric manifest v13`), error.message);
+  assert(error.message.startsWith(`200 of the 202 file media types of manifest v${FILE_MEDIA_MANIFEST_VERSION} could not be loaded`), error.message);
+  assert(error.message.includes(`${CSV_FILE}: the fetch of media definition '${CSV_FILE}' for fabric manifest v${FILE_MEDIA_MANIFEST_VERSION}`), error.message);
   assert(error.message.includes('the registry cannot be reached'), error.message);
   assert(!error.message.includes(`${TXT_FILE}:`), `a held type is not reported: ${error.message}`);
-  assertEqual(error.failures.length, 154, 'one failure for each file type it could not load');
+  assertEqual(error.failures.length, 200, 'one failure for each file type it could not load');
   assertEqual(served.length, before, 'nothing is served offline');
 
   goOnline();
@@ -5383,11 +5380,10 @@ function writeFileIn(dir, name, content) {
   return filePath;
 }
 
-/** A client over the fixture holding what a machine that has run a model download and an OCR cap holds. */
+/** A client over the fixture holding what a machine that has run a model download holds. */
 async function warmMachineRegistry() {
   const { client } = await fileMediaRegistry();
   await client.getMediaDef(DOWNLOAD_RESULT);
-  await client.getMediaDef(DIGITIZED_TEXT);
   return client;
 }
 
@@ -5404,22 +5400,17 @@ async function refusedDetection(promise, code, what) {
 }
 
 /**
- * One file of each common kind, its content, and the media a host with no
+ * One file of each common kind, its content, and the one kind a host with no
  * cartridge to ask takes it as.
  */
 const NO_ADAPTER_TABLE = [
   ['notes.txt', 'A line of text.\n', TXT_FILE],
+  ['requirements.txt', 'requests>=2.31\nflask==3.0  # web\n', PIP_FILE],
   ['people.csv', 'name,age\nann,30\n', CSV_FILE],
   ['rows.tsv', 'name\tage\nann\t30\n', 'media:enc=utf8;ext=tsv;fmt=tsv;list;record'],
-  ['config.yaml', 'name: ann\nage: 30\n', 'media:enc=utf8;ext=yaml;fmt=yaml'],
-  ['config.yml', 'name: ann\n', 'media:enc=utf8;ext=yaml;fmt=yaml'],
-  ['a.json', '{"name": "ann"}', 'media:enc=utf8;ext=json;fmt=json'],
-  ['events.ndjson', '{"a":1}\n{"a":2}\n', 'media:enc=utf8;ext=ndjson;fmt=ndjson'],
-  ['events.jsonl', '{"a":1}\n', 'media:enc=utf8;ext=ndjson;fmt=ndjson'],
-  ['data.xml', '<a><b/></a>', 'media:enc=utf8;ext=xml;fmt=xml'],
   ['config.toml', 'a = 1\n', 'media:enc=utf8;ext=toml'],
-  ['README.md', '# Title\n', 'media:enc=utf8;ext=md;plain-text'],
-  ['run.log', 'started\n', 'media:enc=utf8;ext=log;plain-text'],
+  ['README.md', '# Title\n', 'media:enc=utf8;ext=md;text=prose'],
+  ['run.log', 'started\n', 'media:enc=utf8;ext=log;text=prose'],
   ['page.html', '<html></html>', 'media:enc=utf8;ext=html'],
   ['notebook.ipynb', '{"cells": []}', 'media:enc=utf8;ext=jupyter;record'],
   ['report.pdf', '%PDF-1.4\n', 'media:document;ext=pdf'],
@@ -5430,13 +5421,29 @@ const NO_ADAPTER_TABLE = [
   ['song.mp3', 'ID3', 'media:audio;ext=mp3'],
   ['clip.mp4', 'ftyp', 'media:ext=mp4;video'],
   ['bundle.zip', 'PK', 'media:archive;ext=zip'],
+  ['app.ts', 'const answer: number = 42;\n', 'media:code;enc=utf8;ext=typescript;typescript'],
+  ['server.key', '-----BEGIN PRIVATE KEY-----\nMIIE\n-----END PRIVATE KEY-----\n', 'media:enc=utf8;ext=pem'],
+  ['talk.key', 'PK', 'media:document;ext=keynote'],
 ];
 
-// TEST7181: with no cartridge to ask (a host before its cartridges attach),
-// each common extension is the file type the fabric declares for it: a .txt
-// is plain text, not digitized text; a .json is JSON, not a model download
-// result; .csv, .tsv, .yaml and .yml are known; a refinement nothing proves
-// (a JSON record, digitized text, a filing document) is never claimed
+/**
+ * Files whose kinds only the data cartridge tells apart, and the first two
+ * kinds a host with no cartridge to ask refuses them naming.
+ */
+const REFUSED_WITHOUT_ADAPTERS = [
+  ['a.json', '{"name": "ann"}', 'media:enc=utf8;ext=json;fmt=json', 'media:enc=utf8;ext=json;fmt=json;json-schema;record'],
+  ['config.yaml', 'name: ann\n', 'media:enc=utf8;ext=yaml;fmt=yaml', 'media:enc=utf8;ext=yaml;fmt=yaml;list'],
+  ['events.jsonl', '{"a":1}\n', 'media:enc=utf8;ext=ndjson;fmt=ndjson', 'media:enc=utf8;ext=ndjson;fmt=ndjson;list'],
+  ['data.xml', '<a><b/></a>', 'media:enc=utf8;ext=xml;fmt=xml', 'media:enc=utf8;ext=xml;fmt=xml;list'],
+];
+
+// TEST7181: with no cartridge to ask (a host before its cartridges attach), a
+// file is the one kind its content leaves standing: a .txt is prose unless its
+// lines are pip requirements; a .ts is TypeScript unless its bytes are
+// transport-stream packets; a .key is a Keynote document unless it opens as
+// PEM. The shapes of JSON, YAML, NDJSON and XML are kinds no file is two of,
+// which only the data cartridge tells apart, so without it such a file is
+// refused, naming the first two of them
 async function test7181_commonExtensionsAreTheirFileTypesWithoutAdapters() {
   const registry = await warmMachineRegistry();
   const dir = fileMediaTempDir();
@@ -5454,6 +5461,19 @@ async function test7181_commonExtensionsAreTheirFileTypesWithoutAdapters() {
     }
     assert(wrong.length === 0, `wrongly identified:\n  ${wrong.join('\n  ')}`);
 
+    const packet = Buffer.alloc(188);
+    packet[0] = 0x47;
+    const stream = writeFileIn(dir, 'broadcast.ts', Buffer.concat([packet, packet]));
+    assertEqual((await detectFileMedia(stream, registry, new NoAdapters(), new NoInvoker())).primary(), 'media:ext=ts;video',
+      'transport-stream packets');
+
+    for (const [name, content, first, second] of REFUSED_WITHOUT_ADAPTERS) {
+      const filePath = writeFileIn(dir, name, content);
+      const refused = await refusedDetection(detectFileMedia(filePath, registry, new NoAdapters(), new NoInvoker()),
+        FileMediaErrorCodes.TWO_KINDS, name);
+      assertSameList([refused.path, refused.first, refused.second, refused.proven], [filePath, first, second, false], name);
+    }
+
     const unknown = writeFileIn(dir, 'thing.zzzz', 'x');
     const error = await refusedDetection(detectFileMedia(unknown, registry, new NoAdapters(), new NoInvoker()),
       FileMediaErrorCodes.UNKNOWN_EXTENSION, 'an extension the fabric does not declare');
@@ -5467,23 +5487,19 @@ async function test7181_commonExtensionsAreTheirFileTypesWithoutAdapters() {
 }
 
 // TEST7182: with the bundled cartridges' adapters (a desktop client), what a
-// cartridge claims proves a refinement: a JSON object is a JSON record, an
-// array of objects a list of records, and a .txt the cartridge reads as
-// plain text is plain text, never digitized text
+// cartridge claims proves the one kind a file is: a JSON object is a JSON
+// record, an array of objects a list of records, an object naming "$schema" a
+// JSON Schema document; no cartridge is asked about a .csv or a .txt, and a
+// .txt is prose or pip requirements by its own content
 async function test7182_cartridgeClaimsProveRefinements() {
-  // The adapter URNs datacartridge and txtcartridge declare: a host's
-  // adapters, consulted one cartridge at a time for the first adapter of it
-  // some candidate conforms to.
+  // The adapter URNs the data cartridge declares: a host's adapters,
+  // consulted one cartridge at a time for the first adapter of it some
+  // candidate conforms to.
   class BundledAdapterSource extends AdapterSource {
     constructor() {
       super();
-      this.registered = [];
-      const register = (cartridgeId, urns) => {
-        for (const urn of urns) this.registered.push([cartridgeId, MediaUrn.fromString(urn)]);
-      };
-      register('datacartridge', ['media:enc=utf8;fmt=json', 'media:enc=utf8;fmt=ndjson', 'media:enc=utf8;fmt=csv',
-        'media:ext=tsv', 'media:ext=psv', 'media:enc=utf8;fmt=yaml', 'media:ext=xml', 'media:ext=toml']);
-      register('txtcartridge', ['media:plain-text', 'media:ext=html']);
+      this.registered = ['media:enc=utf8;fmt=json', 'media:enc=utf8;fmt=ndjson', 'media:enc=utf8;fmt=yaml', 'media:ext=xml']
+        .map(urn => ['datacartridge', MediaUrn.fromString(urn)]);
     }
 
     adaptersFor(candidates) {
@@ -5498,19 +5514,17 @@ async function test7182_cartridgeClaimsProveRefinements() {
     }
   }
 
-  // What each cartridge claims the table's files are: its adapter's answer
-  // for that content.
+  // The one kind the data cartridge claims each of the test's files is: its
+  // adapter's answer for that content.
   class BundledAdapters extends CartridgeAdapterInvoker {
     async invokeAdapterSelection(cartridgeId, filePath) {
-      const claims = {
-        'datacartridge record.json': ['media:enc=utf8;ext=json;fmt=json;record', 'media:enc=utf8;ext=json;fmt=json'],
-        'datacartridge rows.json': ['media:enc=utf8;ext=json;fmt=json;list;record', 'media:enc=utf8;ext=json;fmt=json;list',
-          'media:enc=utf8;ext=json;fmt=json'],
-        'datacartridge people.csv': [CSV_FILE],
-        'txtcartridge notes.txt': [TXT_FILE],
+      const claim = {
+        'datacartridge record.json': 'media:enc=utf8;ext=json;fmt=json;record',
+        'datacartridge rows.json': 'media:enc=utf8;ext=json;fmt=json;list;record',
+        'datacartridge schema.json': 'media:enc=utf8;ext=json;fmt=json;json-schema;record',
       }[`${cartridgeId} ${path.basename(filePath)}`];
-      if (claims === undefined) throw new Error(`${cartridgeId} was not expected to be asked about ${path.basename(filePath)}`);
-      return claims;
+      if (claim === undefined) throw new Error(`${cartridgeId} was not expected to be asked about ${path.basename(filePath)}`);
+      return [claim];
     }
   }
 
@@ -5523,27 +5537,30 @@ async function test7182_cartridgeClaimsProveRefinements() {
     assertSameList((await detect('record.json', '{"name": "ann"}')).media, ['media:enc=utf8;ext=json;fmt=json;record'], 'a JSON object');
     assertSameList((await detect('rows.json', '[{"name": "ann"}]')).media, ['media:enc=utf8;ext=json;fmt=json;list;record'],
       'an array of objects');
+    assertSameList((await detect('schema.json', '{"$schema": "https://json-schema.org/draft/2020-12/schema"}')).media,
+      ['media:enc=utf8;ext=json;fmt=json;json-schema;record'], 'a JSON Schema document');
     assertSameList((await detect('people.csv', 'name\nann\n')).media, [CSV_FILE], 'a CSV file');
-
-    // pip's requirements files claim .txt too, and no cartridge speaks for
-    // them, so a .txt is offered as either; a host that cannot ask takes the
-    // plain text, the more specific.
-    const notes = await detect('notes.txt', 'A line of text.\n');
-    assertSameList(notes.media, ['media:enc=utf8;ext=requirements', TXT_FILE], 'a .txt');
-    assertEqual(notes.primary(), TXT_FILE, 'the primary of a .txt');
+    assertSameList((await detect('notes.txt', 'A line of text.\n')).media, [TXT_FILE], 'a .txt of prose');
+    assertSameList((await detect('requirements.txt', 'numpy>=1.26\n')).media, [PIP_FILE], 'a .txt of pip requirements');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 }
 
-// TEST7183: what a file is from its name alone is its extension's base
-// types, never a refinement
-async function test7183_aFilesMediaByNameAloneIsItsExtensionsBaseTypes() {
+// TEST7183: from its name alone, before its content is read, a file may be
+// any kind its extension names, and every one is listed: a .json may be any of
+// JSON's shapes, a .txt prose or pip requirements
+async function test7183_aFilesMediaByNameAloneIsEveryKindItsExtensionNames() {
   const registry = await warmMachineRegistry();
-  assertSameList(await extensionMedia('json', registry), ['media:enc=utf8;ext=json;fmt=json'], '.json');
-  const txt = await extensionMedia('TXT', registry);
-  assertSameList(txt, ['media:enc=utf8;ext=requirements', TXT_FILE], '.TXT');
-  assertEqual(primaryMedia(txt), TXT_FILE, 'the primary of a .txt');
+  assertSameList(await extensionMedia('json', registry), [
+    'media:enc=utf8;ext=json;fmt=json',
+    'media:enc=utf8;ext=json;fmt=json;json-schema;record',
+    'media:enc=utf8;ext=json;fmt=json;list',
+    'media:enc=utf8;ext=json;fmt=json;list;record',
+    'media:enc=utf8;ext=json;fmt=json;record',
+  ], '.json');
+  assertSameList(await extensionMedia('TXT', registry), [PIP_FILE, TXT_FILE], '.TXT');
+  assertSameList(await extensionMedia('ts', registry), ['media:code;enc=utf8;ext=typescript;typescript', 'media:ext=ts;video'], '.ts');
   await refusedDetection(extensionMedia('zzzz', registry), FileMediaErrorCodes.UNKNOWN_EXTENSION, '.zzzz');
 }
 
@@ -5553,21 +5570,21 @@ async function test7183_aFilesMediaByNameAloneIsItsExtensionsBaseTypes() {
 async function test7184_validationRulesProveOrDisproveARefinement() {
   const script = (urn, pattern) => fileTypeJSON(urn, 't', 'text/plain', ['txt'], { validation: { pattern } });
   const { client: registry } = await fileMediaRegistry({
-    base: fileTypeJSON(TXT_FILE, 'Plain Text', 'text/plain', ['txt']),
-    shebang: script('media:enc=utf8;ext=txt;plain-text;shebang', '^#!'),
+    base: fileTypeJSON(TXT_FILE, 'Prose', 'text/plain', ['txt']),
+    shebang: script('media:enc=utf8;ext=txt;shebang;text=prose', '^#!'),
   });
-  const { client: broken } = await fileMediaRegistry({ broken: script('media:broken;enc=utf8;ext=txt;plain-text', '((') });
+  const { client: broken } = await fileMediaRegistry({ broken: script('media:broken;enc=utf8;ext=txt;text=prose', '((') });
   const dir = fileMediaTempDir();
   try {
     const media = async (name, content) =>
       (await detectFileMedia(writeFileIn(dir, name, content), registry, new NoAdapters(), new NoInvoker())).media;
-    assertSameList(await media('run.txt', '#!/bin/sh\n'), ['media:enc=utf8;ext=txt;plain-text;shebang'], 'a script');
+    assertSameList(await media('run.txt', '#!/bin/sh\n'), ['media:enc=utf8;ext=txt;shebang;text=prose'], 'a script');
     assertSameList(await media('prose.txt', 'hello\n'), [TXT_FILE], 'prose');
 
     const error = await refusedDetection(
       detectFileMedia(writeFileIn(dir, 'x.txt', 'x'), broken, new NoAdapters(), new NoInvoker()),
       FileMediaErrorCodes.INSPECTION_FAILED, 'an invalid pattern');
-    assert(error.message.includes('media:broken;enc=utf8;ext=txt;plain-text'), error.message);
+    assert(error.message.includes('media:broken;enc=utf8;ext=txt;text=prose'), error.message);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -9107,7 +9124,7 @@ async function runTests() {
   await runTest('TEST7180: offline_on_a_cold_cache_fails_naming_what_it_could_not_load', test7180_offlineOnAColdCacheFailsNamingWhatItCouldNotLoad);
   await runTest('TEST7181: common_extensions_are_their_file_types_without_adapters', test7181_commonExtensionsAreTheirFileTypesWithoutAdapters);
   await runTest('TEST7182: cartridge_claims_prove_refinements', test7182_cartridgeClaimsProveRefinements);
-  await runTest('TEST7183: a_files_media_by_name_alone_is_its_extensions_base_types', test7183_aFilesMediaByNameAloneIsItsExtensionsBaseTypes);
+  await runTest('TEST7183: a_files_media_by_name_alone_is_every_kind_its_extension_names', test7183_aFilesMediaByNameAloneIsEveryKindItsExtensionNames);
   await runTest('TEST7184: validation_rules_prove_or_disprove_a_refinement', test7184_validationRulesProveOrDisproveARefinement);
   await runTest('TEST7331: file_types_of_an_extension_are_in_structural_order', test7331_fileTypesOfAnExtensionAreInStructuralOrder);
   runTest('TEST7332: a_proven_kind_outweighs_the_presumption_it_is_disjoint_from', test7332_aProvenKindOutweighsThePresumptionItIsDisjointFrom);
