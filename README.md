@@ -52,16 +52,16 @@ the machine is held to.
 import { Cap, CapArg, CapOutput, ArgSource, CapUrn, CapDefinitions, parseMachine } from "capdag";
 
 const extract = new Cap(
-  CapUrn.fromString('cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;plain-text"'),
+  CapUrn.fromString('cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;text=prose"'),
   "Extract Text", ["extract"]
 );
 extract.addArg(new CapArg("media:document;ext=pdf", "document", true,
   [new ArgSource({ stdin: "media:document;ext=pdf" })]));
-extract.addOutput(new CapOutput("media:enc=utf8;ext=txt;plain-text", "text", "The text"));
+extract.addOutput(new CapOutput("media:enc=utf8;ext=txt;text=prose", "text", "The text"));
 
 const definitions = new CapDefinitions().addCaps([extract]);
 const machine = parseMachine(
-  '[extract cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;plain-text"]' +
+  '[extract cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;text=prose"]' +
   "[(document=pdf) -> extract -> text]",
   definitions
 );
@@ -78,9 +78,9 @@ against, fabric aliases included:
 import { FabricRegistryClient, parseMachine } from "capdag";
 
 const fabric = await FabricRegistryClient.latest("https://fabric.capdag.com");
-await fabric.getCap('cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;plain-text"');
+await fabric.getCap('cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;text=prose"');
 const machine = parseMachine(
-  '[extract cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;plain-text"]' +
+  '[extract cap:in="media:document;ext=pdf";extract;out="media:enc=utf8;ext=txt;text=prose"]' +
   "[pdf -> extract -> text]",
   fabric
 );
@@ -126,8 +126,10 @@ exports are the JavaScript API reference.
 
 ## Use it in a browser
 
-`node build-browser.js <dir>` lays out capdag, tagged-urn and lungo-ts as ES
-modules a page loads without a bundler, each beside its WebAssembly program.
+`node build-browser.js <dir>` lays out capdag, tagged-urn, lungo-ts and the
+JSON Schema validator capdag reads media definitions' schemas with
+(`@cfworker/json-schema`, in `<dir>/cfworker-json-schema/`) as ES modules a
+page loads without a bundler, each beside its WebAssembly program.
 A page imports `<dir>/capdag/capdag.js`, or — for page scripts that are not
 modules — imports `<dir>/capdag/browser.js` from a module script, which puts
 every public name on the global object once the models are instantiated. A page
