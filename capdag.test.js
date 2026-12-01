@@ -1941,12 +1941,13 @@ const sampleRegistry = {
           minAppVersion: '1.0.0',
           builds: [{
             platform: 'darwin-arm64',
-            package: {
+            packages: [{
               name: 'pdfcartridge-0.81.5325.pkg',
               url: 'https://cartridges.machinefabric.com/pdfcartridge/0.81.5325/pdfcartridge-0.81.5325.pkg',
               sha256: '9b68724eb9220ecf01e8ed4f5f80c594fbac2239bc5bf675005ec882ecc5eba0',
-              size: 5187485
-            }
+              size: 5187485,
+              format: 'pkg'
+            }]
           }]
         }
       }
@@ -1981,12 +1982,13 @@ const sampleRegistry = {
           minAppVersion: '1.0.0',
           builds: [{
             platform: 'darwin-arm64',
-            package: {
+            packages: [{
               name: 'txtcartridge-0.54.6408.pkg',
               url: 'https://cartridges.machinefabric.com/txtcartridge/0.54.6408/txtcartridge-0.54.6408.pkg',
               sha256: 'abc123',
-              size: 821000
-            }
+              size: 821000,
+              format: 'pkg'
+            }]
           }]
         }
       }
@@ -2024,12 +2026,13 @@ const sampleRegistry = {
             minAppVersion: '1.0.0',
             builds: [{
               platform: 'darwin-arm64',
-              package: {
+              packages: [{
                 name: 'jsoncartridge-0.1.0.pkg',
                 url: 'https://cartridges.machinefabric.com/nightly/jsoncartridge/0.1.0/jsoncartridge-0.1.0.pkg',
                 sha256: 'deadbeef',
-                size: 100000
-              }
+                size: 100000,
+                format: 'pkg'
+              }]
             }]
           }
         }
@@ -2059,7 +2062,7 @@ function test320_cartridgeInfoConstruction() {
         releaseDate: '2026-01-01',
         changelog: ['Initial'],
         minAppVersion: '1.0.0',
-        builds: [{platform: 'darwin-arm64', package: {name: 'test-1.0.0.pkg', url: 'https://cartridges.machinefabric.com/testcartridge/1.0.0/test-1.0.0.pkg', sha256: 'abc123', size: 100}}]
+        builds: [{platform: 'darwin-arm64', packages: [{name: 'test-1.0.0.pkg', url: 'https://cartridges.machinefabric.com/testcartridge/1.0.0/test-1.0.0.pkg', sha256: 'abc123', size: 100, format: 'pkg'}]}]
       }
     },
     availableVersions: ['1.0.0']
@@ -2091,8 +2094,8 @@ function test322_cartridgeInfoBuildForPlatform() {
     versions: {
       '1.0.0': {
         builds: [
-          {platform: 'darwin-arm64', package: {name: 'test-darwin.pkg', url: 'https://cartridges.machinefabric.com/test/1.0.0/test-darwin.pkg', sha256: 'abc', size: 100}},
-          {platform: 'linux-x86_64', package: {name: 'test-linux.pkg', url: 'https://cartridges.machinefabric.com/test/1.0.0/test-linux.pkg', sha256: 'def', size: 200}}
+          {platform: 'darwin-arm64', packages: [{name: 'test-darwin.pkg', url: 'https://cartridges.machinefabric.com/test/1.0.0/test-darwin.pkg', sha256: 'abc', size: 100, format: 'pkg'}]},
+          {platform: 'linux-x86_64', packages: [{name: 'test-linux.pkg', url: 'https://cartridges.machinefabric.com/test/1.0.0/test-linux.pkg', sha256: 'def', size: 200, format: 'pkg'}]}
         ]
       }
     },
@@ -2100,7 +2103,7 @@ function test322_cartridgeInfoBuildForPlatform() {
   });
   const darwinBuild = withBuilds.buildForPlatform('darwin-arm64');
   assert(darwinBuild !== null, 'Should find darwin-arm64 build');
-  assert(darwinBuild.package.name === 'test-darwin.pkg', 'Should have correct package name');
+  assert(darwinBuild.packages[0].name === 'test-darwin.pkg', 'Should have correct package name');
 
   const linuxBuild = withBuilds.buildForPlatform('linux-x86_64');
   assert(linuxBuild !== null, 'Should find linux-x86_64 build');
@@ -2185,8 +2188,8 @@ function test324_cartridgeRepoServerTransformToArray() {
   assert(pdf.versions['0.81.5325'] !== undefined, 'Should have version data');
   assert(pdf.versions['0.81.5325'].builds.length === 1, 'Should have 1 build');
   assert(pdf.versions['0.81.5325'].builds[0].platform === 'darwin-arm64', 'Should have correct platform');
-  assert(pdf.versions['0.81.5325'].builds[0].package.name === 'pdfcartridge-0.81.5325.pkg', 'Should have package name');
-  assert(pdf.versions['0.81.5325'].builds[0].package.sha256 === '9b68724eb9220ecf01e8ed4f5f80c594fbac2239bc5bf675005ec882ecc5eba0', 'Should have package SHA256');
+  assert(pdf.versions['0.81.5325'].builds[0].packages[0].name === 'pdfcartridge-0.81.5325.pkg', 'Should have package name');
+  assert(pdf.versions['0.81.5325'].builds[0].packages[0].sha256 === '9b68724eb9220ecf01e8ed4f5f80c594fbac2239bc5bf675005ec882ecc5eba0', 'Should have package SHA256');
   assert(Array.isArray(pdf.availableVersions), 'Should have availableVersions array');
   assert(pdf.availableVersions.includes('0.81.5325'), 'Should include latest version');
   assert(Array.isArray(pdf.cap_groups), 'Should have cap_groups array');
@@ -2579,13 +2582,63 @@ function test1852_resolveForHostSkipsBuildWithNoInstaller() {
   // Make 2.0.0's linux build ship nothing installable.
   const v2 = cartridge.versions['2.0.0'];
   v2.builds[0].packages = [];
-  delete v2.builds[0].package;
 
   const r = cartridge.resolveForHost('linux-x86_64');
   // 2.0.0 is skipped (no installer); newest USABLE host build is 1.0.0.
   assertEqual(r.status, CompatStatus.COMPATIBLE_OUTDATED, '2.0.0 skipped → CompatibleOutdated to 1.0.0');
   assertEqual(r.resolvedVersion, '1.0.0', 'resolves to the older usable version');
   assertEqual(r.resolvedPackage.name, 'c-1.0.0.deb', 'resolves to 1.0.0 deb package');
+}
+
+// The data of version 1.2.3 of a cartridge with one build, `build`.
+function versionWithBuild(build) {
+  return { releaseDate: '2026-01-01', changelog: [], minAppVersion: '', builds: [build] };
+}
+
+// TEST7400: a build that declares no `packages[]` is refused, naming the cartridge, version, build and platform, whatever singular `package` it carries: nothing is installed from `package`.
+function test7400_buildWithoutPackagesIsRefusedWhateverPackageItCarries() {
+  const build = {
+    platform: 'linux-x86_64',
+    package: { name: 'c-1.2.3.deb', url: 'https://x/c-1.2.3.deb', sha256: 'aa', size: 1 },
+  };
+  assert(primaryPackage(build) === null, 'the singular package is read by no one');
+  const server = new CartridgeRepoServer(sampleRegistry);
+  assertThrowsMessage(
+    () => server.validateVersionData('release', 'pdfcartridge', '1.2.3', versionWithBuild(build)),
+    'Cartridge pdfcartridge (release) v1.2.3: build[0] (linux-x86_64) declares no `packages`',
+    'a build without packages[] is refused by name'
+  );
+}
+
+// TEST7401: a build whose `packages[]` is empty is refused, naming the cartridge, version, build and platform, whatever singular `package` it carries.
+function test7401_buildWithEmptyPackagesIsRefused() {
+  const build = {
+    platform: 'darwin-arm64',
+    packages: [],
+    package: { name: 'c-1.2.3.pkg', url: 'https://x/c-1.2.3.pkg', sha256: 'aa', size: 1 },
+  };
+  assert(primaryPackage(build) === null, 'the singular package is read by no one');
+  const server = new CartridgeRepoServer(sampleRegistry);
+  assertThrowsMessage(
+    () => server.validateVersionData('release', 'pdfcartridge', '1.2.3', versionWithBuild(build)),
+    'Cartridge pdfcartridge (release) v1.2.3: build[0] (darwin-arm64) ships no packages',
+    'a build with an empty packages[] is refused by name'
+  );
+}
+
+// TEST7402: a build carrying both `packages[]` and the singular `package` is installed from `packages[]`, the host's native format first; the singular `package` is not read.
+function test7402_buildWithPackagesAndPackageUsesPackages() {
+  const build = {
+    platform: 'linux-x86_64',
+    package: { name: 'legacy.deb', url: 'https://x/legacy.deb', sha256: 'dead', size: 1 },
+    packages: [
+      { name: 'c.rpm', url: 'https://x/c.rpm', sha256: 'a', size: 2, format: 'rpm' },
+      { name: 'c.deb', url: 'https://x/c.deb', sha256: 'b', size: 3, format: 'deb' },
+    ],
+  };
+  const server = new CartridgeRepoServer(sampleRegistry);
+  server.validateVersionData('release', 'pdfcartridge', '1.2.3', versionWithBuild(build));
+  assertEqual(primaryPackage(build).name, 'c.deb', 'linux takes the deb from packages[]');
 }
 
 // TEST1853: host_platform() returns a normalized {os}-{arch} string with arch aarch64 mapped to arm64 — the exact form the registry uses.
@@ -8780,6 +8833,9 @@ async function runTests() {
   runTest('TEST1851: resolve_for_host_incompatible', test1851_resolveForHostIncompatible);
   runTest('TEST1852: resolve_for_host_skips_build_with_no_installer', test1852_resolveForHostSkipsBuildWithNoInstaller);
   runTest('TEST1853: host_platform_normalized_form', test1853_hostPlatformNormalizedForm);
+  runTest('TEST7400: a_build_without_packages_is_refused_whatever_package_it_carries', test7400_buildWithoutPackagesIsRefusedWhateverPackageItCarries);
+  runTest('TEST7401: a_build_with_empty_packages_is_refused', test7401_buildWithEmptyPackagesIsRefused);
+  runTest('TEST7402: a_build_with_packages_and_package_uses_packages', test7402_buildWithPackagesAndPackageUsesPackages);
 
   // manifest.rs: TEST1872-TEST1874 (registry_url_from_build_env)
   console.log('\n--- manifest.rs (registry_url_from_build_env) ---');

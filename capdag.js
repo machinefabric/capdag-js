@@ -5651,16 +5651,17 @@ const CompatStatus = Object.freeze({
 
 /**
  * The installer package the host should use for a build, preferring the
- * platform's native format. Falls back to the legacy singular `package` when
- * `packages[]` is empty (pre-dual-write manifests). Returns `null` only when
- * the build ships no installer at all.
+ * platform's native format, from `packages[]` alone. Returns `null` when the
+ * build declares no packages or an empty list, which a validated manifest
+ * never holds. The singular `package` a registry writes beside it for
+ * installed macOS apps is read by no one.
  *
  * Mirrors CartridgeBuild::primary_package. Builds in the JS model are plain
- * objects (`{platform, packages?, package?}`), so this is a free function
+ * objects (`{platform, packages}`), so this is a free function
  * taking the build object rather than a method.
  *
- * @param {Object} build - A platform build object with `platform`, optional
- *   `packages` array and optional legacy `package`.
+ * @param {Object} build - A platform build object with `platform` and its
+ *   `packages` array.
  * @returns {Object|null} The chosen distribution-info object, or null.
  */
 function primaryPackage(build) {
@@ -5672,13 +5673,12 @@ function primaryPackage(build) {
     case 'windows': preference = ['msi', 'exe']; break;
     default: preference = []; break;
   }
-  const packages = Array.isArray(build.packages) ? build.packages : [];
+  if (!Array.isArray(build.packages) || build.packages.length === 0) return null;
   for (const format of preference) {
-    const pkg = packages.find(p => p.format === format);
+    const pkg = build.packages.find(p => p.format === format);
     if (pkg) return pkg;
   }
-  if (packages.length > 0) return packages[0];
-  return build.package || null;
+  return build.packages[0];
 }
 
 /**
@@ -5812,7 +5812,7 @@ class CartridgeInfo {
    *   - it is older than the latest → CompatibleOutdated
    *   - no version has a usable host build → Incompatible
    *
-   * A build whose primaryPackage is null ships no installer at all; it is
+   * A build whose primaryPackage is null declares no installer; it is
    * SKIPPED (not resolved to an un-downloadable version) and the scan
    * continues to older versions. "Latest" is `this.version` — the same field
    * `buildForPlatform` trusts — not `availableVersions[0]`. We do not paper
@@ -5830,8 +5830,8 @@ class CartridgeInfo {
     for (const ver of this.availableVersions) {
       const build = this.buildForHost(ver, hostPlatform);
       if (!build) continue;
-      // primaryPackage returns null only when the build ships no installer at
-      // all — a build entry with an empty packages[] and no legacy package.
+      // primaryPackage returns null only when the build declares no packages
+      // or an empty list.
       // That is a malformed registry build; skip it rather than resolve to a
       // version the host cannot actually download, and keep scanning older
       // versions for a usable one.
@@ -6338,12 +6338,27 @@ class CartridgeRepoServer {
       if (!build.platform) {
         throw new Error(`Cartridge ${id} (${channel}) v${version}: build[${i}] missing platform`);
       }
-      if (!build.package || !build.package.name) {
-        throw new Error(`Cartridge ${id} (${channel}) v${version}: build[${i}] (${build.platform}) missing package.name`);
+      const where = `Cartridge ${id} (${channel}) v${version}: build[${i}] (${build.platform})`;
+      if (build.packages === undefined) {
+        throw new Error(`${where} declares no \`packages\``);
       }
-      if (!build.package.url) {
-        throw new Error(`Cartridge ${id} (${channel}) v${version}: build[${i}] (${build.platform}) missing package.url`);
+      if (!Array.isArray(build.packages)) {
+        throw new Error(`${where} declares \`packages\` as something other than a list`);
       }
+      if (build.packages.length === 0) {
+        throw new Error(`${where} ships no packages`);
+      }
+      build.packages.forEach((pkg, j) => {
+        if (!pkg.name) {
+          throw new Error(`${where} package[${j}] missing name`);
+        }
+        if (!pkg.url) {
+          throw new Error(`${where} package[${j}] (${pkg.name}) missing url`);
+        }
+        if (!pkg.format) {
+          throw new Error(`${where} package[${j}] (${pkg.name}) missing format`);
+        }
+      });
     }
   }
 
