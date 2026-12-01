@@ -6937,7 +6937,8 @@ const CartridgeAttachmentErrorKind = Object.freeze({
   // Operator explicitly disabled this cartridge through the host UI.
   DISABLED: 'disabled',
   // The cartridge declares a non-null registry_url and that registry's verdict
-  // is not `verified`, so its provenance claim is unconfirmed. WHY belongs to
+  // does not permit attaching (registryVerdictPermitsAttachment), so its
+  // provenance claim is unconfirmed. WHY belongs to
   // the registry, not the cartridge — consumers join on registry_url and read
   // the RegistryVerdict, which is one fact per registry rather than one per
   // cartridge that claims it.

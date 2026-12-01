@@ -9046,7 +9046,7 @@ async function runTests() {
   runTest('TEST657: effect_dispatch_requires_explicit_wildcard', test128_effectDispatchRequiresExplicitWildcard);
   runTest('TEST8150: registry_verdict_states_closed', test8150_registryVerdictStatesAreTheClosedWireVocabulary);
   runTest('TEST8151: chain_failure_classification', test8151_unreadableFormatIsUnverifiableAndRejectedKeyIsUntrusted);
-  runTest('TEST8152: only_verified_permits_attachment', test8152_onlyVerifiedPermitsAttachment);
+  runTest('TEST8152: verified_and_unenforced_permit_attachment', test8152_verifiedAndUnenforcedPermitAttachment);
   runTest('TEST8153: trust_failures_never_transient', test8153_trustFailuresAreNeverTransient);
   runTest('TEST8154: contradictory_verdicts_refused', test8154_contradictoryVerdictsAreRefused);
   runTest('TEST8159: remedy_follows_from_state', test8159_theRemedyFollowsFromTheState);
@@ -9376,9 +9376,10 @@ function test8151_unreadableFormatIsUnverifiableAndRejectedKeyIsUntrusted() {
   assertRefuses(() => registryVerdictStateForChainFailure('bad_signature'), /unknown chain failure reason/);
 }
 
-/** TEST8152: only a verified registry lets a cartridge attach — `pending`
- *  included, which must never read as permission. */
-function test8152_onlyVerifiedPermitsAttachment() {
+/** TEST8152: a verified registry and a build that enforces no release roots
+ *  let a cartridge attach; every other state, `pending` included, holds it
+ *  back. */
+function test8152_verifiedAndUnenforcedPermitAttachment() {
   for (const state of REGISTRY_VERDICT_STATES) {
     assertEqual(
       registryVerdictPermitsAttachment(state),
