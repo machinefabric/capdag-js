@@ -650,6 +650,97 @@ function test12737_aNamedMemberBindsTheArgItNames() {
   assert(twice.message.includes("arg 'benchmark' takes one value and is named by 2 members"), twice.message);
 }
 
+// TEST7354: a constant for an arg whose type names a set of values is held to
+// the definition of each shape: it is bound when one of them takes it, and
+// refused, naming each definition, when none does.
+function test7354_aConstantOfASetOfValuesIsHeldToAShapesDefinition() {
+  const SIZE = 'media:enc=utf8;size=large|small';
+  const SMALL = 'media:enc=utf8;size=small';
+  const LARGE = 'media:enc=utf8;size=large';
+  const measure = definition(`cap:in="${SERIES}";measure;out="${NOTE}"`, 'measure',
+    [stdinArg(SERIES, 'series'), flagArg(SIZE, 'size')], [outputOf(NOTE, 'note', 'A note')]);
+  const definitions = definitionsOf([measure]).addMediaDefs([
+    mediaDef(SMALL, { max_length: 3 }),
+    mediaDef(LARGE, { min_length: 10 }),
+  ]);
+  const header = `[measure cap:in="${SERIES}";measure;out="${NOTE}"]`;
+  const parsed = size => parseMachine(`${header}[(path, size="${size}") -> measure -> note]`, definitions);
+  parsed('ab');
+  parsed('abcdefghijk');
+  const refused = resolutionError('[(path, size="abcdef") -> measure -> note]', definitions, header);
+  assert(isAbstraction(refused, AE.CONSTANT_FAILS_VALIDATION), refused.message);
+  assert(refused.message.includes("arg 'size' refuses"), refused.message);
+  const reason = refused.message;
+  assert(reason.includes(canonical(SMALL)) && reason.includes(canonical(LARGE)), `each definition is named: ${reason}`);
+  assert(reason.includes('maximum length 3') && reason.includes('minimum length 10'), reason);
+}
+
+// TEST8494: a constant is held to its arg's schema as Draft-07 reads it,
+// every keyword included: a list meeting uniqueItems and if/then/else is
+// bound, one with a repeated item is refused by uniqueItems and a long one
+// with a small item by the else branch, each error naming where in the
+// constant it is. A schema that is no Draft-07 schema does not compile, and
+// is the refusal of every constant.
+function test8494_aConstantIsHeldToEveryDraft07Keyword() {
+  const SIZES = 'media:list;sizes';
+  const schema = {
+    $schema: 'http://json-schema.org/draft-07/schema#',
+    type: 'array',
+    items: { type: 'integer' },
+    uniqueItems: true,
+    if: { maxItems: 2 },
+    then: { items: { minimum: 0 } },
+    else: { items: { minimum: 10 } },
+  };
+  const measure = definition(`cap:in="${SERIES}";measure;out="${NOTE}"`, 'measure',
+    [stdinArg(SERIES, 'series'), flagArg(SIZES, 'sizes')], [outputOf(NOTE, 'note', 'A note')]);
+  const header = `[measure cap:in="${SERIES}";measure;out="${NOTE}"]`;
+  const holding = held => definitionsOf([measure]).addMediaDefs([mediaDef(SIZES, null, held)]);
+  const parsed = sizes => parseMachine(`${header}[(path, sizes=${sizes}) -> measure -> note]`, holding(schema));
+  parsed('[1, 2]');
+  parsed('[10, 11, 12]');
+  const refused = (sizes, held = schema) => {
+    const error = resolutionError(`[(path, sizes=${sizes}) -> measure -> note]`, holding(held), header);
+    assert(isAbstraction(error, AE.CONSTANT_FAILS_VALIDATION), error.message);
+    assert(error.message.includes(`arg 'sizes' refuses the constant ${sizes.replace(/ /g, '')}: media def '${canonical(SIZES)}': `), error.message);
+    return error.message;
+  };
+  const repeated = refused('[1, 1]');
+  assert(repeated.endsWith('it does not match the schema: : Duplicate items at indexes 0 and 1.'), `uniqueItems, at the list: ${repeated}`);
+  const small = refused('[1, 2, 30]');
+  assert(small.includes('it does not match the schema: ') && small.includes('; /0: 1 is less than 10.; ') &&
+    small.endsWith('; /1: 2 is less than 10.'), `the else branch, at each item: ${small}`);
+  assert(!small.includes('/2: '), `an item meeting it is not named: ${small}`);
+  const malformed = refused('[1]', { type: 'list' });
+  assert(malformed.includes('its schema does not compile: ') &&
+    malformed.includes('/type: Instance does not match any of ["array","boolean","integer","null","number","object","string"].'),
+  `naming the keyword the meta-schema refuses: ${malformed}`);
+}
+
+// TEST8499: definitions held in memory are found as the registry finds them:
+// a media URN names the definition published under its reference base, and a
+// URN naming a set of values resolves to the definition of each shape, in the
+// shapes' order, titled by each joined by " or " — a node of a render payload
+// among them. A reference is no definition to hold.
+function test8499_definitionsInMemoryResolveShapeByShape() {
+  const PROSE = 'media:enc=utf8;text=prose';
+  const PIP = 'media:enc=utf8;text=pip-requirements';
+  const CONTENT = 'media:enc=utf8;text=prose|pip-requirements;!ext';
+  const titled = (urn, title) => new MediaDef('text/plain', null, null, title, null, urn);
+  const save = definition(`cap:in="${CONTENT}";save;out="${NOTE}"`, 'save',
+    [stdinArg(CONTENT, 'content')], [outputOf(NOTE, 'note', 'A note')]);
+  const definitions = definitionsOf([save]).addMediaDefs([titled(PROSE, 'Prose'), titled(PIP, 'Pip Requirements'), titled(NOTE, 'Note')]);
+  assertEqual(definitions.mediaDefinition(`${PROSE};!ext`).title, 'Prose', 'a reference names the definition published under its base');
+  assertEqual(definitions.shapeDefinitions(CONTENT).map(def => def.mediaUrn), [PIP, PROSE], 'each shape, in order');
+  assertEqual(definitions.mediaTitle(CONTENT), 'Pip Requirements or Prose', 'titled by each shape');
+  assertEqual(definitions.shapeDefinitions('media:enc=utf8;text=prose|absent-kind'), null, 'a shape not held');
+  thrown(() => definitionsOf([]).addMediaDefs([titled(CONTENT, 'Content')]), 'a reference is no definition');
+
+  const machine = parseMachine(`[save cap:in="${CONTENT}";save;out="${NOTE}"][text -> save -> note]`, definitions);
+  const nodes = JSON.parse(machine.toRenderPayloadJson(definitions)).strands[0].nodes;
+  assertEqual(nodes.map(node => node.title), ['Pip Requirements or Prose', 'Note'], 'a node is titled by each shape of its URN');
+}
+
 // TEST12738: a constant is the arg's value, written in the machine. It is held
 // to the validation of the arg's media definition when the machine is
 // resolved, and a sequence arg gathers the constants named into it, in order.
@@ -2859,6 +2950,9 @@ function runTests() {
   runTest('TEST12832: a_constant_has_one_text', test12832_aConstantHasOneText);
   runTest('TEST12737: a_named_member_binds_the_arg_it_names', test12737_aNamedMemberBindsTheArgItNames);
   runTest('TEST12738: a_constant_is_bound_and_validated', test12738_aConstantIsBoundAndValidated);
+  runTest('TEST7354: a_constant_of_a_set_of_values_is_held_to_a_shapes_definition', test7354_aConstantOfASetOfValuesIsHeldToAShapesDefinition);
+  runTest('TEST8494: a_constant_is_held_to_every_draft07_keyword', test8494_aConstantIsHeldToEveryDraft07Keyword);
+  runTest('TEST8499: definitions_in_memory_resolve_shape_by_shape', test8499_definitionsInMemoryResolveShapeByShape);
   runTest('TEST12739: outputs_sources_and_sinks', test12739_outputsSourcesAndSinks);
   runTest('TEST12740: the_urn_of_a_node_is_position_free', test12740_theUrnOfANodeIsPositionFree);
   runTest('TEST12741: canonical_notation_round_trips', test12741_canonicalNotationRoundTrips);

@@ -13,7 +13,7 @@ import {
   CapUrn, CapKind, CapEffect, CapUrnBuilder, CapMatcher, CapQuery, MatchGrade, CapUrnError, ErrorCodes,
   MediaUrn, MediaUrnError, MediaUrnErrorCodes,
   Cap, CapGroup, CapManifest, MediaDef, MediaDefError, MediaDefErrorCodes,
-  resolveMediaUrn,
+  resolveMediaUrn, InputValidator, OutputValidator,
   CartridgeInfo, CartridgeCapSummary, CartridgeSuggestion, CartridgeRepoClient, CartridgeRepoServer,
   hostPlatform, CompatStatus, primaryPackage, CartridgeCompatibilityResolution,
   registryUrlFromBuildEnv,
@@ -1000,7 +1000,7 @@ function test066_isJson() {
   assert(!MediaUrn.fromString('media:enc=utf8').isJson(), 'plain text should not be json');
 }
 
-// TEST67: A media is characters iff it declares an encoding (`enc=`). Every textual value carries it — free text and the textual serializations alike (a JSON record is UTF-8) — while a boolean, a number, an image and the top type do not. Whether text is written to be read is `plain-text`'s to say (TEST1973), never enc's.
+// TEST67: A media is characters iff it declares an encoding (`enc=`). Every textual value carries it — free text and the textual serializations alike (a JSON record is UTF-8) — while a boolean, a number, an image and the top type do not. What a text is for is `text`'s to say (TEST1973), never enc's.
 function test067_isText() {
   // Has enc= → characters
   assert(MediaUrn.fromString(MEDIA_STRING).getTag('enc') !== undefined, 'MEDIA_STRING should have enc');
@@ -1013,7 +1013,7 @@ function test067_isText() {
   assert(MediaUrn.fromString(MEDIA_OBJECT).getTag('enc') === undefined, 'MEDIA_OBJECT should not have enc');
 }
 
-// TEST1973: Plain text is UTF-8 text written to be read. Every prose file type and the kinds of plain text conform to MEDIA_PLAIN_TEXT; a bare UTF-8 string, markup and serialized data do not. Every textual value — plain text and the textual serializations alike — is a UTF-8 string and conforms to MEDIA_STRING.
+// TEST1973: Prose is UTF-8 text written to be read. Every prose file type, a document page and the kinds of prose conform to MEDIA_PLAIN_TEXT; a bare UTF-8 string, markup, serialized data and pip requirements do not. Every textual value — prose and the textual serializations alike — is a UTF-8 string and conforms to MEDIA_STRING.
 function test1973_plainTextAndUtf8Strings() {
   const plain = MediaUrn.fromString(MEDIA_PLAIN_TEXT);
   const string = MediaUrn.fromString(MEDIA_STRING);
@@ -1022,10 +1022,13 @@ function test1973_plainTextAndUtf8Strings() {
     'media:enc=utf8;text=prose;text-kind=digitized',
     'media:enc=utf8;text=prose;text-kind=image-description',
   ]) {
-    assert(MediaUrn.fromString(urn).conformsTo(plain), `${urn} is plain text`);
+    assert(MediaUrn.fromString(urn).conformsTo(plain), `${urn} is prose`);
   }
-  for (const urn of [MEDIA_STRING, MEDIA_HTML, MEDIA_JSON, MEDIA_YAML, MEDIA_CSV, 'media:code;enc=utf8;python']) {
-    assert(!MediaUrn.fromString(urn).conformsTo(plain), `${urn} is not plain text`);
+  for (const urn of [
+    MEDIA_STRING, MEDIA_HTML, MEDIA_JSON, MEDIA_YAML, MEDIA_CSV, 'media:code;enc=utf8;python',
+    'media:enc=utf8;ext=txt;text=pip-requirements',
+  ]) {
+    assert(!MediaUrn.fromString(urn).conformsTo(plain), `${urn} is not prose`);
   }
   for (const urn of [MEDIA_PLAIN_TEXT, MEDIA_TXT, MEDIA_HTML, MEDIA_JSON, MEDIA_JSON_LIST, MEDIA_YAML, MEDIA_CSV]) {
     assert(MediaUrn.fromString(urn).conformsTo(string), `${urn} is a UTF-8 string`);
@@ -1134,12 +1137,18 @@ function test078_debugMatchingBehavior() {
 // TEST6279: N/A for JS
 // TEST6280: N/A for JS
 
+/** The one definition a URN of one kind resolves to. */
+function onlyDefinition(definitions) {
+  assertEqual(definitions.length, 1, 'a URN of one kind resolves to one definition');
+  return definitions[0];
+}
+
 // TEST6282: Test resolving a custom media URN from a registry-seeded media def
 function test6282_resolveCustomMediaDef() {
   const mediaDefs = [
     { urn: 'media:custom-json', media_type: 'application/json', title: 'Custom JSON', profile_uri: 'https://example.com/schema/custom' }
   ];
-  const spec = resolveMediaUrn('media:custom-json', mediaDefs);
+  const spec = onlyDefinition(resolveMediaUrn('media:custom-json', mediaDefs));
   assertEqual(spec.contentType, 'application/json', 'Should resolve custom spec');
   assertEqual(spec.profile, 'https://example.com/schema/custom', 'Should have custom profile');
 }
@@ -1155,7 +1164,7 @@ function test6283_resolveCustomWithSchema() {
       schema: { type: 'object' }
     }
   ];
-  const spec = resolveMediaUrn('media:rich-xml', mediaDefs);
+  const spec = onlyDefinition(resolveMediaUrn('media:rich-xml', mediaDefs));
   assertEqual(spec.contentType, 'application/xml', 'Should resolve rich spec');
   assert(spec.schema !== null, 'Should have schema');
   assertEqual(spec.schema.type, 'object', 'Schema should have correct type');
@@ -1163,15 +1172,177 @@ function test6283_resolveCustomWithSchema() {
 
 // TEST93: Test resolving unknown media URN fails with UnresolvableMediaUrn error
 function test93_resolveUnresolvableFailsHard() {
-  let caught = false;
+  let caught = null;
   try {
     resolveMediaUrn('media:nonexistent', []);
   } catch (e) {
-    if (e instanceof MediaDefError && e.code === MediaDefErrorCodes.UNRESOLVABLE_MEDIA_URN) {
-      caught = true;
-    }
+    caught = e;
   }
-  assert(caught, 'Should fail hard on unresolvable media URN');
+  assert(caught instanceof MediaDefError && caught.code === MediaDefErrorCodes.UNRESOLVABLE_MEDIA_URN,
+    `Should fail hard on unresolvable media URN, got ${caught}`);
+  assertEqual(caught.mediaUrn, 'media:nonexistent', 'the error names the URN');
+  assertEqual(caught.shape, 'media:nonexistent', 'and the shape that has no definition');
+}
+
+const SIZE = 'media:enc=utf8;size=large|small';
+const SMALL = 'media:enc=utf8;size=small';
+const LARGE = 'media:enc=utf8;size=large';
+
+/** The definitions of the two shapes of SIZE: a small size of at most 3
+ * bytes and a large one of at least 10, each stating its rule as a schema
+ * and as a validation rule. */
+const sizeDefinitions = () => [
+  { urn: SMALL, media_type: 'text/plain', title: SMALL, schema: { type: 'string', maxLength: 3 }, validation: { max_length: 3 } },
+  { urn: LARGE, media_type: 'text/plain', title: LARGE, schema: { type: 'string', minLength: 10 }, validation: { min_length: 10 } },
+];
+
+/** The ValidationError `fn` throws. */
+function validationRefusal(fn, what) {
+  let caught = null;
+  try {
+    fn();
+  } catch (error) {
+    caught = error;
+  }
+  assert(caught instanceof ValidationError, `${what}: expected a ValidationError, got ${caught && caught.stack}`);
+  return caught;
+}
+
+/** A cap `measure` whose one arg, at position 0, is of `mediaUrn`. */
+function measureCap(mediaUrn, name = 'size') {
+  const cap = new Cap(CapUrn.fromString('cap:in="media:void";measure;out="media:enc=utf8;note"'), 'Measure', ['measure']);
+  cap.addArg(new CapArg(mediaUrn, name, true, [new ArgSource({ position: 0 })]));
+  return cap;
+}
+
+// TEST7352: an argument whose type names a set of values is held to the
+// definition of each shape: a value one of them takes passes, and one none
+// takes is refused naming each definition.
+function test7352_anArgumentOfASetOfValuesIsHeldToAShapesDefinition() {
+  const cap = measureCap(SIZE);
+  for (const taken of ['ab', 'abcdefghijk']) {
+    InputValidator.validatePositionalArguments(cap, [taken], sizeDefinitions());
+    InputValidator.validateNamedArguments(cap, [{ name: 'size', value: taken }], sizeDefinitions());
+  }
+  const refusal = validationRefusal(
+    () => InputValidator.validatePositionalArguments(cap, ['abcdef'], sizeDefinitions()), 'a value of neither shape is refused');
+  assert(refusal.message.includes(SMALL) && refusal.message.includes(LARGE), `each definition is named: ${refusal.message}`);
+  assertEqual(refusal.type, 'InvalidArgumentType', 'the value is no value of the argument\'s type');
+  assertEqual(refusal.details.refusals.map(each => each.mediaUrn).join(' '), `${LARGE} ${SMALL}`, 'one refusal per shape, in the shapes\' order');
+}
+
+// TEST7353: an output whose type names a set of values is held to the
+// definition of each shape, as an argument is.
+function test7353_anOutputOfASetOfValuesIsHeldToAShapesDefinition() {
+  const cap = new Cap(CapUrn.fromString(`cap:in="media:void";measure;out="${SIZE}"`), 'Measure', ['measure']);
+  cap.addOutput(new CapOutput(SIZE, 'size', 'The size'));
+  for (const taken of ['ab', 'abcdefghijk']) {
+    OutputValidator.validateOutput(cap, taken, sizeDefinitions());
+  }
+  const refusal = validationRefusal(
+    () => OutputValidator.validateOutput(cap, 'abcdef', sizeDefinitions()), 'a value of neither shape is refused');
+  assert(refusal.message.includes(SMALL) && refusal.message.includes(LARGE), `each definition is named: ${refusal.message}`);
+  assertEqual(refusal.type, 'InvalidOutputType', 'the output is no value of its type');
+}
+
+// TEST8496: a value is held to the JSON schema its media definition declares:
+// a value breaking the schema is refused, naming the definition and what the
+// schema says, and one meeting it passes. The output is held the same way.
+function test8496_aValueIsHeldToItsDefinitionsSchema() {
+  const WINDOW = 'media:integer;window';
+  const definitions = [{ urn: WINDOW, media_type: 'application/json', title: 'Window', schema: { type: 'integer', minimum: 1 } }];
+  const cap = measureCap(WINDOW, 'window');
+  InputValidator.validatePositionalArguments(cap, [20], definitions);
+  for (const [broken, what] of [['20', 'a string for an integer'], [2.5, 'a float for an integer'], [0, 'below the minimum']]) {
+    const refusal = validationRefusal(() => InputValidator.validatePositionalArguments(cap, [broken], definitions), what);
+    assertEqual(refusal.type, 'InvalidArgumentType', what);
+    const [only] = refusal.details.refusals;
+    assertEqual(only.kind, 'schema', `${what}: the schema refuses it`);
+    assertEqual(only.mediaUrn, WINDOW, `${what}: naming the definition`);
+    assert(only.schemaErrors.length > 0, `${what}: with what the schema says`);
+  }
+  const produces = new Cap(CapUrn.fromString(`cap:in="media:void";measure;out="${WINDOW}"`), 'Measure', ['measure']);
+  produces.addOutput(new CapOutput(WINDOW, 'window', 'The window'));
+  OutputValidator.validateOutput(produces, 20, definitions);
+  assertEqual(validationRefusal(() => OutputValidator.validateOutput(produces, '20', definitions), 'a string output').type,
+    'InvalidOutputType', 'an output breaking the schema is refused');
+}
+
+/**
+ * A Draft-07 schema of a list of whole numbers that holds each keyword a
+ * subset reader could leave out: its items differ (`uniqueItems`), and a list
+ * of more than two holds no item below 10 (`if`/`then`/`else`).
+ */
+const DISTINCT_SIZES_SCHEMA = () => ({
+  $schema: 'http://json-schema.org/draft-07/schema#',
+  type: 'array',
+  items: { type: 'integer' },
+  uniqueItems: true,
+  if: { maxItems: 2 },
+  then: { items: { minimum: 0 } },
+  else: { items: { minimum: 10 } },
+});
+
+// TEST8493: a value given an argument is held to its definition's schema as
+// Draft-07 reads it, every keyword included: a list meeting uniqueItems and
+// if/then/else passes, one with a repeated item is refused by uniqueItems and
+// a long one with a small item by the else branch, each error naming where in
+// the value it is. A schema that is no Draft-07 schema does not compile, and
+// is the refusal of every value.
+function test8493_anArgumentIsHeldToEveryDraft07Keyword() {
+  const SIZES = 'media:list;sizes';
+  const definitions = [{ urn: SIZES, media_type: 'application/json', title: 'Sizes', schema: DISTINCT_SIZES_SCHEMA() }];
+  const cap = measureCap(SIZES, 'sizes');
+  for (const taken of [[1, 2], [10, 11, 12], []]) {
+    InputValidator.validatePositionalArguments(cap, [taken], definitions);
+  }
+  const schemaErrorsOf = (value, what) => {
+    const refusal = validationRefusal(() => InputValidator.validatePositionalArguments(cap, [value], definitions), what);
+    assertEqual(refusal.type, 'InvalidArgumentType', what);
+    const [only] = refusal.details.refusals;
+    assertEqual(only.kind, 'schema', `${what}: the schema refuses it`);
+    return only.schemaErrors;
+  };
+  const repeated = schemaErrorsOf([1, 1], 'a repeated item');
+  assert(repeated.includes(': Duplicate items at indexes 0 and 1.'), `uniqueItems, at the list: ${repeated.join(' | ')}`);
+  const small = schemaErrorsOf([1, 2, 30], 'a small item in a long list');
+  assert(small.includes('/0: 1 is less than 10.') && small.includes('/1: 2 is less than 10.'),
+    `the else branch, at each item: ${small.join(' | ')}`);
+  assert(!small.some(error => error.startsWith('/2')), `an item meeting it is not named: ${small.join(' | ')}`);
+
+  const malformed = [{ urn: SIZES, media_type: 'application/json', title: 'Sizes', schema: { type: 'list' } }];
+  const refusal = validationRefusal(() => InputValidator.validatePositionalArguments(cap, [[1]], malformed), 'a schema that does not compile');
+  const [only] = refusal.details.refusals;
+  assertEqual(only.schemaErrors.length, 1, 'one refusal: the schema');
+  assert(only.schemaErrors[0].startsWith('Failed to compile schema: '), only.schemaErrors[0]);
+  assert(only.schemaErrors[0].includes('/type: Instance does not match any of ["array","boolean","integer","null","number","object","string"].'),
+    `naming the keyword the meta-schema refuses: ${only.schemaErrors[0]}`);
+}
+
+// TEST7356: a media definition's profile URL is no rule: a definition naming
+// a profile and declaring neither a schema nor validation keys takes every
+// value, a string under a URL ending /schema/integer among them, as an
+// argument's value and as an output. capdag-js fetches nothing from it.
+function test7356_aProfileUrlIsNoRuleAndNothingIsFetched() {
+  const COUNT = 'media:count;numeric';
+  const definitions = [{ urn: COUNT, media_type: 'application/json', title: 'Count', profile_uri: 'https://capdag.com/schema/integer' }];
+  const cap = measureCap(COUNT, 'count');
+  const counting = new Cap(CapUrn.fromString(`cap:in="media:void";count;out="${COUNT}"`), 'Count', ['count']);
+  counting.addOutput(new CapOutput(COUNT, 'count', 'The count'));
+  for (const value of ['twelve', 2.5, { n: 1 }, 12]) {
+    InputValidator.validatePositionalArguments(cap, [value], definitions);
+    OutputValidator.validateOutput(counting, value, definitions);
+  }
+}
+
+// TEST8498: an argument that names no media URN is the cap's error, naming
+// the argument: no value of it can be validated, so none passes unchecked.
+function test8498_anArgumentWithNoMediaUrnIsRefused() {
+  const cap = measureCap(null, 'size');
+  const refusal = validationRefusal(() => InputValidator.validatePositionalArguments(cap, ['ab'], sizeDefinitions()),
+    'an argument with no media URN');
+  assertEqual(refusal.type, 'InvalidCapSchema', 'the cap is at fault');
+  assert(refusal.message.includes("argument 'size' names no media URN"), refusal.message);
 }
 
 // TEST6286: N/A for JS (no registry concept)
@@ -1232,7 +1403,7 @@ function test105_metadataPropagation() {
       }
     }
   ];
-  const resolved = resolveMediaUrn('media:custom-setting', mediaDefs);
+  const resolved = onlyDefinition(resolveMediaUrn('media:custom-setting', mediaDefs));
   assert(resolved.metadata !== null, 'Should have metadata');
   assertEqual(resolved.metadata.category_key, 'interface', 'Should propagate category_key');
   assertEqual(resolved.metadata.ui_type, 'SETTING_UI_TYPE_CHECKBOX', 'Should propagate ui_type');
@@ -1250,7 +1421,7 @@ function test106_metadataWithValidation() {
       metadata: { category_key: 'inference', ui_type: 'SETTING_UI_TYPE_SLIDER' }
     }
   ];
-  const resolved = resolveMediaUrn('media:bounded-number;numeric', mediaDefs);
+  const resolved = onlyDefinition(resolveMediaUrn('media:bounded-number;numeric', mediaDefs));
   assert(resolved.validation !== null, 'Should have validation');
   assertEqual(resolved.validation.min, 0, 'Should have min');
   assertEqual(resolved.validation.max, 100, 'Should have max');
@@ -1268,7 +1439,7 @@ function test107_extensionsPropagation() {
       extensions: ['pdf']
     }
   ];
-  const resolved = resolveMediaUrn('media:document;ext=pdf', mediaDefs);
+  const resolved = onlyDefinition(resolveMediaUrn('media:document;ext=pdf', mediaDefs));
   assert(Array.isArray(resolved.extensions), 'Extensions should be an array');
   assertEqual(resolved.extensions.length, 1, 'Should have one extension');
   assertEqual(resolved.extensions[0], 'pdf', 'Should have pdf extension');
@@ -1294,7 +1465,7 @@ function test109_extensionsWithMetadataAndValidation() {
       extensions: ['json']
     }
   ];
-  const resolved = resolveMediaUrn('media:custom-output', mediaDefs);
+  const resolved = onlyDefinition(resolveMediaUrn('media:custom-output', mediaDefs));
   assert(resolved.validation !== null, 'Should have validation');
   assert(resolved.metadata !== null, 'Should have metadata');
   assert(Array.isArray(resolved.extensions), 'Should have extensions');
@@ -1311,7 +1482,7 @@ function test110_multipleExtensions() {
       extensions: ['jpg', 'jpeg']
     }
   ];
-  const resolved = resolveMediaUrn('media:ext=jpeg;image', mediaDefs);
+  const resolved = onlyDefinition(resolveMediaUrn('media:ext=jpeg;image', mediaDefs));
   assertEqual(resolved.extensions.length, 2, 'Should have two extensions');
   assertEqual(resolved.extensions[0], 'jpg', 'First extension should be jpg');
   assertEqual(resolved.extensions[1], 'jpeg', 'Second extension should be jpeg');
@@ -1716,7 +1887,7 @@ function test309_modelAvailabilityAndPathAreDistinct() {
   assert(avail.toString() !== path.toString(), 'availability and path must be distinct');
 }
 
-// TEST310: llm_generate_text_urn() produces a valid cap URN with a plain-text input and a `.txt` plain-text output.
+// TEST310: llm_generate_text_urn() produces a valid cap URN with a prose input and a `.txt` of prose for its output.
 function test310_llmGenerateTextUrn() {
   const urn = llmGenerateTextUrn();
   assert(urn.hasMarkerTag('generate-text'), 'Must have generate-text marker');
@@ -1755,9 +1926,9 @@ function test6242_JS_resolveMediaUrnFromSpecs() {
     { urn: MEDIA_STRING, media_type: 'text/plain', title: 'String', profile_uri: 'https://capdag.com/schema/str' },
     { urn: 'media:custom', media_type: 'application/json', title: 'Custom Output', schema: { type: 'object' } }
   ];
-  const strSpec = resolveMediaUrn(MEDIA_STRING, mediaDefs);
+  const strSpec = onlyDefinition(resolveMediaUrn(MEDIA_STRING, mediaDefs));
   assertEqual(strSpec.contentType, 'text/plain', 'Should resolve string spec');
-  const outputSpec = resolveMediaUrn('media:custom', mediaDefs);
+  const outputSpec = onlyDefinition(resolveMediaUrn('media:custom', mediaDefs));
   assertEqual(outputSpec.contentType, 'application/json', 'Should resolve custom spec');
   assert(outputSpec.schema !== null, 'Should have schema');
 }
@@ -1843,21 +2014,21 @@ function test6257_JS_mediaDefDocumentationPropagatesThroughResolve() {
     }
   ];
 
-  const resolved = resolveMediaUrn('media:doc-test;enc=utf8', mediaDefs);
+  const resolved = onlyDefinition(resolveMediaUrn('media:doc-test;enc=utf8', mediaDefs));
   assertEqual(resolved.documentation, body, 'documentation must propagate into MediaDef');
   // The short description must remain distinct from the long markdown
   // body — they are different fields with different semantics.
   assertEqual(resolved.description, 'short desc', 'description must remain distinct from documentation');
 
   // Missing documentation must collapse to null, not '' or undefined.
-  const noDoc = resolveMediaUrn('media:doc-test;enc=utf8', [
+  const noDoc = onlyDefinition(resolveMediaUrn('media:doc-test;enc=utf8', [
     { urn: 'media:doc-test;enc=utf8', media_type: 'text/plain', title: 'No Doc' }
-  ]);
+  ]));
   assertEqual(noDoc.documentation, null, 'Missing documentation must resolve to null');
 
-  const emptyDoc = resolveMediaUrn('media:doc-test;enc=utf8', [
+  const emptyDoc = onlyDefinition(resolveMediaUrn('media:doc-test;enc=utf8', [
     { urn: 'media:doc-test;enc=utf8', media_type: 'text/plain', title: 'Empty', documentation: '' }
-  ]);
+  ]));
   assertEqual(emptyDoc.documentation, null, 'Empty documentation string must collapse to null');
 }
 
@@ -4910,6 +5081,24 @@ async function test7351_aShapeTheManifestLacksIsRefusedByName() {
   assertEqual(error.message,
     `cap '${capUrn}' references media URN '${MediaUrn.fromString(textContent).toString()}', whose shape 'media:enc=utf8;text=pip-requirements' is not in manifest v12`,
     'the refusal names the shape');
+}
+
+// TEST8495: a media URN naming a set of values resolves, among what the
+// registry holds, to the definition of each shape of its base, in the shapes'
+// order, and is titled by each of them joined by " or "; a URN naming one kind
+// has its one definition and title, and one with a shape the registry has no
+// definition of has none.
+async function test8495_aSetOfValuesIsTitledByEachShape() {
+  const prose = 'media:enc=utf8;text=prose';
+  const pip = 'media:enc=utf8;text=pip-requirements';
+  const { client, capUrn, textContent } = await setProbeRegistry([prose, pip, 'media:enc=utf8;fmt=json']);
+  await client.getCap(capUrn);
+  assertEqual(client.shapeDefinitions(textContent).map(def => def.mediaUrn).join(' '), `${pip} ${prose}`,
+    'the definition of each shape, in the shapes\' order');
+  assertEqual(client.mediaTitle(textContent), 'Pip Requirements or Prose', 'titled by each shape');
+  assertEqual(client.mediaTitle(prose), 'Prose', 'a URN of one kind has its one title');
+  assertEqual(client.shapeDefinitions('media:enc=utf8;text=prose|absent-kind'), null, 'a shape the registry has no definition of');
+  assertEqual(client.mediaTitle('media:enc=utf8;text=prose|absent-kind'), null, 'has no title');
 }
 
 // TEST7212: a media URN written as a reference resolves to the published definition without every tag that lets its key be absent (!k, ?k, k?=v); a tag that requires its key (k, k=v, k!=v) stays, and a URN with none is its own base.
@@ -8429,9 +8618,9 @@ async function test1970_mediaDefDimsSurviveAndRefuseUnknownKeys() {
 
   const body = { urn: 'media:document;ext=pdf', version: 2, media_type: 'application/pdf', title: 'PDF Document', documentation: 'Only about PDFs.',
     dims: [{ dim: 'file-type', value: 'pdf' }, { dim: 'medium', value: 'document' }], extensions: ['pdf'] };
-  const resolved = resolveMediaUrn(body.urn, [body]);
+  const resolved = onlyDefinition(resolveMediaUrn(body.urn, [body]));
   assertEqual(JSON.stringify(resolved.dims), '[{"dim":"file-type","value":"pdf"},{"dim":"medium","value":"document"}]', 'resolved from a list');
-  const bare = resolveMediaUrn('media:void', [{ urn: 'media:void', media_type: 'application/x-void', title: 'Void' }]);
+  const bare = onlyDefinition(resolveMediaUrn('media:void', [{ urn: 'media:void', media_type: 'application/x-void', title: 'Void' }]));
   assertEqual(bare.dims.length, 0, 'built from no dim');
 
   const extra = JSON.parse(JSON.stringify(body));
@@ -8846,6 +9035,12 @@ async function runTests() {
   runTest('TEST6282: resolve_custom_media_def', test6282_resolveCustomMediaDef);
   runTest('TEST6283: resolve_custom_with_schema', test6283_resolveCustomWithSchema);
   runTest('TEST093: resolve_unresolvable_fails_hard', test93_resolveUnresolvableFailsHard);
+  runTest('TEST7352: an_argument_of_a_set_of_values_is_held_to_a_shapes_definition', test7352_anArgumentOfASetOfValuesIsHeldToAShapesDefinition);
+  runTest('TEST7353: an_output_of_a_set_of_values_is_held_to_a_shapes_definition', test7353_anOutputOfASetOfValuesIsHeldToAShapesDefinition);
+  runTest('TEST8496: a_value_is_held_to_its_definitions_schema', test8496_aValueIsHeldToItsDefinitionsSchema);
+  runTest('TEST8493: an_argument_is_held_to_every_draft07_keyword', test8493_anArgumentIsHeldToEveryDraft07Keyword);
+  runTest('TEST7356: a_profile_url_is_no_rule_and_nothing_is_fetched', test7356_aProfileUrlIsNoRuleAndNothingIsFetched);
+  runTest('TEST8498: an_argument_with_no_media_urn_is_refused', test8498_anArgumentWithNoMediaUrnIsRefused);
   console.log('  SKIP TEST094: N/A for JS (no registry concept)');
   console.log('  SKIP TEST095-098: N/A for JS (Rust serde/validation)');
   runTest('TEST099: resolved_is_binary', test99_resolvedIsBinary);
@@ -9104,6 +9299,7 @@ async function runTests() {
   await runTest('TEST7211: a_cap_naming_a_published_type_refined_by_absence_is_held', test7211_aCapNamingAPublishedTypeRefinedByAbsenceIsHeld);
   await runTest('TEST7350: a_cap_naming_a_set_of_values_is_held_with_each_shape', test7350_aCapNamingASetOfValuesIsHeldWithEachShape);
   await runTest('TEST7351: a_shape_the_manifest_lacks_is_refused_by_name', test7351_aShapeTheManifestLacksIsRefusedByName);
+  await runTest('TEST8495: a_set_of_values_is_titled_by_each_shape', test8495_aSetOfValuesIsTitledByEachShape);
   await runTest('TEST7212: reference_base_drops_tags_admitting_absence', test7212_referenceBaseDropsTagsAdmittingAbsence);
   await runTest('TEST7170: a_registry_that_keeps_failing_is_reported_with_its_status', test7170_aRegistryThatKeepsFailingIsReportedWithItsStatus);
   await runTest('TEST7171: a_registry_that_does_not_answer_is_reported_as_a_timeout', test7171_aRegistryThatDoesNotAnswerIsReportedAsATimeout);
