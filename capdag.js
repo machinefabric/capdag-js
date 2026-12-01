@@ -6355,6 +6355,9 @@ class CartridgeRepoServer {
         if (!pkg.url) {
           throw new Error(`${where} package[${j}] (${pkg.name}) missing url`);
         }
+        if (pkg.format === undefined) {
+          throw new Error(`${where} package[${j}] declares no \`format\``);
+        }
         if (!pkg.format) {
           throw new Error(`${where} package[${j}] (${pkg.name}) missing format`);
         }

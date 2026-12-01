@@ -2641,6 +2641,20 @@ function test7402_buildWithPackagesAndPackageUsesPackages() {
   assertEqual(primaryPackage(build).name, 'c.deb', 'linux takes the deb from packages[]');
 }
 
+// TEST7403: a package that declares no `format` is refused, naming the cartridge, version, build, platform and package, rather than read as a format that is empty.
+function test7403_packageWithoutFormatIsRefused() {
+  const build = {
+    platform: 'linux-x86_64',
+    packages: [{ name: 'c.deb', url: 'https://x/c.deb', sha256: 'a', size: 1 }],
+  };
+  const server = new CartridgeRepoServer(sampleRegistry);
+  assertThrowsMessage(
+    () => server.validateVersionData('release', 'pdfcartridge', '1.2.3', versionWithBuild(build)),
+    'Cartridge pdfcartridge (release) v1.2.3: build[0] (linux-x86_64) package[0] declares no `format`',
+    'a package without a format is refused by name'
+  );
+}
+
 // TEST1853: host_platform() returns a normalized {os}-{arch} string with arch aarch64 mapped to arm64 — the exact form the registry uses.
 function test1853_hostPlatformNormalizedForm() {
   const p = hostPlatform();
@@ -7888,11 +7902,11 @@ function test6736_axisWeightingDecodedLayout() {
 }
 
 // ============================================================================
-// Cap.version round-trip tests: TEST1847-TEST1848
+// Cap.version round-trip tests: TEST8509, TEST1848
 // ============================================================================
 
-// TEST6737: Cap with version=0 round-trips with no `version` key on wire
-function test6737_capVersionZeroOmittedOnWire() {
+// TEST8509: Cap with version=0 round-trips with no `version` key on wire
+function test8509_capVersionZeroOmittedOnWire() {
   const urn = CapUrn.fromString('cap:in="media:void";test-op;out="media:enc=utf8;record"');
   const cap = new Cap(urn, 'Test Cap', ['test-op']);
   // version defaults to 0
@@ -8836,6 +8850,7 @@ async function runTests() {
   runTest('TEST7400: a_build_without_packages_is_refused_whatever_package_it_carries', test7400_buildWithoutPackagesIsRefusedWhateverPackageItCarries);
   runTest('TEST7401: a_build_with_empty_packages_is_refused', test7401_buildWithEmptyPackagesIsRefused);
   runTest('TEST7402: a_build_with_packages_and_package_uses_packages', test7402_buildWithPackagesAndPackageUsesPackages);
+  runTest('TEST7403: a_package_without_format_is_refused', test7403_packageWithoutFormatIsRefused);
 
   // manifest.rs: TEST1872-TEST1874 (registry_url_from_build_env)
   console.log('\n--- manifest.rs (registry_url_from_build_env) ---');
@@ -9124,7 +9139,7 @@ async function runTests() {
   runTest('TEST1846: axis_weighting_decoded_layout',        test6736_axisWeightingDecodedLayout);
 
   // Cap.version round-trip tests
-  runTest('TEST1847: cap_version_zero_omitted_on_wire',     test6737_capVersionZeroOmittedOnWire);
+  runTest('TEST8509: cap_version_zero_omitted_on_wire',     test8509_capVersionZeroOmittedOnWire);
   runTest('TEST1848: cap_version_nonzero_on_wire',          test1848_capVersionNonZeroOnWire);
 
   console.log('\n--- CapArg stream URN + main input (test7100–test7104) ---');
