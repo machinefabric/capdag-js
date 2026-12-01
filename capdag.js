@@ -1902,6 +1902,23 @@ class MediaUrn {
   isEquivalent(other) { return this._urn.isEquivalent(other._urn); }
 
   /**
+   * The structural order of two media URNs, read from what they say and never
+   * from their text: the scheme, then the tags in key order, each by its key,
+   * then by its constraint's form in the truth table's order (`?k`, `k?=…`,
+   * `k=…|!`, `k`, `k!=…`, `k=…`, `!k`), then by its values as a sorted set; a
+   * URN whose tags are the beginning of another's stands first. It is -1, 0
+   * or 1, decided by the proved model (`Detect.mediaOrder`), whose
+   * `mediaOrder_eq` says two URNs it puts in one place are equivalent. Where
+   * media types are listed in a fixed order, they are put in this one.
+   * @param {MediaUrn} other
+   * @returns {number}
+   */
+  structuralCmp(other) {
+    const order = model.mediaOrder(modelUrn(this._urn), modelUrn(other._urn));
+    return order.kind === 'lt' ? -1 : order.kind === 'eq' ? 0 : 1;
+  }
+
+  /**
    * The published media definition this URN, written as a reference, resolves
    * to: the URN without every tag that lets its key be absent (`!k`, `?k`,
    * `k?=v`). Such a tag names no value — `!k` says the dim has none, `?k`
@@ -9602,9 +9619,10 @@ function numberText(value) {
  *
  * A rule applies to the values it is about and passes the rest: `min` and
  * `max` to numbers, the length rules to strings and arrays, `pattern` and
- * `allowed_values` to strings. A string's length is its UTF-8 bytes, as every
- * implementation measures it.
- * @param {Object} validation - { min, max, min_length, max_length, pattern, allowed_values }
+ * `allowed_values` to strings. A `signature` holds a string by its UTF-8
+ * bytes, and no other value bears one. A string's length is its UTF-8 bytes,
+ * as every implementation measures it.
+ * @param {Object} validation - { min, max, min_length, max_length, pattern, allowed_values, signature }
  * @param {*} value - A constant
  * @returns {string|null}
  */
@@ -9635,6 +9653,16 @@ function validationViolation(validation, value) {
   if (has('allowed_values') && typeof value === 'string') {
     if (!validation.allowed_values.includes(value)) {
       return `allowed values: [${validation.allowed_values.map(each => JSON.stringify(each)).join(', ')}]`;
+    }
+  }
+  if (has('signature')) {
+    const signature = validation.signature;
+    const defect = signatureDefect(signature);
+    if (defect !== null) throw new Error(defect);
+    if (typeof value !== 'string' || !signatureHeldBy(signature, new TextEncoder().encode(value))) {
+      return signature.stride === undefined
+        ? `signature '${signature.hex}' at ${signature.offset}`
+        : `signature '${signature.hex}' at ${signature.offset} every ${signature.stride}`;
     }
   }
   return null;
@@ -11957,6 +11985,33 @@ const isPositiveWhole = value => Number.isInteger(value) && value >= 1;
 /** How many definitions `loadAll` fetches at once. */
 const LOAD_ALL_AT_ONCE = 16;
 
+/**
+ * An extension's file media definitions in the structural order of their URNs
+ * (`MediaUrn.structuralCmp`), each kept once up to equivalence: the order a
+ * file's candidates are judged in, so which of two equally specific types a
+ * host that cannot ask takes is decided by what their URNs say, never by how
+ * they are spelled. A definition whose URN does not parse is a PARSE error
+ * naming it.
+ * @param {MediaDef[]} defs
+ * @returns {MediaDef[]}
+ */
+function inStructuralOrder(defs) {
+  const parsed = defs.map(def => {
+    try {
+      return { urn: MediaUrn.fromString(def.mediaUrn), def };
+    } catch (error) {
+      throw new FabricRegistryError(FabricRegistryErrorCodes.PARSE,
+        `the media definition '${def.mediaUrn}' is not a media URN: ${error.message}`);
+    }
+  });
+  parsed.sort((a, b) => a.urn.structuralCmp(b.urn));
+  const kept = [];
+  for (const each of parsed) {
+    if (kept.length === 0 || !kept[kept.length - 1].urn.isEquivalent(each.urn)) kept.push(each);
+  }
+  return kept.map(each => each.def);
+}
+
 /** How many file media definitions `fileMediaForExtension` fetches at once. */
 const FILE_MEDIA_FETCHES_AT_ONCE = 16;
 
@@ -12175,8 +12230,8 @@ class FabricRegistryClient {
     // fetched, until a fetch of it succeeds: a synchronous lookup says this
     // rather than "not fetched yet" when the registry already answered.
     this._failures = new Map();
-    // Lower-case extension → the file media definitions that list it, in
-    // URN order: loaded from the whole manifest the first time a file's
+    // Lower-case extension → the file media definitions that list it, in the
+    // structural order of their URNs: loaded from the whole manifest the first time a file's
     // type is asked (`fileMediaForExtension`), never before.
     this._fileMedia = null;
   }
@@ -12527,7 +12582,8 @@ class FabricRegistryClient {
    * The file media types a file with this extension can be: every media
    * definition the pinned manifest names whose URN carries the `ext=`
    * file-type tag and whose `extensions` list the extension (any case), in
-   * URN order. Empty when the fabric declares no file type for it.
+   * the structural order of their URNs (`MediaUrn.structuralCmp`), each once
+   * up to equivalence. Empty when the fabric declares no file type for it.
    *
    * The first call loads every file media definition the manifest names:
    * those this client does not hold yet are fetched, a few at a time, and
@@ -12581,11 +12637,10 @@ class FabricRegistryClient {
       for (const ext of def.extensions) {
         const key = ext.toLowerCase();
         if (!index.has(key)) index.set(key, []);
-        const listed = index.get(key);
-        if (!listed.some(each => each.mediaUrn === def.mediaUrn)) listed.push(def);
+        index.get(key).push(def);
       }
     }
-    for (const listed of index.values()) listed.sort((a, b) => compareCodePoints(a.mediaUrn, b.mediaUrn));
+    for (const [key, listed] of index) index.set(key, inStructuralOrder(listed));
     this._fileMedia = index;
     return index;
   }
@@ -12692,27 +12747,30 @@ class FabricRegistryClient {
 //
 // A file's extension names the file media types the fabric declares for it
 // (its candidates: every definition in the pinned manifest that carries the
-// `ext=` file-type tag and lists the extension,
-// `FabricRegistryClient.fileMediaForExtension`). Its content decides between
-// them, by the proved model (formal/CapDAG/Detect.lean, run here from
-// ./formal):
+// `ext=` file-type tag and lists the extension, in the structural order of
+// their URNs, `FabricRegistryClient.fileMediaForExtension`). Each candidate is
+// the kind a file may be, read complete: a key it does not name the file does
+// not have. Its content decides between them, by the proved model
+// (formal/CapDAG/Detect.lean, run here from ./formal):
 //
 // - a candidate whose definition declares validation rules the content fails
 //   never stands;
 // - a candidate under a cartridge's content-inspection adapter stands only if
-//   a consulted cartridge claims the file as it or as something more specific
-//   (the adapter speaks for its whole domain);
+//   a consulted cartridge claims the file as it, or as a kind inside it (the
+//   adapter speaks for its whole domain);
 // - any other candidate stands if the content met rules it declares, or if it
-//   is a base type of the extension: no other candidate is more general. A
-//   refinement (digitized text of a `.txt`, a JSON record of a `.json`) is a
-//   claim about the content, and an unproven claim is never made.
+//   is a base of the extension that no proven candidate is disjoint from: the
+//   extension presumes it, and what the bytes prove (rules met, or a
+//   cartridge's claim) outweighs that presumption.
 //
-// Of what stands, each line of refinement keeps only its most specific
-// member. A `list` tag stays: it says what the content is (a CSV file is a
-// list of records), never how many values are in transit, which is the
-// planner's `is_sequence`. What is left is what the file is; more than one is
-// a genuine alternative a host may offer. `primaryMedia` picks the one a host
-// that cannot ask uses.
+// A file two of whose standing candidates no file can be at once is refused,
+// naming both (TWO_KINDS): either nothing in its bytes proves either, or its
+// bytes prove both. Of what stands, each line of refinement keeps only its
+// most specific member. A `list` tag stays: it says what the content is (a CSV
+// file is a list of records), never how many values are in transit, which is
+// the planner's `is_sequence`. What is left is what the file is; more than one
+// is a genuine alternative a host may offer. `primaryMedia` picks the one a
+// host that cannot ask uses.
 //
 // What is done here is the I/O the model is handed: reading the content,
 // evaluating each definition's rules against it, and asking the cartridges.
@@ -12736,6 +12794,12 @@ const FileMediaErrorCodes = Object.freeze({
   UNKNOWN_EXTENSION: 'UnknownExtension',
   /** The fabric's file media types could not be loaded; `error` is the registry's. */
   FABRIC_UNAVAILABLE: 'FabricUnavailable',
+  /**
+   * Two of the file's standing candidates are kinds no file is at once:
+   * `first` and `second` name them, and `proven` says whether its bytes prove
+   * both (otherwise nothing in them proves either).
+   */
+  TWO_KINDS: 'TwoKinds',
 });
 
 /**
@@ -12827,7 +12891,7 @@ const DETECT_RULES = Object.freeze({
   unmet: Object.freeze({ kind: 'unmet' }),
 });
 
-const RULE_KEYS = Object.freeze(['pattern', 'min_length', 'max_length', 'allowed_values', 'min', 'max']);
+const RULE_KEYS = Object.freeze(['pattern', 'min_length', 'max_length', 'allowed_values', 'min', 'max', 'signature']);
 
 const ruleIsSet = (rules, key) => rules[key] !== undefined && rules[key] !== null;
 
@@ -12849,6 +12913,7 @@ function contentNumber(text) {
  * pattern is a defect of the definition, thrown as DefectiveRules naming it.
  */
 function contentMeets(content, text, urn, rules) {
+  if (ruleIsSet(rules, 'signature') && !signatureHeldBy(rules.signature, content.bytes)) return false;
   if (ruleIsSet(rules, 'pattern')) {
     let compiled;
     try {
@@ -12859,8 +12924,8 @@ function contentMeets(content, text, urn, rules) {
     }
     if (text === null || !compiled.test(text)) return false;
   }
-  if (ruleIsSet(rules, 'min_length') && content.length < rules.min_length) return false;
-  if (ruleIsSet(rules, 'max_length') && content.length > rules.max_length) return false;
+  if (ruleIsSet(rules, 'min_length') && content.bytes.length < rules.min_length) return false;
+  if (ruleIsSet(rules, 'max_length') && content.bytes.length > rules.max_length) return false;
   if (ruleIsSet(rules, 'allowed_values')) {
     if (text === null || !rules.allowed_values.includes(text.trim())) return false;
   }
@@ -12872,10 +12937,14 @@ function contentMeets(content, text, urn, rules) {
   return true;
 }
 
-/** The content as text, or null when it is not UTF-8. */
+/**
+ * The content as UTF-8 text, decoded as a stream: a character the window of a
+ * longer file divides at its end is the window's, not the encoding's, and is
+ * left out. Null when the bytes are no UTF-8.
+ */
 function contentText(content) {
   try {
-    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(content);
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(content.bytes, { stream: !content.whole });
   } catch (_notUtf8) {
     return null;
   }
@@ -12883,8 +12952,9 @@ function contentText(content) {
 
 /**
  * The rules a definition declares, held to their kinds: a pattern is a
- * string, a length a whole number from 0 up, the allowed values strings, and
- * a bound a finite number. A rule of another kind is a defect of the
+ * string, a length a whole number from 0 up, the allowed values strings, a
+ * bound a finite number, and a signature lower-case hexadecimal bytes at a
+ * whole-number offset, with a positive whole-number stride. A rule of another kind is a defect of the
  * definition, thrown as DefectiveRules naming it and the rule.
  */
 function checkedRules(urn, rules) {
@@ -12904,11 +12974,59 @@ function checkedRules(urn, rules) {
   for (const key of ['min', 'max']) {
     if (ruleIsSet(rules, key) && !(typeof rules[key] === 'number' && Number.isFinite(rules[key]))) throw defect(key, 'a finite number');
   }
+  if (ruleIsSet(rules, 'signature')) {
+    const defect = signatureDefect(rules.signature);
+    if (defect !== null) throw new DefectiveRules(`the media definition '${urn}' declares an invalid signature: ${defect}`);
+  }
   return rules;
+}
+
+/**
+ * What is wrong with a byte signature, naming its field, or null when it is
+ * one: `hex` an even number of lower-case hexadecimal digits, `offset` a whole
+ * number from 0, and `stride`, when it has one, a positive whole number.
+ */
+function signatureDefect(signature) {
+  if (typeof signature !== 'object' || signature === null || Array.isArray(signature)) {
+    return 'a signature is a table of hex, offset and an optional stride';
+  }
+  const unknown = Object.keys(signature).find(key => !['hex', 'offset', 'stride'].includes(key));
+  if (unknown !== undefined) return `a signature has no field '${unknown}'`;
+  if (typeof signature.hex !== 'string' || !/^(?:[0-9a-f]{2})+$/.test(signature.hex)) {
+    return `signature.hex '${signature.hex}' is no bytes: an even number of hex digits, lower case`;
+  }
+  if (!Number.isInteger(signature.offset) || signature.offset < 0) {
+    return `signature.offset '${signature.offset}' is no offset: a whole number, 0 or more`;
+  }
+  if (signature.stride !== undefined && !(Number.isInteger(signature.stride) && signature.stride >= 1)) {
+    return `signature.stride '${signature.stride}' is no stride: a positive whole number`;
+  }
+  return null;
+}
+
+/**
+ * Whether `bytes`, what was read of a file, hold a byte signature: its bytes
+ * at its offset and, with a stride, at every `offset + k·stride` whose whole
+ * signature the bytes hold. Bytes shorter than offset and signature do not
+ * hold it. The signature is one `signatureDefect` finds nothing wrong with.
+ */
+function signatureHeldBy(signature, bytes) {
+  const expected = Uint8Array.from(signature.hex.match(/../g), pair => parseInt(pair, 16));
+  if (bytes.length < signature.offset + expected.length) return false;
+  const at = start => expected.every((b, i) => bytes[start + i] === b);
+  if (signature.stride === undefined) return at(signature.offset);
+  for (let start = signature.offset; start + expected.length <= bytes.length; start += signature.stride) {
+    if (!at(start)) return false;
+  }
+  return true;
 }
 
 /** What a candidate's rules say of the content, as the model takes it. */
 function rulesVerdict(content, text, candidate) {
+  // What a kind says of its encoding, its bytes show: a kind that says it is
+  // UTF-8 (`enc=utf8`) is refuted by bytes that are no UTF-8, whatever rules
+  // it declares. The check refutes and never proves.
+  if (candidate.urn.hasTag('enc', 'utf8') && text === null) return DETECT_RULES.unmet;
   const declared = candidate.validation;
   if (declared === null || declared === undefined) return DETECT_RULES.unruled;
   const rules = checkedRules(candidate.urn, declared);
@@ -12918,16 +13036,30 @@ function rulesVerdict(content, text, candidate) {
 
 /**
  * The candidates that stand (the model's `stands`), in the candidates'
- * order. `candidates` are `{ urn: MediaUrn, validation }`; `verdict` is
- * `{ owners: MediaUrn[], claimed: MediaUrn[] }`.
- * @returns {MediaUrn[]}
+ * order, or the two standing candidates no file is both (the model's
+ * `refusal`). `content` is `{ bytes: Uint8Array, whole: boolean }`: what was
+ * read of the file, at most MAX_CONTENT_INSPECTION_BYTES, and whether it is
+ * the whole file. `candidates` are `{ urn: MediaUrn, validation }`; `verdict`
+ * is `{ owners: MediaUrn[], claimed: MediaUrn[] }`.
+ * @returns {{ stand: MediaUrn[] } | { refused: { first: MediaUrn, second: MediaUrn, proven: boolean } }}
  */
 function survivingCandidates(content, candidates, verdict) {
   const text = contentText(content);
   const modelled = candidates.map(c => ({ urn: modelUrn(c.urn._urn), rules: rulesVerdict(content, text, c) }));
   const owners = verdict.owners.map(u => modelUrn(u._urn));
   const claims = verdict.claimed.map(u => modelUrn(u._urn));
-  return candidates.filter((_c, i) => model.stands(modelled, owners, claims, modelled[i])).map(c => c.urn);
+  const refused = model.refusal(modelled, owners, claims);
+  if (refused !== null) {
+    const [i, j] = refused.map(Number);
+    return {
+      refused: {
+        first: candidates[i].urn,
+        second: candidates[j].urn,
+        proven: model.proven(owners, claims, modelled[i]),
+      },
+    };
+  }
+  return { stand: candidates.filter((_c, i) => model.stands(modelled, owners, claims, modelled[i])).map(c => c.urn) };
 }
 
 /**
@@ -13084,7 +13216,8 @@ async function consult(filePath, candidates, adapters, invoker) {
  * What a file is, by its extension and its content: the one detection every
  * host runs. A host with no cartridges passes `new NoAdapters()` and
  * `new NoInvoker()`. Fails with a FileMediaError: NO_EXTENSION,
- * UNKNOWN_EXTENSION, FABRIC_UNAVAILABLE, NOT_FOUND, PERMISSION_DENIED, IO, or
+ * UNKNOWN_EXTENSION, FABRIC_UNAVAILABLE, NOT_FOUND, PERMISSION_DENIED, IO,
+ * TWO_KINDS when two standing candidates are kinds no file is at once, or
  * INSPECTION_FAILED when no candidate stands or a definition's rules are
  * defective.
  * @param {string} filePath
@@ -13096,17 +13229,26 @@ async function consult(filePath, candidates, adapters, invoker) {
 async function detectFileMedia(filePath, registry, adapters, invoker) {
   const extension = lowercaseExtension(filePath);
   const candidates = await candidatesFor(filePath, extension, registry);
-  const { size, content } = await readPrefix(filePath);
+  const { size, content: bytes } = await readPrefix(filePath);
+  const content = { bytes, whole: bytes.length === size };
   const verdict = await consult(filePath, candidates, adapters, invoker);
   const failed = reason => new FileMediaError(FileMediaErrorCodes.INSPECTION_FAILED,
     `Content inspection failed for ${filePath}: ${reason}`, { path: filePath, reason });
-  let survivors;
+  let standing;
   try {
-    survivors = survivingCandidates(content, candidates, verdict);
+    standing = survivingCandidates(content, candidates, verdict);
   } catch (error) {
     if (error instanceof DefectiveRules) throw failed(error.message);
     throw error;
   }
+  if (standing.refused) {
+    const { first, second, proven } = standing.refused;
+    const why = proven ? 'its bytes prove both' : 'nothing in its bytes proves either';
+    throw new FileMediaError(FileMediaErrorCodes.TWO_KINDS,
+      `${filePath} could be '${first}' or '${second}': ${why}, and no file is both`,
+      { path: filePath, first: first.toString(), second: second.toString(), proven });
+  }
+  const survivors = standing.stand;
   if (survivors.length === 0) {
     throw failed(`its content is none of the ${candidates.length} media types the fabric declares for .${extension}`);
   }
@@ -13114,19 +13256,20 @@ async function detectFileMedia(filePath, registry, adapters, invoker) {
 }
 
 /**
- * What a file with this extension is before its content is read: the
- * extension's base types (no candidate is more general), in the candidates'
- * order — the model's rule with no rules read and no cartridge asked. A host
- * that names a file's media from its name alone uses this, and
- * `primaryMedia` when it needs one.
+ * What a file with this extension may be before its content is read: the
+ * kinds its extension names, in the candidates' order, each read complete.
+ * With no rules read and no cartridge asked, the model's rule keeps every base
+ * (`bases_stand`); a file of the extension is one of them, and their join is
+ * what it is known to be by its name. A host that names a file's media from
+ * its name alone uses this, and `primaryMedia` when it needs one.
  * @param {string} extension - Without its leading dot, any case
  * @param {FabricRegistryClient} registry
  * @returns {Promise<string[]>}
  */
 async function extensionMedia(extension, registry) {
   const candidates = await candidatesFor(`*.${extension}`, extension.toLowerCase(), registry);
-  const unread = candidates.map(c => ({ urn: c.urn, validation: null }));
-  return survivingCandidates(new Uint8Array(0), unread, { owners: [], claimed: [] }).map(u => u.toString());
+  const modelled = candidates.map(c => ({ urn: modelUrn(c.urn._urn), rules: DETECT_RULES.unruled }));
+  return candidates.filter((_c, i) => model.stands(modelled, [], [], modelled[i])).map(c => c.urn.toString());
 }
 
 // ===========================================================================

@@ -64,7 +64,7 @@ import * as capdagModule from './capdag.js';
 
 const {
   FileMediaError, FileMediaErrorCodes, AdapterSource, NoAdapters, CartridgeAdapterInvoker, NoInvoker,
-  detectFileMedia, extensionMedia, survivingCandidates, settle, primaryMedia,
+  detectFileMedia, extensionMedia, survivingCandidates, settle, primaryMedia, validationViolation,
 } = capdagModule;
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -9040,6 +9040,7 @@ async function runTests() {
   runTest('TEST12166: the_implementation_is_the_proved_model', test12166_theImplementationIsTheProvedModel);
   runTest('TEST7123: admissibility_is_the_models', test7123_admissibilityIsTheModels);
   runTest('TEST7124: detection_is_the_models', test7124_detectionIsTheModels);
+  runTest('TEST7330: structural_order_is_the_models', test7330_structuralOrderIsTheModels);
   runTest('TEST12597: every_model_function_carries_a_proved_claim', test12597_everyModelFunctionCarriesAProvedClaim);
   runTest('TEST8121: effect_conformance_declared_output_is_complete', test8121_effectConformanceDeclaredOutputIsComplete);
   runTest('TEST8122: effect_conformance_none_requires_equivalence', test8122_effectConformanceNoneRequiresEquivalence);
@@ -9108,6 +9109,18 @@ async function runTests() {
   await runTest('TEST7182: cartridge_claims_prove_refinements', test7182_cartridgeClaimsProveRefinements);
   await runTest('TEST7183: a_files_media_by_name_alone_is_its_extensions_base_types', test7183_aFilesMediaByNameAloneIsItsExtensionsBaseTypes);
   await runTest('TEST7184: validation_rules_prove_or_disprove_a_refinement', test7184_validationRulesProveOrDisproveARefinement);
+  await runTest('TEST7331: file_types_of_an_extension_are_in_structural_order', test7331_fileTypesOfAnExtensionAreInStructuralOrder);
+  runTest('TEST7332: a_proven_kind_outweighs_the_presumption_it_is_disjoint_from', test7332_aProvenKindOutweighsThePresumptionItIsDisjointFrom);
+  runTest('TEST7333: a_claimed_candidate_makes_the_presumption_fall', test7333_aClaimedCandidateMakesThePresumptionFall);
+  await runTest('TEST7334: two_unproven_disjoint_candidates_refuse_the_file', test7334_twoUnprovenDisjointCandidatesRefuseTheFile);
+  runTest('TEST7335: a_claim_settles_two_disjoint_candidates', test7335_aClaimSettlesTwoDisjointCandidates);
+  runTest('TEST7336: two_proven_disjoint_candidates_refuse_the_file', test7336_twoProvenDisjointCandidatesRefuseTheFile);
+  runTest('TEST7337: a_cartridge_claiming_two_disjoint_kinds_refuses_the_file', test7337_aCartridgeClaimingTwoDisjointKindsRefusesTheFile);
+  runTest('TEST7338: a_claim_proves_only_the_kind_it_names', test7338_aClaimProvesOnlyTheKindItNames);
+  await runTest('TEST7339: extension_media_lists_every_kind_of_the_extension', test7339_extensionMediaListsEveryKindOfTheExtension);
+  runTest('TEST7340: a_kind_saying_utf8_is_refuted_by_bytes_that_are_no_utf8', test7340_aKindSayingUtf8IsRefutedByBytesThatAreNoUtf8);
+  await runTest('TEST7341: a_character_the_window_divides_is_the_windows', test7341_aCharacterTheWindowDividesIsTheWindows);
+  runTest('TEST7342: a_byte_signature_tells_a_transport_stream_from_typescript', test7342_aByteSignatureTellsATransportStreamFromTypescript);
   console.log('  SKIP TEST7186-7187: N/A for JS (FabricRegistryClient holds what it fetches in memory only: it has no on-disk definition cache, so there is no cached manifest file to keep the file types beside)');
 
   // cap-fab-renderer pure helpers (no DOM dependency)
@@ -9680,15 +9693,16 @@ function test7123_admissibilityIsTheModels() {
 /**
  * TEST7124: what a file is, decided through the detection module as a host
  * runs it: which candidates stand, given what their rules say of the content,
- * the consulted adapters and what their cartridges claimed; which of those
- * each line of refinement keeps; and which of the kept a host that cannot ask
- * takes. The content is one byte, so a rule of at least one byte is met and a
- * rule of at least two is not.
+ * the consulted adapters and what their cartridges claimed; which two standing
+ * candidates no file is both refuse the file, and whether its bytes prove
+ * them; which of those that stand each line of refinement keeps; and which of
+ * the kept a host that cannot ask takes. The content is one byte, so a rule of
+ * at least one byte is met and a rule of at least two is not.
  */
 function test7124_detectionIsTheModels() {
   const rows = modelTable().detect;
-  assertEqual(rows.length, (9 + 81) * 2 * 4, 'every rule, owner and claim set over both lists');
-  const content = new Uint8Array([0x78]);
+  assertEqual(rows.length, (9 + 81 + 9) * 2 * 4, 'every rule, owner and claim set over the three lists');
+  const content = { bytes: new Uint8Array([0x78]), whole: true };
   const rules = { unruled: null, met: { min_length: 1 }, unmet: { min_length: 2 } };
   const wrong = [];
   for (const row of rows) {
@@ -9697,7 +9711,20 @@ function test7124_detectionIsTheModels() {
       owners: row.owners.map((u) => MediaUrn.fromString(u)),
       claimed: row.claims.map((u) => MediaUrn.fromString(u)),
     };
-    const survivors = survivingCandidates(content, candidates, verdict);
+    const standing = survivingCandidates(content, candidates, verdict);
+    if (standing.refused || row.refusal !== null) {
+      const refused = standing.refused;
+      if (!refused || row.refusal === null) {
+        wrong.push(`${JSON.stringify(row)}: ${JSON.stringify(standing)}`);
+        continue;
+      }
+      const [i, j] = row.refusal;
+      if (refused.first !== candidates[i].urn || refused.second !== candidates[j].urn || refused.proven !== row.proven[i]) {
+        wrong.push(`${JSON.stringify(row)}: refused ${refused.first} or ${refused.second} (proven ${refused.proven})`);
+      }
+      continue;
+    }
+    const survivors = standing.stand;
     const stands = candidates.map((c) => survivors.includes(c.urn));
     if (JSON.stringify(stands) !== JSON.stringify(row.stands)) {
       wrong.push(`${JSON.stringify(row)}: stands ${JSON.stringify(stands)}`);
@@ -9715,6 +9742,277 @@ function test7124_detectionIsTheModels() {
     if (primary !== expected) wrong.push(`${JSON.stringify(row)}: primary ${primary}`);
   }
   assert(wrong.length === 0, `${wrong.length} of ${rows.length} row(s) differ from the model, e.g.\n  ${wrong.slice(0, 8).join('\n  ')}`);
+}
+
+/**
+ * TEST7330: media URNs are put in the model's structural order, read from what
+ * they say and never from their text: every pair of the media space, and two
+ * URNs whose text sorts the other way from their keys, compare as the model
+ * orders them.
+ */
+function test7330_structuralOrderIsTheModels() {
+  const rows = modelTable().media_order;
+  assert(rows.length > 0, "the model's table has no media_order rows");
+  const names = { '-1': 'lt', '0': 'eq', '1': 'gt' };
+  const wrong = [];
+  for (const row of rows) {
+    const got = names[String(MediaUrn.fromString(row.a).structuralCmp(MediaUrn.fromString(row.b)))];
+    if (got !== row.order) wrong.push(`${row.a} vs ${row.b}: model ${row.order}, got ${got}`);
+  }
+  assert(wrong.length === 0, `${wrong.length} of ${rows.length} row(s) differ from the model, e.g.\n  ${wrong.slice(0, 8).join('\n  ')}`);
+}
+
+const KIND_PROSE = 'media:enc=utf8;ext=txt;text=prose';
+const KIND_PIP = 'media:enc=utf8;ext=txt;text=pip-requirements';
+const PIP_PATTERN = '^(?:[A-Za-z0-9][A-Za-z0-9._-]*(?:[<>=!~]=?[^\\s]+)?\\s*(?:#.*)?\\n?)+$';
+const KIND_TYPESCRIPT = 'media:enc=utf8;ext=typescript';
+const KIND_TRANSPORT_STREAM = 'media:ext=ts;video';
+const KIND_JSON = 'media:enc=utf8;ext=json;fmt=json';
+const KIND_JSON_RECORD = 'media:enc=utf8;ext=json;fmt=json;record';
+const KIND_JSON_LIST = 'media:enc=utf8;ext=json;fmt=json;list';
+const KIND_JSON_RECORDS = 'media:enc=utf8;ext=json;fmt=json;list;record';
+
+const unruledKind = urn => ({ urn: MediaUrn.fromString(urn), validation: null });
+const patternedKind = (urn, pattern) => ({ urn: MediaUrn.fromString(urn), validation: { pattern } });
+const verdictOf = (owners = [], claimed = []) => ({
+  owners: owners.map(u => MediaUrn.fromString(u)),
+  claimed: claimed.map(u => MediaUrn.fromString(u)),
+});
+const bytesOf = text => ({ bytes: new TextEncoder().encode(text), whole: true });
+
+function standingTexts(content, candidates, verdict) {
+  const standing = survivingCandidates(content, candidates, verdict);
+  assert(!standing.refused, `the file is not refused: ${JSON.stringify(standing.refused)}`);
+  return standing.stand.map(u => u.toString());
+}
+
+function refusedTexts(content, candidates, verdict) {
+  const { refused } = survivingCandidates(content, candidates, verdict);
+  assert(refused, 'the file is refused');
+  return [refused.first.toString(), refused.second.toString(), refused.proven];
+}
+
+/** A registry whose manifest names `kinds`, each a file type of `extension`. */
+async function kindsRegistry(extension, ...kinds) {
+  const definitions = {};
+  for (const kind of kinds) definitions[kind] = fileTypeJSON(kind, kind, 'application/octet-stream', [extension]);
+  return (await fileMediaRegistry(definitions)).client;
+}
+
+// TEST7331: an extension's file types are listed in the structural order of
+// their URNs, never by their text: of two equally specific types whose URNs'
+// text sorts the other way (`file-path` before `file;` as text, `file` before
+// `file-path` as a key), the one whose tags say less first comes first, and a
+// host that cannot ask takes it.
+async function test7331_fileTypesOfAnExtensionAreInStructuralOrder() {
+  const client = await kindsRegistry('foo', 'media:ext=foo;file-path;sample', 'media:ext=foo;file;sample');
+  const urns = await fileMediaUrns(client, 'foo');
+  const first = MediaUrn.fromString('media:ext=foo;file;sample').toString();
+  const second = MediaUrn.fromString('media:ext=foo;file-path;sample').toString();
+  assert(second < first, "the URNs' text sorts the other way");
+  assertSameList(urns, [first, second], 'structural order');
+  assertEqual(primaryMedia(urns), first, 'of two equally specific types, the structurally first is the primary');
+}
+
+// TEST7332: a `.txt` is presumed prose by its extension, and what its bytes
+// prove outweighs that presumption: content pip requirements' pattern matches
+// is pip requirements alone, and any other `.txt` (prose, empty) is prose
+// alone. The two are values of one key, so no file is both.
+function test7332_aProvenKindOutweighsThePresumptionItIsDisjointFrom() {
+  const candidates = [unruledKind(KIND_PROSE), patternedKind(KIND_PIP, PIP_PATTERN)];
+  assertSameList(standingTexts(bytesOf('requests==2.31.0\nnumpy>=1.26\n'), candidates, verdictOf()), [KIND_PIP],
+    'a requirements file is pip requirements alone');
+  for (const prose of ['Dear reader, this is a note.\n', '']) {
+    assertSameList(standingTexts(bytesOf(prose), candidates, verdictOf()), [KIND_PROSE], `${JSON.stringify(prose)} is prose alone`);
+  }
+}
+
+// TEST7333: an owned candidate a consulted cartridge claims is proven, so the
+// presumption disjoint from it falls; unclaimed, it does not stand and the
+// presumption does.
+function test7333_aClaimedCandidateMakesThePresumptionFall() {
+  const candidates = [unruledKind(KIND_PROSE), unruledKind(KIND_PIP)];
+  assertSameList(standingTexts(bytesOf('requests\n'), candidates, verdictOf([KIND_PIP], [KIND_PIP])), [KIND_PIP], 'claimed');
+  assertSameList(standingTexts(bytesOf('requests\n'), candidates, verdictOf([KIND_PIP])), [KIND_PROSE], 'unclaimed');
+}
+
+// TEST7334: two candidates of one extension that no file is at once, neither
+// ruled nor owned, both stand on the extension alone: detection refuses the
+// file, naming both, rather than calling it two things.
+async function test7334_twoUnprovenDisjointCandidatesRefuseTheFile() {
+  const client = await kindsRegistry('ts', KIND_TYPESCRIPT, KIND_TRANSPORT_STREAM);
+  const dir = fileMediaTempDir();
+  try {
+    const filePath = writeFileIn(dir, 'main.ts', 'export const x = 1;\n');
+    let refused = null;
+    try {
+      await detectFileMedia(filePath, client, new NoAdapters(), new NoInvoker());
+    } catch (error) {
+      refused = error;
+    }
+    assert(refused instanceof FileMediaError && refused.code === FileMediaErrorCodes.TWO_KINDS,
+      `refused as two kinds, got ${refused}`);
+    assertSameList([refused.first, refused.second, refused.proven], [KIND_TYPESCRIPT, KIND_TRANSPORT_STREAM, false], 'the two kinds');
+    assertEqual(refused.message,
+      `${filePath} could be '${KIND_TYPESCRIPT}' or '${KIND_TRANSPORT_STREAM}': nothing in its bytes proves either, and no file is both`,
+      'the refusal names both');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+// TEST7335: of two disjoint candidates of one extension, the one a consulted
+// cartridge owns and claims stands alone.
+function test7335_aClaimSettlesTwoDisjointCandidates() {
+  const candidates = [unruledKind(KIND_TYPESCRIPT), unruledKind(KIND_TRANSPORT_STREAM)];
+  assertSameList(standingTexts({ bytes: new Uint8Array([0x47]), whole: true }, candidates, verdictOf([KIND_TRANSPORT_STREAM], [KIND_TRANSPORT_STREAM])),
+    [KIND_TRANSPORT_STREAM], 'the claimed kind');
+}
+
+// TEST7336: two disjoint candidates whose content rules the file both meets:
+// its evidence contradicts itself, and the file is refused, naming both as
+// proven.
+function test7336_twoProvenDisjointCandidatesRefuseTheFile() {
+  const candidates = [patternedKind(KIND_PROSE, '.'), patternedKind(KIND_PIP, PIP_PATTERN)];
+  assertSameList(refusedTexts(bytesOf('requests\n'), candidates, verdictOf()), [KIND_PROSE, KIND_PIP, true], 'both proven');
+}
+
+// TEST7337: a cartridge that owns two disjoint candidates and claims both
+// proves two things no file is: the file is refused, naming both as proven.
+function test7337_aCartridgeClaimingTwoDisjointKindsRefusesTheFile() {
+  const candidates = [unruledKind(KIND_JSON_LIST), unruledKind(KIND_JSON_RECORD)];
+  assertSameList(refusedTexts(bytesOf('{}'), candidates, verdictOf([KIND_JSON], [KIND_JSON_RECORD, KIND_JSON_LIST])),
+    [KIND_JSON_LIST, KIND_JSON_RECORD, true], 'both claimed');
+}
+
+// TEST7338: candidates and claims are complete kinds. With the four JSON file
+// types owned by an adapter of `media:enc=utf8;ext=json;fmt=json`, the claim of
+// a record proves the record alone: read complete, the bare JSON file type is
+// JSON that is neither a list nor a record, which a record is not, so it does
+// not stand.
+function test7338_aClaimProvesOnlyTheKindItNames() {
+  const candidates = [KIND_JSON, KIND_JSON_LIST, KIND_JSON_RECORDS, KIND_JSON_RECORD].map(unruledKind);
+  assertSameList(standingTexts(bytesOf('{"a": 1}'), candidates, verdictOf([KIND_JSON], [KIND_JSON_RECORD])), [KIND_JSON_RECORD],
+    'the record alone');
+}
+
+// TEST7339: before its content is read, a file of an extension may be any of
+// the extension's kinds: each, read complete, is a base, and every one is
+// listed, in the candidates' order.
+async function test7339_extensionMediaListsEveryKindOfTheExtension() {
+  const client = await kindsRegistry('json', KIND_JSON, KIND_JSON_RECORD, KIND_JSON_LIST, KIND_JSON_RECORDS);
+  assertSameList(await extensionMedia('json', client), [KIND_JSON, KIND_JSON_LIST, KIND_JSON_RECORDS, KIND_JSON_RECORD],
+    'every kind, in structural order');
+}
+
+const KIND_DAT_TEXT = 'media:enc=utf8;ext=dat';
+const KIND_DAT_BINARY = 'media:ext=dat;packed';
+
+// TEST7340: what a kind says of its encoding, its bytes show. A kind that says
+// enc=utf8 is refuted by bytes that are no UTF-8, whatever rules it declares,
+// so the other kind of its extension stands alone; UTF-8 bytes prove nothing,
+// and the two kinds, unproven, refuse the file. A character the read window of
+// a longer file divides at its end is the window's, not the encoding's; the
+// same cut ending a whole file is no UTF-8.
+function test7340_aKindSayingUtf8IsRefutedByBytesThatAreNoUtf8() {
+  const binary = { bytes: new Uint8Array([0xff, 0xfe, 0x00]), whole: true };
+  const candidates = [unruledKind(KIND_DAT_TEXT), unruledKind(KIND_DAT_BINARY)];
+  assertSameList(standingTexts(binary, candidates, verdictOf()), [KIND_DAT_BINARY], 'bytes that are no UTF-8');
+  assertSameList(refusedTexts(bytesOf('plain words'), candidates, verdictOf()), [KIND_DAT_TEXT, KIND_DAT_BINARY, false],
+    'UTF-8 bytes refute nothing and prove nothing');
+  const ruled = [patternedKind(KIND_DAT_TEXT, '.*'), unruledKind(KIND_DAT_BINARY)];
+  assertSameList(standingTexts(binary, ruled, verdictOf()), [KIND_DAT_BINARY],
+    'a pattern the kind declares does not save it from bytes that are no UTF-8');
+  const cut = new Uint8Array([0x63, 0x61, 0x66, 0xc3]);
+  const textAlone = [unruledKind(KIND_DAT_TEXT)];
+  assertSameList(standingTexts({ bytes: cut, whole: false }, textAlone, verdictOf()), [KIND_DAT_TEXT],
+    'the window of a longer file divides a character at its end');
+  assertSameList(standingTexts({ bytes: cut, whole: true }, textAlone, verdictOf()), [],
+    'a whole file ending in half a character is no UTF-8');
+}
+
+// TEST7341: through detection of real files: a UTF-8 file longer than the read
+// window, whose window ends inside a character, is detected as its UTF-8 kind;
+// the same window's bytes as a whole file end in half a character, are no
+// UTF-8, and are none of the extension's kinds.
+async function test7341_aCharacterTheWindowDividesIsTheWindows() {
+  const client = await kindsRegistry('dat', KIND_DAT_TEXT);
+  const { MAX_CONTENT_INSPECTION_BYTES } = capdagModule;
+  const longer = new Uint8Array(MAX_CONTENT_INSPECTION_BYTES + 2);
+  longer.fill(0x61, 0, MAX_CONTENT_INSPECTION_BYTES - 1);
+  longer.set([0xc3, 0xa9, 0x62], MAX_CONTENT_INSPECTION_BYTES - 1);
+  const dir = fileMediaTempDir();
+  try {
+    const longPath = path.join(dir, 'long.dat');
+    fs.writeFileSync(longPath, longer);
+    const found = await detectFileMedia(longPath, client, new NoAdapters(), new NoInvoker());
+    assertSameList(found.media, [KIND_DAT_TEXT], 'a character the window divides is the window\'s');
+    const cutPath = path.join(dir, 'cut.dat');
+    fs.writeFileSync(cutPath, longer.subarray(0, MAX_CONTENT_INSPECTION_BYTES));
+    let refused = null;
+    try {
+      await detectFileMedia(cutPath, client, new NoAdapters(), new NoInvoker());
+    } catch (error) {
+      refused = error;
+    }
+    assert(refused instanceof FileMediaError && refused.code === FileMediaErrorCodes.INSPECTION_FAILED,
+      `a whole file ending in half a character is no UTF-8, got ${refused}`);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+const KIND_TS_SOURCE = 'media:code;enc=utf8;ext=typescript;typescript';
+const KIND_TS_STREAM = 'media:ext=ts;video';
+const signedKind = (urn, signature) => ({ urn: MediaUrn.fromString(urn), validation: { signature } });
+
+/** `packets` 188-byte packets, each opening with the sync byte 0x47 and filled with bytes that are no UTF-8. */
+function transportStream(packets) {
+  const bytes = new Uint8Array(packets * 188).fill(0xff);
+  for (let i = 0; i < packets; i += 1) bytes[i * 188] = 0x47;
+  return bytes;
+}
+
+// TEST7342: a byte signature is judged on a file's raw bytes: met when its
+// bytes stand at its offset and at every stride after it whose whole signature
+// the bytes read hold, unmet when one is missing or the bytes are shorter than
+// offset and signature. So of `.ts`'s two kinds, an MPEG transport stream is the
+// stream alone, a UTF-8 file is TypeScript, the presumption, alone, and bytes
+// that are neither are no kind of `.ts`. A malformed signature is an error
+// naming its definition and the field; a value is held to a signature by its
+// UTF-8 bytes.
+function test7342_aByteSignatureTellsATransportStreamFromTypescript() {
+  const whole = bytes => ({ bytes, whole: true });
+  const ts = { hex: '47', offset: 0, stride: 188 };
+  const candidates = [unruledKind(KIND_TS_SOURCE), signedKind(KIND_TS_STREAM, ts)];
+  const stream = transportStream(4);
+  assertSameList(standingTexts(whole(stream), candidates, verdictOf()), [KIND_TS_STREAM], 'a transport stream');
+  const broken = stream.slice();
+  broken[188 * 2] = 0x00;
+  assertSameList(standingTexts(whole(broken), candidates, verdictOf()), [],
+    'a packet without its sync byte: neither a stream nor UTF-8');
+  assertSameList(standingTexts(whole(transportStream(3).subarray(0, 188 * 2 + 40)), candidates, verdictOf()), [KIND_TS_STREAM],
+    'a stream cut inside a packet is judged by what the bytes hold');
+  assertSameList(standingTexts(bytesOf('export const x = 1;\n'), candidates, verdictOf()), [KIND_TS_SOURCE], 'TypeScript');
+  assertSameList(standingTexts(whole(new Uint8Array(0)), [signedKind(KIND_TS_STREAM, ts)], verdictOf()), [],
+    'bytes shorter than offset and signature do not hold it');
+  assertSameList(standingTexts(whole(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d])),
+    [signedKind(KIND_TS_STREAM, { hex: '89504e47', offset: 0 })], verdictOf()), [KIND_TS_STREAM],
+    'without a stride the signature stands once, at its offset');
+  for (const [signature, field] of [[{ hex: '4g', offset: 0 }, "signature.hex '4g'"], [{ hex: '4', offset: 0 }, "signature.hex '4'"],
+    [{ hex: '4A', offset: 0 }, "signature.hex '4A'"], [{ hex: '47', offset: 0, stride: 0 }, "signature.stride '0'"]]) {
+    let refused = null;
+    try {
+      survivingCandidates(whole(stream), [signedKind(KIND_TS_STREAM, signature)], verdictOf());
+    } catch (error) {
+      refused = error;
+    }
+    assert(refused && refused.message.includes(KIND_TS_STREAM) && refused.message.includes(field), `a malformed signature is refused naming ${field}: ${refused}`);
+  }
+  const held = { signature: { hex: '4d5a', offset: 0 } };
+  assertEqual(validationViolation(held, 'MZ90'), null, 'a string is held to it by its UTF-8 bytes');
+  assertEqual(validationViolation(held, 'ZM'), "signature '4d5a' at 0", 'a string without it');
+  assertEqual(validationViolation(held, 3), "signature '4d5a' at 0", 'no other value bears one');
 }
 
 // Run the tests

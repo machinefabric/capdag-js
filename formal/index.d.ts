@@ -563,6 +563,31 @@ export type AdapterChoice =
 /** The descriptor of CapDAG.Detect.AdapterChoice: how its values cross the boundary. */
 export function adapterChoiceType(): L.Type<AdapterChoice>;
 
+/**
+ * The result of a comparison according to a total order.
+ *
+ * The relationship between the compared items may be:
+ * * `Ordering.lt`: less than
+ * * `Ordering.eq`: equal
+ * * `Ordering.gt`: greater than
+ */
+export type Ordering =
+  | {
+      /** Less than. */
+      readonly kind: "lt";
+    }
+  | {
+      /** Equal. */
+      readonly kind: "eq";
+    }
+  | {
+      /** Greater than. */
+      readonly kind: "gt";
+    }
+;
+/** The descriptor of Ordering: how its values cross the boundary. */
+export function orderingType(): L.Type<Ordering>;
+
 /** One file media type a file's extension names, with what its rules say. */
 export interface Candidate {
   /** Lean's CapDAG.Detect.Candidate.urn. */
@@ -1255,6 +1280,12 @@ export class CapdagFormal {
    */
   adapterFor(keys: Array<Wf>, base: Wf): AdapterChoice;
   /**
+   * The structural order of two media URNs: scheme, then tags in key order.
+   *
+   * Lean's CapDAG.Detect.mediaOrder : TaggedUrn.Exec.Wf → TaggedUrn.Exec.Wf → Ordering
+   */
+  mediaOrder(a: Wf, b: Wf): Ordering;
+  /**
    * Is `u` the most specific of its line in `us`?
    *
    * Lean's CapDAG.Detect.mostSpecific : List TaggedUrn.Exec.Wf → TaggedUrn.Exec.Wf → Bool
@@ -1267,6 +1298,22 @@ export class CapdagFormal {
    * Lean's CapDAG.Detect.primary : List TaggedUrn.Exec.Wf → Option Nat
    */
   primary(us: Array<Wf>): L.Option<bigint>;
+  /**
+   * Does the content prove the candidate, given the consulted adapters' URNs
+   * and what their cartridges claimed?
+   *
+   * Lean's CapDAG.Detect.proven : List TaggedUrn.Exec.Wf → List TaggedUrn.Exec.Wf → CapDAG.Detect.Candidate → Bool
+   */
+  proven(owners: Array<Wf>, claims: Array<Wf>, c: Candidate): boolean;
+  /**
+   * Why detection refuses a file: the positions of the first two of its standing
+   * candidates, in the candidates' order, no thing is of both. A file is never
+   * two things no thing is, whether nothing proved the two or its bytes proved
+   * both. `none` when no two are so.
+   *
+   * Lean's CapDAG.Detect.refusal : List CapDAG.Detect.Candidate → List TaggedUrn.Exec.Wf → List TaggedUrn.Exec.Wf → Option (Nat × Nat)
+   */
+  refusal(cs: Array<Candidate>, owners: Array<Wf>, claims: Array<Wf>): L.Option<[bigint, bigint]>;
   /**
    * Does the candidate stand, among `cs`, given the consulted adapters'
    * URNs and what their cartridges claimed?
