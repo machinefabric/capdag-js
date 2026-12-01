@@ -1319,15 +1319,19 @@ function test8493_anArgumentIsHeldToEveryDraft07Keyword() {
     `naming the keyword the meta-schema refuses: ${only.schemaErrors[0]}`);
 }
 
-// TEST8497: a definition's profile URL is not read as the type of its values:
-// a definition naming a profile and declaring neither a schema nor rules
-// takes every value.
-function test8497_aProfileUrlIsNotReadAsAType() {
+// TEST7356: a media definition's profile URL is no rule: a definition naming
+// a profile and declaring neither a schema nor validation keys takes every
+// value, a string under a URL ending /schema/integer among them, as an
+// argument's value and as an output. capdag-js fetches nothing from it.
+function test7356_aProfileUrlIsNoRuleAndNothingIsFetched() {
   const COUNT = 'media:count;numeric';
-  const definitions = [{ urn: COUNT, media_type: 'application/json', title: 'Count', profile_uri: 'https://capdag.com/schema/int' }];
+  const definitions = [{ urn: COUNT, media_type: 'application/json', title: 'Count', profile_uri: 'https://capdag.com/schema/integer' }];
   const cap = measureCap(COUNT, 'count');
-  for (const value of ['twelve', 2.5, { n: 1 }]) {
+  const counting = new Cap(CapUrn.fromString(`cap:in="media:void";count;out="${COUNT}"`), 'Count', ['count']);
+  counting.addOutput(new CapOutput(COUNT, 'count', 'The count'));
+  for (const value of ['twelve', 2.5, { n: 1 }, 12]) {
     InputValidator.validatePositionalArguments(cap, [value], definitions);
+    OutputValidator.validateOutput(counting, value, definitions);
   }
 }
 
@@ -9035,7 +9039,7 @@ async function runTests() {
   runTest('TEST7353: an_output_of_a_set_of_values_is_held_to_a_shapes_definition', test7353_anOutputOfASetOfValuesIsHeldToAShapesDefinition);
   runTest('TEST8496: a_value_is_held_to_its_definitions_schema', test8496_aValueIsHeldToItsDefinitionsSchema);
   runTest('TEST8493: an_argument_is_held_to_every_draft07_keyword', test8493_anArgumentIsHeldToEveryDraft07Keyword);
-  runTest('TEST8497: a_profile_url_is_not_read_as_a_type', test8497_aProfileUrlIsNotReadAsAType);
+  runTest('TEST7356: a_profile_url_is_no_rule_and_nothing_is_fetched', test7356_aProfileUrlIsNoRuleAndNothingIsFetched);
   runTest('TEST8498: an_argument_with_no_media_urn_is_refused', test8498_anArgumentWithNoMediaUrnIsRefused);
   console.log('  SKIP TEST094: N/A for JS (no registry concept)');
   console.log('  SKIP TEST095-098: N/A for JS (Rust serde/validation)');
