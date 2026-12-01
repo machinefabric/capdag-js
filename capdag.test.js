@@ -2786,7 +2786,7 @@ function discoveryExpectIncompatible(out, kind) {
 // disk are BOTH scanned, regardless of the host's own baked registry. Both fixtures
 // lack a real bifaci binary, so both end at HandshakeFailed — proving discovery
 // REACHED them (was not filtered out by a registry pin). A registry-pin
-// rejection would instead surface BadInstallation and never probe.
+// rejection would instead surface Misplaced and never probe.
 async function test1875_scanAllReachesBothDevAndRegistrySlugs() {
   const root = discoveryMakeTempRoot();
   try {
