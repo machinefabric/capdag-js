@@ -1,6 +1,7 @@
 {
   "author": "Bahram Joharshamshiri",
   "dependencies": {
+    "@cfworker/json-schema": "4.1.1",
     "lungo-ts": "1.131.83",
     "peggy": "^5.1.0",
     "tagged-urn": "^1.177.14"
@@ -50,5 +51,5 @@
     "test": "node capdag.test.js && node machine.test.js"
   },
   "type": "module",
-  "version": "1.553.58"
+  "version": "1.554.0"
 }

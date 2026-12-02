@@ -9,6 +9,7 @@
 import { TaggedUrn, TaggedUrnError, Constraint, ErrorCodes as TaggedUrnErrorCodes } from 'tagged-urn';
 import * as machineParser from './machine-parser.js';
 import { load } from './formal/index.js';
+import { Validator } from '@cfworker/json-schema';
 
 const model = await load();
 
@@ -1356,16 +1357,28 @@ class CapMatcher {
  * MediaDef error types
  */
 class MediaDefError extends Error {
-  constructor(code, message) {
+  /**
+   * @param {number} code - One of MediaDefErrorCodes
+   * @param {string} message
+   * @param {{mediaUrn?: string, shape?: string}} [about] - The media URN the
+   *   error is about and, for UNRESOLVABLE_MEDIA_URN, the shape of its base
+   *   that has no definition
+   */
+  constructor(code, message, about = {}) {
     super(message);
     this.name = 'MediaDefError';
     this.code = code;
+    if (about.mediaUrn !== undefined) this.mediaUrn = about.mediaUrn;
+    if (about.shape !== undefined) this.shape = about.shape;
   }
 }
 
 const MediaDefErrorCodes = {
+  /** No definition is held of a shape of the URN's base (`shape` names it). */
   UNRESOLVABLE_MEDIA_URN: 1,
-  DUPLICATE_MEDIA_URN: 2
+  DUPLICATE_MEDIA_URN: 2,
+  /** The media URN does not parse. */
+  MALFORMED_MEDIA_URN: 3
 };
 
 // ============================================================================
@@ -1919,14 +1932,19 @@ class MediaUrn {
   }
 
   /**
-   * The published media definition this URN, written as a reference, resolves
-   * to: the URN without every tag that lets its key be absent (`!k`, `?k`,
-   * `k?=v`). Such a tag names no value — `!k` says the dim has none, `?k`
-   * leaves it open — so it refines a published type rather than naming
-   * another: `media:enc=utf8;fmt=json;!ext` and
-   * `media:enc=utf8;fmt=json;?list;?record` both resolve to
-   * `media:enc=utf8;fmt=json`. Which tags go is decided from the parsed
-   * constraint by tagged-urn's model (`TaggedUrn.admitsAbsence`).
+   * The base of this URN written as a reference: the URN without every tag
+   * that lets its key be absent (`!k`, `?k`, `k?=v`, `k=a|b|!`). Such a tag
+   * does not name only values — `!k` says the dim has none, `?k` leaves it
+   * open — so it refines a published type rather than naming another:
+   * `media:enc=utf8;fmt=json;!ext` and `media:enc=utf8;fmt=json;?list;?record`
+   * both have the base `media:enc=utf8;fmt=json`. Which tags go is decided
+   * from the parsed constraint by tagged-urn's model (`TaggedUrn.admitsAbsence`).
+   *
+   * The base is what the reference's shapes are cut from, not a definition:
+   * the reference resolves to the published definition of each of the base's
+   * `splits`, so a base naming a set of values
+   * (`media:enc=utf8;text=prose|pip-requirements`) resolves to one definition
+   * for each value.
    * @returns {MediaUrn}
    */
   referenceBase() {
@@ -2358,118 +2376,86 @@ class MediaDef {
     }
     return this.contentType;
   }
-
-  /**
-   * Get MediaDef from a CapUrn using the output media URN
-   * NOTE: outSpec is now a required first-class field on CapUrn
-   * @param {CapUrn} capUrn - The cap URN
-   * @param {Object} mediaDefs - Optional mediaDefs lookup table for resolution
-   * @returns {MediaDef} The resolved MediaDef
-   * @throws {MediaDefError} If media URN cannot be resolved
-   */
-  static fromCapUrn(capUrn, mediaDefs = []) {
-    // outSpec is now a required field, so it's always present
-    const mediaUrn = capUrn.getOutSpec();
-
-    // Resolve the media URN to a MediaDef - no fallbacks, fail hard
-    return resolveMediaUrn(mediaUrn, mediaDefs);
-  }
 }
 
 /**
- * Resolve a media URN to a MediaDef
+ * Resolve a media URN a cap names to the definitions it is held with: the
+ * definition of each shape of its base, in the shapes' order.
  *
- * Resolution: Look up mediaUrn in mediaDefs array (by urn field), FAIL HARD if not found.
- * There is no built-in resolution - all media URNs must be in mediaDefs.
+ * This is the single resolution path for every lookup of a cap's media URN in
+ * a list of definitions. The base sets aside every tag that lets its key be
+ * absent (`!k`, `?k`, `k=a|b|!`), and a base naming a set of values at a key
+ * names one kind for each value, so
+ * `media:enc=utf8;text=prose|pip-requirements;!ext` resolves to the prose
+ * definition and the pip requirements definition, and a URN naming one kind
+ * to its one definition. Each MediaDef carries its definition's URN. A value
+ * of the URN is a value of some one of them.
  *
  * @param {string} mediaUrn - The media URN (e.g., "media:enc=utf8")
- * @param {Array} mediaDefs - The mediaDefs array (each item has urn, media_type, title, etc.)
- * @returns {MediaDef} The resolved MediaDef
- * @throws {MediaDefError} If media URN cannot be resolved
+ * @param {Array} mediaDefs - The definitions (each item has urn, media_type, title, etc.)
+ * @returns {MediaDef[]} The definition of each shape
+ * @throws {MediaDefError} MALFORMED_MEDIA_URN when the URN does not parse;
+ *   UNRESOLVABLE_MEDIA_URN naming the shape `mediaDefs` holds no definition
+ *   of, or the definition that is not one
  */
-function resolveMediaUrn(mediaUrn, mediaDefs = []) {
-  // Look up in mediaDefs array by urn field
-  if (mediaDefs && Array.isArray(mediaDefs)) {
-    const def = mediaDefs.find(spec => spec.urn === mediaUrn);
-
-    if (def) {
-      // Object form: { urn, media_type, title, profile_uri?, schema?, description?, documentation?, dims?, validation?, metadata?, extensions? }
-      const mediaType = def.media_type || def.mediaType;
-      const profileUri = def.profile_uri || def.profileUri || null;
-      const schema = def.schema || null;
-      const title = def.title || null;
-      const description = def.description || null;
-      // Long-form markdown body for rich info panels. Strict
-      // snake_case (`documentation`) to match the JSON schema; no
-      // camelCase fallback because all generator pipelines write the
-      // canonical form.
-      const documentation = typeof def.documentation === 'string' && def.documentation.length > 0
-        ? def.documentation
-        : null;
-      const validation = def.validation || null;
-      const metadata = def.metadata || null;
-      const extensions = Array.isArray(def.extensions) ? def.extensions : [];
-      // The dims it was built from, each entry held to the dim reference
-      // keys and each dim named once.
-      const dims = dimRefsFromJSON(def.dims, `media def '${mediaUrn}'`);
-
-      if (!mediaType) {
-        throw new MediaDefError(
-          MediaDefErrorCodes.UNRESOLVABLE_MEDIA_URN,
-          `Media URN '${mediaUrn}' has invalid definition: missing media_type`
-        );
-      }
-
-      return new MediaDef(mediaType, profileUri, schema, title, description, mediaUrn, validation, metadata, extensions, documentation, dims);
-    }
+function resolveMediaUrn(mediaUrn, mediaDefs) {
+  if (!Array.isArray(mediaDefs)) {
+    throw new TypeError(`the media definitions '${mediaUrn}' is resolved in are an array, not ${JSON.stringify(mediaDefs)}`);
   }
-
-  // FAIL HARD - media URN must be in mediaDefs array
-  throw new MediaDefError(
-    MediaDefErrorCodes.UNRESOLVABLE_MEDIA_URN,
-    `Cannot resolve media URN: '${mediaUrn}'. Not found in mediaDefs array.`
-  );
+  let parsed;
+  try {
+    parsed = MediaUrn.fromString(mediaUrn);
+  } catch (error) {
+    throw new MediaDefError(MediaDefErrorCodes.MALFORMED_MEDIA_URN,
+      `media URN '${mediaUrn}' does not parse: ${error.message}`, { mediaUrn });
+  }
+  return parsed.referenceBase().splits().map(part => {
+    const shape = part.toString();
+    const def = mediaDefs.find(each => MediaUrn.fromString(each.urn).toString() === shape);
+    if (def === undefined) {
+      throw new MediaDefError(MediaDefErrorCodes.UNRESOLVABLE_MEDIA_URN,
+        `media URN '${mediaUrn}' has no definition of its shape '${shape}': it is not among the media definitions`,
+        { mediaUrn, shape });
+    }
+    return mediaDefOfObject(def);
+  });
 }
 
 /**
- * Check if a CapUrn represents binary output.
- * Throws error if the output spec cannot be resolved - no fallbacks.
- * @param {CapUrn} capUrn - The cap URN
- * @param {Array} mediaDefs - Optional mediaDefs array
- * @returns {boolean} True if binary
- * @throws {MediaDefError} If 'out' tag is missing or spec ID cannot be resolved
+ * A media definition in its object form, as a MediaDef carrying its URN:
+ * { urn, media_type, title, profile_uri?, schema?, description?,
+ * documentation?, dims?, validation?, metadata?, extensions? }.
+ * @param {Object} def
+ * @returns {MediaDef}
+ * @throws {MediaDefError} When it names no media type
  */
-function isBinaryCapUrn(capUrn, mediaDefs = []) {
-  const mediaDef = MediaDef.fromCapUrn(capUrn, mediaDefs);
-  return mediaDef.isBinary();
-}
-
-/**
- * Check if a CapUrn represents JSON output.
- * Note: This checks for explicit JSON format marker only.
- * Throws error if the output spec cannot be resolved - no fallbacks.
- * @param {CapUrn} capUrn - The cap URN
- * @param {Array} mediaDefs - Optional mediaDefs array
- * @returns {boolean} True if explicit JSON tag present
- * @throws {MediaDefError} If 'out' tag is missing or spec ID cannot be resolved
- */
-function isJSONCapUrn(capUrn, mediaDefs = []) {
-  const mediaDef = MediaDef.fromCapUrn(capUrn, mediaDefs);
-  return mediaDef.isJSON();
-}
-
-/**
- * Check if a CapUrn represents structured output (map or list).
- * Structured data can be serialized as JSON when transmitted as text.
- * Throws error if the output spec cannot be resolved - no fallbacks.
- * @param {CapUrn} capUrn - The cap URN
- * @param {Array} mediaDefs - Optional mediaDefs array
- * @returns {boolean} True if structured (map or list)
- * @throws {MediaDefError} If 'out' tag is missing or spec ID cannot be resolved
- */
-function isStructuredCapUrn(capUrn, mediaDefs = []) {
-  const mediaDef = MediaDef.fromCapUrn(capUrn, mediaDefs);
-  return mediaDef.isStructured();
+function mediaDefOfObject(def) {
+  const mediaUrn = def.urn;
+  const mediaType = def.media_type || def.mediaType;
+  const profileUri = def.profile_uri || def.profileUri || null;
+  const schema = def.schema === undefined ? null : def.schema;
+  const title = def.title || null;
+  const description = def.description || null;
+  // Long-form markdown body for rich info panels. Strict snake_case
+  // (`documentation`) to match the JSON schema; no camelCase fallback because
+  // all generator pipelines write the canonical form.
+  const documentation = typeof def.documentation === 'string' && def.documentation.length > 0
+    ? def.documentation
+    : null;
+  const validation = def.validation || null;
+  const metadata = def.metadata || null;
+  const extensions = Array.isArray(def.extensions) ? def.extensions : [];
+  // The dims it was built from, each entry held to the dim reference keys and
+  // each dim named once.
+  const dims = dimRefsFromJSON(def.dims, `media def '${mediaUrn}'`);
+  if (!mediaType) {
+    throw new MediaDefError(
+      MediaDefErrorCodes.UNRESOLVABLE_MEDIA_URN,
+      `Media URN '${mediaUrn}' has invalid definition: missing media_type`,
+      { mediaUrn }
+    );
+  }
+  return new MediaDef(mediaType, profileUri, schema, title, description, mediaUrn, validation, metadata, extensions, documentation, dims);
 }
 
 /**
@@ -3751,7 +3737,51 @@ function createCapWithDescriptionAndMetadata(urn, title, aliases, description, m
 // ============================================================================
 
 /**
- * Validation error types with descriptive failure information
+ * Why one media definition refuses a value: the definition, and the schema
+ * errors or the validation rule the value broke.
+ */
+class MediaDefRefusal {
+  /**
+   * @param {'schema'|'rule'} kind
+   * @param {string} mediaUrn - The URN of the definition that refused the value
+   * @param {{schemaErrors?: string[], validationRule?: string}} why
+   */
+  constructor(kind, mediaUrn, why) {
+    if (kind !== 'schema' && kind !== 'rule') throw new Error(`a media def refusal is of its schema or of a rule, not '${kind}'`);
+    this.kind = kind;
+    this.mediaUrn = mediaUrn;
+    if (kind === 'schema') this.schemaErrors = why.schemaErrors;
+    else this.validationRule = why.validationRule;
+  }
+
+  /** The value does not match the definition's JSON schema. */
+  static schema(mediaUrn, schemaErrors) {
+    return new MediaDefRefusal('schema', mediaUrn, { schemaErrors });
+  }
+
+  /** The value breaks one of the definition's validation rules. */
+  static rule(mediaUrn, validationRule) {
+    return new MediaDefRefusal('rule', mediaUrn, { validationRule });
+  }
+
+  toString() {
+    return this.kind === 'schema'
+      ? `media def '${this.mediaUrn}' schema: ${this.schemaErrors.join(', ')}`
+      : `media def '${this.mediaUrn}' rule '${this.validationRule}'`;
+  }
+}
+
+function joinRefusals(refusals) {
+  return refusals.map(refusal => refusal.toString()).join('; ');
+}
+
+/**
+ * Validation error types with descriptive failure information.
+ *
+ * `InvalidArgumentType` and `InvalidOutputType`: the value given an argument,
+ * or a cap's output, is no value of its type — no definition of a shape of
+ * its media URN takes it. `details.refusals` holds each definition's
+ * refusal (MediaDefRefusal), one for every shape.
  */
 class ValidationError extends Error {
   constructor(type, capUrn, details = {}) {
@@ -3772,25 +3802,9 @@ class ValidationError extends Error {
       case 'UnknownArgument':
         return `Cap '${capUrn}' does not accept argument '${details.argumentName}' - check capability definition for valid arguments`;
       case 'InvalidArgumentType':
-        if (details.expectedMediaDef) {
-          const errors = details.schemaErrors ? details.schemaErrors.join(', ') : 'validation failed';
-          return `Cap '${capUrn}' argument '${details.argumentName}' expects media_def '${details.expectedMediaDef}' but ${errors} for value: ${JSON.stringify(details.actualValue)}`;
-        }
-        return `Cap '${capUrn}' argument '${details.argumentName}' expects type '${details.expectedType}' but received '${details.actualType}' with value: ${JSON.stringify(details.actualValue)}`;
-      case 'MediaValidationFailed':
-        return `Cap '${capUrn}' argument '${details.argumentName}' failed validation rule '${details.validationRule}' with value: ${JSON.stringify(details.actualValue)}`;
-      case 'MediaDefValidationFailed':
-        return `Cap '${capUrn}' argument '${details.argumentName}' failed media def '${details.mediaUrn}' validation rule '${details.validationRule}' with value: ${JSON.stringify(details.actualValue)}`;
+        return `Cap '${capUrn}' argument '${details.argumentName}' expects media '${details.expectedMediaDef}', and the value ${JSON.stringify(details.actualValue)} is a value of none of its definitions: ${joinRefusals(details.refusals)}`;
       case 'InvalidOutputType':
-        if (details.expectedMediaDef) {
-          const errors = details.schemaErrors ? details.schemaErrors.join(', ') : 'validation failed';
-          return `Cap '${capUrn}' output expects media_def '${details.expectedMediaDef}' but ${errors} for value: ${JSON.stringify(details.actualValue)}`;
-        }
-        return `Cap '${capUrn}' output expects type '${details.expectedType}' but received '${details.actualType}' with value: ${JSON.stringify(details.actualValue)}`;
-      case 'OutputValidationFailed':
-        return `Cap '${capUrn}' output failed validation rule '${details.validationRule}' with value: ${JSON.stringify(details.actualValue)}`;
-      case 'OutputMediaDefValidationFailed':
-        return `Cap '${capUrn}' output failed media def '${details.mediaUrn}' validation rule '${details.validationRule}' with value: ${JSON.stringify(details.actualValue)}`;
+        return `Cap '${capUrn}' output expects media '${details.expectedMediaDef}', and the value ${JSON.stringify(details.actualValue)} is a value of none of its definitions: ${joinRefusals(details.refusals)}`;
       case 'InvalidCapSchema':
         return `Cap '${capUrn}' has invalid schema: ${details.issue}`;
       case 'TooManyArguments':
@@ -4133,96 +4147,72 @@ function validateCapArgs(cap) {
  */
 class InputValidator {
   /**
-   * Validate positional arguments against cap input schema.
+   * Validate positional arguments against the cap's arguments that have a
+   * position, in the order of their positions.
    *
    * @param {Cap} cap
    * @param {Array} argValues
-   * @param {Array} mediaDefs - Media defs the cap's args reference;
-   *   threaded through to `resolveMediaUrn` for schema resolution.
-   *   Required for any cap whose args reference media URNs that
-   *   resolve through the registry.
+   * @param {Array} mediaDefs - The media definitions the cap's args are
+   *   resolved in (`resolveMediaUrn`): the definition of each shape of every
+   *   argument's media URN.
    */
-  static validatePositionalArguments(cap, argValues, mediaDefs = []) {
+  static validatePositionalArguments(cap, argValues, mediaDefs) {
     const capUrn = cap.urnString();
-    const args = cap.arguments;
+    const positional = [];
+    for (const arg of cap.args) {
+      const source = arg.sources.find(each => each.position !== null);
+      if (source !== undefined) positional.push({ arg, position: source.position });
+    }
+    positional.sort((a, b) => a.position - b.position);
 
-    // Check if too many arguments provided
-    const maxArgs = args.required.length + args.optional.length;
-    if (argValues.length > maxArgs) {
+    if (argValues.length > positional.length) {
       throw new ValidationError('TooManyArguments', capUrn, {
-        maxExpected: maxArgs,
+        maxExpected: positional.length,
         actualCount: argValues.length
       });
     }
 
-    // Validate required arguments
-    for (let i = 0; i < args.required.length; i++) {
-      if (i >= argValues.length) {
-        throw new ValidationError('MissingRequiredArgument', capUrn, {
-          argumentName: args.required[i].name
-        });
+    positional.forEach(({ arg }, index) => {
+      if (index >= argValues.length) {
+        if (arg.required) {
+          throw new ValidationError('MissingRequiredArgument', capUrn, { argumentName: arg.name });
+        }
+        return;
       }
-
-      InputValidator.validateSingleArgument(cap, args.required[i], argValues[i], mediaDefs);
-    }
-
-    // Validate optional arguments if provided
-    const requiredCount = args.required.length;
-    for (let i = 0; i < args.optional.length; i++) {
-      const argIndex = requiredCount + i;
-      if (argIndex < argValues.length) {
-        InputValidator.validateSingleArgument(cap, args.optional[i], argValues[argIndex], mediaDefs);
-      }
-    }
+      InputValidator.validateSingleArgument(cap, arg, argValues[index], mediaDefs);
+    });
   }
 
   /**
-   * Validate named arguments against cap input schema.
+   * Validate named arguments, each `{ name, value }` naming a cap argument.
    *
    * @param {Cap} cap
    * @param {Array} namedArgs
-   * @param {Array} mediaDefs - Media defs the cap's args reference;
-   *   threaded through to `resolveMediaUrn` for schema resolution.
+   * @param {Array} mediaDefs - The media definitions the cap's args are
+   *   resolved in (`resolveMediaUrn`).
    */
-  static validateNamedArguments(cap, namedArgs, mediaDefs = []) {
+  static validateNamedArguments(cap, namedArgs, mediaDefs) {
     const capUrn = cap.urnString();
-    const args = cap.arguments;
+    const args = cap.args;
 
-    // Extract named argument values into a map
     const providedArgs = new Map();
     for (const arg of namedArgs) {
-      if (typeof arg === 'object' && arg.name && arg.hasOwnProperty('value')) {
+      if (typeof arg === 'object' && arg !== null && typeof arg.name === 'string' && Object.prototype.hasOwnProperty.call(arg, 'value')) {
         providedArgs.set(arg.name, arg.value);
       }
     }
 
-    // Check that all required arguments are provided as named arguments
-    for (const reqArg of args.required) {
-      if (!providedArgs.has(reqArg.name)) {
+    for (const argDef of args) {
+      if (providedArgs.has(argDef.name)) {
+        InputValidator.validateSingleArgument(cap, argDef, providedArgs.get(argDef.name), mediaDefs);
+      } else if (argDef.required && argDef.sources.some(source => source.cli_flag !== null)) {
         throw new ValidationError('MissingRequiredArgument', capUrn, {
-          argumentName: `${reqArg.name} (expected as named argument)`
+          argumentName: `${argDef.name} (expected as named argument)`
         });
       }
-
-      // Validate the provided argument value
-      const providedValue = providedArgs.get(reqArg.name);
-      InputValidator.validateSingleArgument(cap, reqArg, providedValue, mediaDefs);
     }
 
-    // Validate optional arguments if provided
-    for (const optArg of args.optional) {
-      if (providedArgs.has(optArg.name)) {
-        const providedValue = providedArgs.get(optArg.name);
-        InputValidator.validateSingleArgument(cap, optArg, providedValue, mediaDefs);
-      }
-    }
-
-    // Check for unknown arguments
-    const knownArgNames = new Set([
-      ...args.required.map(arg => arg.name),
-      ...args.optional.map(arg => arg.name)
-    ]);
-
+    const knownArgNames = new Set(args.map(arg => arg.name));
     for (const providedName of providedArgs.keys()) {
       if (!knownArgNames.has(providedName)) {
         throw new ValidationError('UnknownArgument', capUrn, {
@@ -4233,213 +4223,94 @@ class InputValidator {
   }
 
   /**
-   * Validate a single argument against its definition
-   * Two-pass validation:
-   * 1. Type validation + media def validation rules (inherent to semantic type)
+   * Hold `value` to the argument's media URN: the URN resolves to the
+   * definition of each shape of its base, and the value is the argument's
+   * when some one of them takes it (`definitionRefusal`). A value none takes
+   * is refused once, with each definition's refusal.
+   * @throws {ValidationError} InvalidCapSchema when the argument names no
+   *   media URN, or a definition of it cannot be had or its rules cannot be
+   *   applied; InvalidArgumentType when no definition takes the value
    */
-  static validateSingleArgument(cap, argDef, value, mediaDefs = []) {
-    // Type validation - returns the resolved MediaDef
-    const mediaDef = InputValidator.validateArgumentType(cap, argDef, value, mediaDefs);
-
-    // Media def validation rules (inherent to the semantic type)
-    if (mediaDef && mediaDef.validation) {
-      InputValidator.validateMediaDefRules(cap, argDef, mediaDef, value);
-    }
-  }
-
-  /**
-   * Validate argument type using MediaDef
-   * Resolves spec ID to MediaDef before validation
-   * @returns {MediaDef|null} The resolved MediaDef
-   */
-  static validateArgumentType(cap, argDef, value, mediaDefs = []) {
+  static validateSingleArgument(cap, argDef, value, mediaDefs) {
     const capUrn = cap.urnString();
-
-    // Get mediaUrn field (now contains a media URN)
-    const mediaUrn = argDef.mediaUrn || argDef.media_urn;
-    if (!mediaUrn) {
-      // No media_urn - skip validation
-      return null;
-    }
-
-    // Resolve media URN to MediaDef - FAIL HARD if unresolvable
-    let mediaDef;
-    try {
-      mediaDef = resolveMediaUrn(mediaUrn, mediaDefs);
-    } catch (e) {
+    const mediaUrn = argDef.media_urn;
+    if (typeof mediaUrn !== 'string' || mediaUrn.length === 0) {
       throw new ValidationError('InvalidCapSchema', capUrn, {
-        issue: `Cannot resolve media URN '${mediaUrn}' for argument '${argDef.name}': ${e.message}`
+        issue: `argument '${argDef.name}' names no media URN, so no value of it can be validated`
       });
     }
-
-    // For binary media types, expect base64-encoded string
-    if (mediaDef.isBinary()) {
-      if (typeof value !== 'string') {
-        throw new ValidationError('InvalidArgumentType', capUrn, {
-          argumentName: argDef.name,
-          expectedMediaDef: mediaUrn,
-          actualValue: value,
-          schemaErrors: ['Expected base64-encoded string for binary type']
-        });
-      }
-      return mediaDef;
-    }
-
-    // If the resolved media def has a local schema, validate against it
-    if (mediaDef.schema) {
-      // TODO: Full JSON Schema validation would require a JSON Schema library
-      // For now, skip local schema validation
-    }
-
-    // For types with profile, validate against profile
-    if (mediaDef.profile) {
-      const valid = InputValidator.validateAgainstProfile(mediaDef.profile, value);
-      if (!valid) {
-        throw new ValidationError('InvalidArgumentType', capUrn, {
-          argumentName: argDef.name,
-          expectedMediaDef: mediaUrn,
-          actualValue: value,
-          schemaErrors: [`Value does not match profile schema`]
-        });
-      }
-    }
-
-    return mediaDef;
-  }
-
-  /**
-   * Validate value against media def's inherent validation rules (first pass)
-   * @param {Cap} cap - The capability
-   * @param {Object} argDef - The argument definition
-   * @param {MediaDef} mediaDef - The resolved media def
-   * @param {*} value - The value to validate
-   */
-  static validateMediaDefRules(cap, argDef, mediaDef, value) {
-    const capUrn = cap.urnString();
-    const validation = mediaDef.validation;
-    const mediaUrn = mediaDef.mediaUrn;
-
-    // Min/max validation for numbers
-    if (typeof value === 'number') {
-      if (validation.min !== undefined && value < validation.min) {
-        throw new ValidationError('MediaDefValidationFailed', capUrn, {
-          argumentName: argDef.name,
-          mediaUrn: mediaUrn,
-          validationRule: `min value ${validation.min}`,
-          actualValue: value
-        });
-      }
-      if (validation.max !== undefined && value > validation.max) {
-        throw new ValidationError('MediaDefValidationFailed', capUrn, {
-          argumentName: argDef.name,
-          mediaUrn: mediaUrn,
-          validationRule: `max value ${validation.max}`,
-          actualValue: value
-        });
-      }
-    }
-
-    // Length validation for strings and arrays
-    if (typeof value === 'string' || Array.isArray(value)) {
-      const length = value.length;
-      if (validation.min_length !== undefined && length < validation.min_length) {
-        throw new ValidationError('MediaDefValidationFailed', capUrn, {
-          argumentName: argDef.name,
-          mediaUrn: mediaUrn,
-          validationRule: `min length ${validation.min_length}`,
-          actualValue: value
-        });
-      }
-      if (validation.max_length !== undefined && length > validation.max_length) {
-        throw new ValidationError('MediaDefValidationFailed', capUrn, {
-          argumentName: argDef.name,
-          mediaUrn: mediaUrn,
-          validationRule: `max length ${validation.max_length}`,
-          actualValue: value
-        });
-      }
-    }
-
-    // Pattern validation for strings
-    if (typeof value === 'string' && validation.pattern) {
-      const regex = new RegExp(validation.pattern);
-      if (!regex.test(value)) {
-        throw new ValidationError('MediaDefValidationFailed', capUrn, {
-          argumentName: argDef.name,
-          mediaUrn: mediaUrn,
-          validationRule: `pattern ${validation.pattern}`,
-          actualValue: value
-        });
-      }
-    }
-
-    // Allowed values validation
-    if (validation.allowed_values && Array.isArray(validation.allowed_values)) {
-      if (!validation.allowed_values.includes(value)) {
-        throw new ValidationError('MediaDefValidationFailed', capUrn, {
-          argumentName: argDef.name,
-          mediaUrn: mediaUrn,
-          validationRule: `allowed values [${validation.allowed_values.join(', ')}]`,
-          actualValue: value
-        });
-      }
+    const definitions = definitionsOfCapMedia(capUrn, mediaUrn, `argument '${argDef.name}'`, mediaDefs);
+    const refusals = refusalsOfEveryDefinition(capUrn, definitions, value);
+    if (refusals !== null) {
+      throw new ValidationError('InvalidArgumentType', capUrn, {
+        argumentName: argDef.name,
+        expectedMediaDef: mediaUrn,
+        actualValue: value,
+        refusals
+      });
     }
   }
+}
 
-  /**
-   * Basic validation against common profile schemas
-   * @param {string} profile - Profile URL
-   * @param {*} value - Value to validate
-   * @returns {boolean} True if valid
-   */
-  static validateAgainstProfile(profile, value) {
-    // Match against standard capdag.com schemas (both /schema/ and /schemas/ for compatibility)
-    if (profile.includes('/schema/str') || profile.includes('/schemas/str')) {
-      return typeof value === 'string';
-    }
-    if (profile.includes('/schema/int') || profile.includes('/schemas/int')) {
-      return Number.isInteger(value);
-    }
-    if (profile.includes('/schema/num') || profile.includes('/schemas/num')) {
-      return typeof value === 'number' && !isNaN(value);
-    }
-    if (profile.includes('/schema/bool') || profile.includes('/schemas/bool')) {
-      return typeof value === 'boolean';
-    }
-    if (profile.includes('/schema/obj') || profile.includes('/schemas/obj')) {
-      // Check obj before obj-array
-      if (profile.includes('-array')) {
-        return Array.isArray(value) && value.every(v => typeof v === 'object' && v !== null && !Array.isArray(v));
-      }
-      return typeof value === 'object' && value !== null && !Array.isArray(value);
-    }
-    if (profile.includes('/schema/str-array') || profile.includes('/schemas/str-array')) {
-      return Array.isArray(value) && value.every(v => typeof v === 'string');
-    }
-    if (profile.includes('/schema/int-array') || profile.includes('/schemas/int-array')) {
-      return Array.isArray(value) && value.every(v => Number.isInteger(v));
-    }
-    if (profile.includes('/schema/num-array') || profile.includes('/schemas/num-array')) {
-      return Array.isArray(value) && value.every(v => typeof v === 'number');
-    }
-    if (profile.includes('/schema/bool-array') || profile.includes('/schemas/bool-array')) {
-      return Array.isArray(value) && value.every(v => typeof v === 'boolean');
-    }
-
-    // Unknown profile - allow any JSON value
-    return true;
+/**
+ * The definitions a media URN a cap names resolves to in `mediaDefs`: the
+ * definition of each shape of its base. One that cannot be had is the cap's
+ * error, naming where the cap names the URN.
+ */
+function definitionsOfCapMedia(capUrn, mediaUrn, location, mediaDefs) {
+  try {
+    return resolveMediaUrn(mediaUrn, mediaDefs);
+  } catch (error) {
+    if (!(error instanceof MediaDefError)) throw error;
+    throw new ValidationError('InvalidCapSchema', capUrn, {
+      issue: `the media URN '${mediaUrn}' of ${location} cannot be resolved: ${error.message}`
+    });
   }
+}
 
-  /**
-   * Get JSON type name for a value
-   */
-  static getJsonTypeName(value) {
-    if (value === null) return 'null';
-    if (Array.isArray(value)) return 'array';
-    if (typeof value === 'object') return 'object';
-    if (Number.isInteger(value)) return 'integer';
-    return typeof value;
+/**
+ * Each definition's refusal of `value`, when every one of `definitions`
+ * refuses it; null when one takes it. Every definition is judged, so a
+ * definition whose rules are malformed is the cap's error (InvalidCapSchema,
+ * naming it) whichever definition takes the value.
+ * @returns {MediaDefRefusal[]|null}
+ */
+function refusalsOfEveryDefinition(capUrn, definitions, value) {
+  const refusals = definitions.map(definition => definitionRefusal(capUrn, definition, value));
+  if (refusals.some(refusal => refusal === null)) return null;
+  return refusals;
+}
+
+/**
+ * Why `definition` refuses `value`: null when it takes it. The value is held
+ * to the definition's JSON schema, read as Draft-07 (`heldToSchema`), then to
+ * its validation rules; a definition with neither takes every value. A schema
+ * that does not compile refuses every value, saying why.
+ * @returns {MediaDefRefusal|null}
+ * @throws {ValidationError} InvalidCapSchema when a rule cannot be applied
+ * @throws {TypeError} When the value is no JSON value and the definition has
+ *   a schema to hold it to
+ */
+function definitionRefusal(capUrn, definition, value) {
+  if (definition.schema !== null && definition.schema !== undefined) {
+    const judged = heldToSchema(definition.schema, schemaInstance(value));
+    const schemaErrors = judged.compileError !== undefined
+      ? [`Failed to compile schema: ${judged.compileError}`]
+      : judged.violations;
+    if (schemaErrors.length > 0) return MediaDefRefusal.schema(definition.mediaUrn, schemaErrors);
   }
+  if (definition.validation === null || definition.validation === undefined) return null;
+  // The decision is the media definition's (`validationViolation`), the one a
+  // machine constant is held to.
+  let rule;
+  try {
+    rule = validationViolation(definition.validation, value);
+  } catch (error) {
+    throw new ValidationError('InvalidCapSchema', capUrn, {
+      issue: `${error.message} in media def '${definition.mediaUrn}'`
+    });
+  }
+  return rule === null ? null : MediaDefRefusal.rule(definition.mediaUrn, rule);
 }
 
 /**
@@ -4447,144 +4318,35 @@ class InputValidator {
  */
 class OutputValidator {
   /**
-   * Validate output against cap output schema using MediaDef.
+   * Hold `output` to the cap's main output's media URN, as an argument's
+   * value is held to its URN: it is the output's when the definition of some
+   * shape of the URN's base takes it.
    *
    * @param {Cap} cap
    * @param {*} output
-   * @param {Array} mediaDefs - Media defs the cap output references;
-   *   threaded through to `resolveMediaUrn` for schema resolution.
+   * @param {Array} mediaDefs - The media definitions the cap's output is
+   *   resolved in (`resolveMediaUrn`).
+   * @throws {ValidationError} InvalidCapSchema when the cap has no main
+   *   output or its definitions cannot be had; InvalidOutputType when no
+   *   definition takes the output
    */
-  static validateOutput(cap, output, mediaDefs = []) {
-    const outputDef = cap.mainOutput();
-
-    if (!outputDef) return; // No output definition to validate against
-
-    // Type validation - returns the resolved MediaDef
-    const mediaDef = OutputValidator.validateOutputType(cap, outputDef, output, mediaDefs);
-
-    // Media def validation rules (inherent to the semantic type)
-    if (mediaDef && mediaDef.validation) {
-      OutputValidator.validateOutputMediaDefRules(cap, mediaDef, output);
-    }
-  }
-
-  /**
-   * Validate output type using MediaDef
-   * @returns {MediaDef|null} The resolved MediaDef
-   */
-  static validateOutputType(cap, outputDef, value, mediaDefs = []) {
+  static validateOutput(cap, output, mediaDefs) {
     const capUrn = cap.urnString();
-
-    const mediaUrn = outputDef.media_urn;
-
-    // Resolve media URN to MediaDef - FAIL HARD if unresolvable
-    let mediaDef;
-    try {
-      mediaDef = resolveMediaUrn(mediaUrn, mediaDefs);
-    } catch (e) {
+    const outputDef = cap.mainOutput();
+    if (outputDef === null) {
       throw new ValidationError('InvalidCapSchema', capUrn, {
-        issue: `Cannot resolve media URN '${mediaUrn}' for output: ${e.message}`
+        issue: 'No output definition specified'
       });
     }
-
-    // For binary media types, expect base64-encoded string
-    if (mediaDef.isBinary()) {
-      if (typeof value !== 'string') {
-        throw new ValidationError('InvalidOutputType', capUrn, {
-          expectedMediaDef: mediaUrn,
-          actualValue: value,
-          schemaErrors: ['Expected base64-encoded string for binary type']
-        });
-      }
-      return mediaDef;
-    }
-
-    // If the resolved media def has a local schema, validate against it
-    if (mediaDef.schema) {
-      // TODO: Full JSON Schema validation would require a JSON Schema library
-      // For now, skip local schema validation
-    }
-
-    // For types with profile, validate against profile
-    if (mediaDef.profile) {
-      const valid = InputValidator.validateAgainstProfile(mediaDef.profile, value);
-      if (!valid) {
-        throw new ValidationError('InvalidOutputType', capUrn, {
-          expectedMediaDef: mediaUrn,
-          actualValue: value,
-          schemaErrors: [`Value does not match profile schema`]
-        });
-      }
-    }
-
-    return mediaDef;
-  }
-
-  /**
-   * Validate output against media def's inherent validation rules (first pass)
-   */
-  static validateOutputMediaDefRules(cap, mediaDef, value) {
-    const capUrn = cap.urnString();
-    const validation = mediaDef.validation;
-    const mediaUrn = mediaDef.mediaUrn;
-
-    // Min/max validation for numbers
-    if (typeof value === 'number') {
-      if (validation.min !== undefined && value < validation.min) {
-        throw new ValidationError('OutputMediaDefValidationFailed', capUrn, {
-          mediaUrn: mediaUrn,
-          validationRule: `min value ${validation.min}`,
-          actualValue: value
-        });
-      }
-      if (validation.max !== undefined && value > validation.max) {
-        throw new ValidationError('OutputMediaDefValidationFailed', capUrn, {
-          mediaUrn: mediaUrn,
-          validationRule: `max value ${validation.max}`,
-          actualValue: value
-        });
-      }
-    }
-
-    // Length validation for strings
-    if (typeof value === 'string') {
-      if (validation.min_length !== undefined && value.length < validation.min_length) {
-        throw new ValidationError('OutputMediaDefValidationFailed', capUrn, {
-          mediaUrn: mediaUrn,
-          validationRule: `min length ${validation.min_length}`,
-          actualValue: value
-        });
-      }
-      if (validation.max_length !== undefined && value.length > validation.max_length) {
-        throw new ValidationError('OutputMediaDefValidationFailed', capUrn, {
-          mediaUrn: mediaUrn,
-          validationRule: `max length ${validation.max_length}`,
-          actualValue: value
-        });
-      }
-    }
-
-    // Pattern validation for strings
-    if (typeof value === 'string' && validation.pattern) {
-      const regex = new RegExp(validation.pattern);
-      if (!regex.test(value)) {
-        throw new ValidationError('OutputMediaDefValidationFailed', capUrn, {
-          mediaUrn: mediaUrn,
-          validationRule: `pattern ${validation.pattern}`,
-          actualValue: value
-        });
-      }
-    }
-
-    // Allowed values validation
-    if (validation.allowed_values && Array.isArray(validation.allowed_values)) {
-      if (!validation.allowed_values.includes(value)) {
-        throw new ValidationError('OutputMediaDefValidationFailed', capUrn, {
-          mediaUrn: mediaUrn,
-          validationRule: `allowed values [${validation.allowed_values.join(', ')}]`,
-          actualValue: value
-        });
-      }
+    const mediaUrn = outputDef.media_urn;
+    const definitions = definitionsOfCapMedia(capUrn, mediaUrn, `output '${outputDef.name}'`, mediaDefs);
+    const refusals = refusalsOfEveryDefinition(capUrn, definitions, output);
+    if (refusals !== null) {
+      throw new ValidationError('InvalidOutputType', capUrn, {
+        expectedMediaDef: mediaUrn,
+        actualValue: output,
+        refusals
+      });
     }
   }
 }
@@ -4613,18 +4375,10 @@ class CapValidator {
     }
 
     // Validate arguments structure
-    if (cap.arguments) {
-      if (cap.arguments.required && !Array.isArray(cap.arguments.required)) {
-        throw new ValidationError('InvalidCapSchema', capUrn, {
-          issue: 'Required arguments must be an array'
-        });
-      }
-
-      if (cap.arguments.optional && !Array.isArray(cap.arguments.optional)) {
-        throw new ValidationError('InvalidCapSchema', capUrn, {
-          issue: 'Optional arguments must be an array'
-        });
-      }
+    if (!Array.isArray(cap.args) || cap.args.some(arg => !(arg instanceof CapArg))) {
+      throw new ValidationError('InvalidCapSchema', capUrn, {
+        issue: 'Cap args must be a list of arguments'
+      });
     }
 
     // Validate output structure
@@ -9624,7 +9378,7 @@ function numberText(value) {
  * bytes, and no other value bears one. A string's length is its UTF-8 bytes,
  * as every implementation measures it.
  * @param {Object} validation - { min, max, min_length, max_length, pattern, allowed_values, signature }
- * @param {*} value - A constant
+ * @param {*} value - A constant, or a value given an argument or a cap's output
  * @returns {string|null}
  */
 function validationViolation(validation, value) {
@@ -9670,157 +9424,378 @@ function validationViolation(validation, value) {
   return null;
 }
 
-/** Keywords a schema may carry that say nothing about a value. */
-const SCHEMA_ANNOTATIONS = new Set(['$schema', '$id', '$comment', 'title', 'description', 'default', 'examples', 'definitions', '$defs']);
+// ============================================================================
+// JSON Schema: a media definition's schema, read as Draft-07.
+//
+// A media definition's `schema` is a JSON Schema of Draft-07, the draft the
+// fabric's schemas name and the one the reference reads a schema by when it
+// names none. It is compiled before any value is held to it, as the reference
+// compiles one: a schema is compiled when it is a value of the Draft-07
+// meta-schema, names no draft other than Draft-07, and every `$ref` in it
+// names a schema it holds. A value is then held to every keyword of the
+// draft. Of the formats Draft-07 names, date, time, date-time, email,
+// hostname, ipv4, ipv6, uri, uri-reference, uri-template, json-pointer,
+// relative-json-pointer and regex are asserted; idn-email, idn-hostname, iri
+// and iri-reference are not, as the draft lets them not be. The validator
+// also asserts duration, url, uuid and json-pointer-uri-fragment, which
+// Draft-07 does not name, and passes every other format.
+// ============================================================================
 
-function jsonTypeOf(value) {
-  if (value === null) return 'null';
-  if (typeof value === 'boolean') return 'boolean';
-  if (typeof value === 'string') return 'string';
-  if (typeof value === 'bigint') return 'integer';
-  if (typeof value === 'number') return Number.isInteger(value) ? 'integer' : 'number';
-  if (Array.isArray(value)) return 'array';
-  return 'object';
-}
+/** The URI Draft-07 is named by, in a schema's `$schema`. */
+const DRAFT_07 = 'http://json-schema.org/draft-07/schema#';
 
-function resolveSchemaRef(root, ref) {
-  if (typeof ref !== 'string' || !ref.startsWith('#')) {
-    throw new Error(`schema reference '${ref}' is not a reference into the schema itself`);
-  }
-  let at = root;
-  for (const raw of ref.slice(1).split('/').filter(part => part !== '')) {
-    const part = decodeURIComponent(raw).replace(/~1/g, '/').replace(/~0/g, '~');
-    if (at === null || typeof at !== 'object' || !Object.prototype.hasOwnProperty.call(at, part)) {
-      throw new Error(`schema reference '${ref}' names nothing in the schema`);
+/**
+ * The Draft-07 meta-schema, as json-schema.org publishes it under
+ * http://json-schema.org/draft-07/schema: the schema of every schema of the
+ * draft.
+ */
+const DRAFT_07_META_SCHEMA = {
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "http://json-schema.org/draft-07/schema#",
+  "title": "Core schema meta-schema",
+  "definitions": {
+    "schemaArray": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#"
+      }
+    },
+    "nonNegativeInteger": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "nonNegativeIntegerDefault0": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/nonNegativeInteger"
+        },
+        {
+          "default": 0
+        }
+      ]
+    },
+    "simpleTypes": {
+      "enum": [
+        "array",
+        "boolean",
+        "integer",
+        "null",
+        "number",
+        "object",
+        "string"
+      ]
+    },
+    "stringArray": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true,
+      "default": []
     }
-    at = at[part];
-  }
-  return at;
+  },
+  "type": [
+    "object",
+    "boolean"
+  ],
+  "properties": {
+    "$id": {
+      "type": "string",
+      "format": "uri-reference"
+    },
+    "$schema": {
+      "type": "string",
+      "format": "uri"
+    },
+    "$ref": {
+      "type": "string",
+      "format": "uri-reference"
+    },
+    "$comment": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "default": true,
+    "readOnly": {
+      "type": "boolean",
+      "default": false
+    },
+    "writeOnly": {
+      "type": "boolean",
+      "default": false
+    },
+    "examples": {
+      "type": "array",
+      "items": true
+    },
+    "multipleOf": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "maximum": {
+      "type": "number"
+    },
+    "exclusiveMaximum": {
+      "type": "number"
+    },
+    "minimum": {
+      "type": "number"
+    },
+    "exclusiveMinimum": {
+      "type": "number"
+    },
+    "maxLength": {
+      "$ref": "#/definitions/nonNegativeInteger"
+    },
+    "minLength": {
+      "$ref": "#/definitions/nonNegativeIntegerDefault0"
+    },
+    "pattern": {
+      "type": "string",
+      "format": "regex"
+    },
+    "additionalItems": {
+      "$ref": "#"
+    },
+    "items": {
+      "anyOf": [
+        {
+          "$ref": "#"
+        },
+        {
+          "$ref": "#/definitions/schemaArray"
+        }
+      ],
+      "default": true
+    },
+    "maxItems": {
+      "$ref": "#/definitions/nonNegativeInteger"
+    },
+    "minItems": {
+      "$ref": "#/definitions/nonNegativeIntegerDefault0"
+    },
+    "uniqueItems": {
+      "type": "boolean",
+      "default": false
+    },
+    "contains": {
+      "$ref": "#"
+    },
+    "maxProperties": {
+      "$ref": "#/definitions/nonNegativeInteger"
+    },
+    "minProperties": {
+      "$ref": "#/definitions/nonNegativeIntegerDefault0"
+    },
+    "required": {
+      "$ref": "#/definitions/stringArray"
+    },
+    "additionalProperties": {
+      "$ref": "#"
+    },
+    "definitions": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#"
+      },
+      "default": {}
+    },
+    "properties": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#"
+      },
+      "default": {}
+    },
+    "patternProperties": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#"
+      },
+      "propertyNames": {
+        "format": "regex"
+      },
+      "default": {}
+    },
+    "dependencies": {
+      "type": "object",
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "$ref": "#"
+          },
+          {
+            "$ref": "#/definitions/stringArray"
+          }
+        ]
+      }
+    },
+    "propertyNames": {
+      "$ref": "#"
+    },
+    "const": true,
+    "enum": {
+      "type": "array",
+      "items": true
+    },
+    "type": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/simpleTypes"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/simpleTypes"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      ]
+    },
+    "format": {
+      "type": "string"
+    },
+    "contentMediaType": {
+      "type": "string"
+    },
+    "contentEncoding": {
+      "type": "string"
+    },
+    "if": {
+      "$ref": "#"
+    },
+    "then": {
+      "$ref": "#"
+    },
+    "else": {
+      "$ref": "#"
+    },
+    "allOf": {
+      "$ref": "#/definitions/schemaArray"
+    },
+    "anyOf": {
+      "$ref": "#/definitions/schemaArray"
+    },
+    "oneOf": {
+      "$ref": "#/definitions/schemaArray"
+    },
+    "not": {
+      "$ref": "#"
+    }
+  },
+  "default": true
+};
+
+const DRAFT_07_META_VALIDATOR = new Validator(DRAFT_07_META_SCHEMA, '7', false);
+
+/**
+ * What the validator reports, each error as the instance location (a JSON
+ * Pointer, empty for the whole value) and what is wrong there. The report a
+ * `$ref` makes that the schema it names was broken is left out: the errors
+ * that schema reports follow it.
+ * @param {Array<{keyword: string, instanceLocation: string, error: string}>} errors
+ * @returns {string[]}
+ */
+function schemaErrorTexts(errors) {
+  return errors
+    .filter(error => error.keyword !== '$ref' && error.keyword !== '$recursiveRef')
+    .map(error => {
+      if (!error.instanceLocation.startsWith('#')) {
+        throw new Error(`the schema validator named the location '${error.instanceLocation}', which is no fragment of the value`);
+      }
+      return `${decodeURI(error.instanceLocation.slice(1))}: ${error.error}`;
+    });
 }
 
 /**
- * Hold a value to an inline JSON Schema, returning what it breaks, described
- * (empty when it breaks nothing). This is the reading of a media definition's
- * schema a constant written in a machine is held to when the machine is
- * resolved. It reads the keywords media definitions use — type, enum, const,
- * the numeric and length bounds, pattern, properties, required,
- * additionalProperties, items, anyOf, allOf, oneOf, not and local $ref — and
- * refuses a schema that uses any other: a rule nobody read is not a rule
- * passed.
- * @param {Object|boolean} schema
- * @param {*} value - A constant
- * @returns {string[]}
+ * A value as the schema validator reads it: the same JSON value, each object
+ * without a prototype, so that a property is the value's own and never one
+ * every object inherits (an object without "constructor" lacks it). A whole
+ * number of a constant (a bigint) is the JSON number it is.
+ * @param {*} value - A constant, or a value given an argument or a cap's output
+ * @returns {*}
+ * @throws {Error} When a whole number is beyond what a JSON number of this
+ *   runtime holds exactly
+ * @throws {TypeError} When the value is no JSON value
  */
-function schemaViolations(schema, value) {
-  const violations = [];
-  const check = (node, at, path) => {
-    if (node === true) return;
-    if (node === false) { violations.push(`${path || '(root)'}: no value is valid here`); return; }
-    if (node === null || typeof node !== 'object' || Array.isArray(node)) {
-      throw new Error(`a schema is an object or a boolean, not ${JSON.stringify(node)}`);
+function schemaInstance(value) {
+  if (value === null || typeof value === 'boolean' || typeof value === 'string') return value;
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) throw new TypeError(`${value} is no JSON value, so no schema can be held to it`);
+    return value;
+  }
+  if (typeof value === 'bigint') return constantToJSON(value);
+  if (Array.isArray(value)) return value.map(schemaInstance);
+  if (isConstantObject(value)) {
+    const own = Object.create(null);
+    for (const key of Object.keys(value)) {
+      Object.defineProperty(own, key, { value: schemaInstance(value[key]), enumerable: true, writable: true, configurable: true });
     }
-    const where = path || '(root)';
-    if (node.$ref !== undefined) {
-      check(resolveSchemaRef(schema, node.$ref), at, path);
+    return own;
+  }
+  throw new TypeError(`${Object.prototype.toString.call(value)} is no JSON value, so no schema can be held to it`);
+}
+
+/**
+ * Compile a media definition's schema as Draft-07: why it does not compile,
+ * or the validator that holds a value to it. The schema is copied, so the
+ * definition's own is never written to.
+ * @param {Object|boolean} schema
+ * @returns {{compileError: string}|{validator: Validator}}
+ */
+function compileSchema(schema) {
+  let asJson;
+  try {
+    asJson = schemaInstance(schema);
+  } catch (error) {
+    return { compileError: `the schema is no JSON value: ${error.message}` };
+  }
+  const meta = DRAFT_07_META_VALIDATOR.validate(asJson);
+  if (!meta.valid) return { compileError: schemaErrorTexts(meta.errors).join('; ') };
+  if (typeof schema === 'boolean') return { validator: new Validator(schema, '7', false) };
+  const named = schema.$schema;
+  if (named !== undefined && named !== DRAFT_07 && named !== DRAFT_07.slice(0, -1)) {
+    return { compileError: `the schema names the draft '${named}'; a media definition's schema is of Draft-07 ('${DRAFT_07}') or names none` };
+  }
+  let validator;
+  try {
+    validator = new Validator(structuredClone(schema), '7', false);
+  } catch (error) {
+    return { compileError: error.message };
+  }
+  for (const each of Object.values(validator.lookup)) {
+    if (each === null || typeof each !== 'object' || each.__absolute_ref__ === undefined) continue;
+    if (validator.lookup[each.__absolute_ref__] === undefined) {
+      return { compileError: `the reference '${each.$ref}' names no schema the schema holds` };
     }
-    for (const keyword of Object.keys(node)) {
-      if (SCHEMA_ANNOTATIONS.has(keyword) || keyword === '$ref') continue;
-      const rule = node[keyword];
-      switch (keyword) {
-        case 'type': {
-          const allowed = Array.isArray(rule) ? rule : [rule];
-          const actual = jsonTypeOf(at);
-          if (!allowed.some(type => type === actual || (type === 'number' && actual === 'integer'))) {
-            violations.push(`${where}: ${constantText(at)} is not of type ${allowed.map(t => `"${t}"`).join(', ')}`);
-          }
-          break;
-        }
-        case 'enum':
-          if (!rule.some(each => constantsEqual(decodeConstant(JSON.stringify(each)), at))) {
-            violations.push(`${where}: ${constantText(at)} is not one of ${JSON.stringify(rule)}`);
-          }
-          break;
-        case 'const':
-          if (!constantsEqual(decodeConstant(JSON.stringify(rule)), at)) {
-            violations.push(`${where}: ${JSON.stringify(rule)} was expected`);
-          }
-          break;
-        case 'minimum': case 'maximum': case 'exclusiveMinimum': case 'exclusiveMaximum': {
-          if (typeof at !== 'number' && typeof at !== 'bigint') break;
-          const number = Number(at);
-          const broken = (keyword === 'minimum' && number < rule) || (keyword === 'maximum' && number > rule) ||
-            (keyword === 'exclusiveMinimum' && number <= rule) || (keyword === 'exclusiveMaximum' && number >= rule);
-          if (broken) violations.push(`${where}: ${constantText(at)} breaks ${keyword} ${rule}`);
-          break;
-        }
-        case 'minLength': case 'maxLength': {
-          if (typeof at !== 'string') break;
-          const length = Array.from(at).length;
-          if ((keyword === 'minLength' && length < rule) || (keyword === 'maxLength' && length > rule)) {
-            violations.push(`${where}: ${constantText(at)} breaks ${keyword} ${rule}`);
-          }
-          break;
-        }
-        case 'pattern':
-          if (typeof at === 'string' && !new RegExp(rule, 'u').test(at)) {
-            violations.push(`${where}: ${constantText(at)} does not match '${rule}'`);
-          }
-          break;
-        case 'minItems': case 'maxItems':
-          if (Array.isArray(at) && ((keyword === 'minItems' && at.length < rule) || (keyword === 'maxItems' && at.length > rule))) {
-            violations.push(`${where}: an array of ${at.length} breaks ${keyword} ${rule}`);
-          }
-          break;
-        case 'items':
-          if (!Array.isArray(at)) break;
-          at.forEach((item, index) => {
-            const itemSchema = Array.isArray(rule) ? rule[index] : rule;
-            if (itemSchema !== undefined) check(itemSchema, item, `${path}/${index}`);
-          });
-          break;
-        case 'properties':
-          if (!isConstantObject(at)) break;
-          for (const name of Object.keys(rule)) {
-            if (Object.prototype.hasOwnProperty.call(at, name)) check(rule[name], at[name], `${path}/${name}`);
-          }
-          break;
-        case 'required':
-          if (!isConstantObject(at)) break;
-          for (const name of rule) {
-            if (!Object.prototype.hasOwnProperty.call(at, name)) violations.push(`${where}: "${name}" is a required property`);
-          }
-          break;
-        case 'additionalProperties':
-          if (!isConstantObject(at)) break;
-          for (const name of Object.keys(at)) {
-            if (node.properties && Object.prototype.hasOwnProperty.call(node.properties, name)) continue;
-            if (rule === false) violations.push(`${where}: additional property "${name}" is not allowed`);
-            else check(rule, at[name], `${path}/${name}`);
-          }
-          break;
-        case 'anyOf': case 'oneOf': case 'allOf': {
-          const passing = rule.filter(each => schemaViolationsUnder(schema, each, at).length === 0).length;
-          const holds = keyword === 'anyOf' ? passing > 0 : keyword === 'oneOf' ? passing === 1 : passing === rule.length;
-          if (!holds) violations.push(`${where}: ${constantText(at)} is not valid under ${keyword}`);
-          break;
-        }
-        case 'not':
-          if (schemaViolationsUnder(schema, rule, at).length === 0) {
-            violations.push(`${where}: ${constantText(at)} must not be valid under the schema it is not to match`);
-          }
-          break;
-        default:
-          throw new Error(`the schema keyword '${keyword}' is not one this capdag reads`);
-      }
-    }
-  };
-  const schemaViolationsUnder = (root, node, at) => {
-    const saved = violations.length;
-    check(node, at, '');
-    return violations.splice(saved);
-  };
-  check(schema, value, '');
-  return violations;
+  }
+  return { validator };
+}
+
+/**
+ * Hold a value to a media definition's JSON schema, read as Draft-07. This is
+ * the one reading of a media definition's schema: a constant written in a
+ * machine is held to it when the machine is resolved (checkConstant), and a
+ * value given an argument or a cap's output when it is validated
+ * (InputValidator, OutputValidator).
+ * @param {Object|boolean} schema
+ * @param {*} instance - The value, as `schemaInstance` gives it
+ * @returns {{compileError: string}|{violations: string[]}} Why the schema
+ *   does not compile, or what the value breaks of it (empty when nothing),
+ *   each as "<instance location>: <what is wrong>"
+ */
+function heldToSchema(schema, instance) {
+  const compiled = compileSchema(schema);
+  if (compiled.compileError !== undefined) return compiled;
+  const result = compiled.validator.validate(instance);
+  return { violations: result.valid ? [] : schemaErrorTexts(result.errors) };
 }
 
 // ============================================================================
@@ -9852,13 +9827,51 @@ function schemaViolations(schema, value) {
  * run and the media definitions its constants are held to.
  *
  * Any object with these two methods serves; `CapDefinitions` is one held in
- * memory.
+ * memory. A media URN a cap names is read as the published definition of each
+ * shape of its base (`mediaShapeDefinitions`), each found by `mediaDefinition`.
  * @typedef {Object} MachineDefinitions
  * @property {function(string): (Cap|null)} capDefinition - The definition of
  *   the cap a URN names, or null
  * @property {function(string): (MediaDef|null)} mediaDefinition - The
- *   definition of the media a URN names, or null
+ *   published definition a media URN names (the one held under its
+ *   `referenceBase`), or null
  */
+
+/**
+ * The definitions a media URN a cap names resolves to in `definitions`: the
+ * definition of each shape of its base, in the shapes' order. A URN naming
+ * one kind gives one; `media:enc=utf8;text=prose|pip-requirements;!ext` gives
+ * the prose definition and the pip requirements definition. Null when
+ * `definitions` has no definition of one of the shapes; why one is not held
+ * when it may exist is thrown, as `mediaDefinition` throws it.
+ * @param {MachineDefinitions} definitions
+ * @param {string} urn
+ * @returns {MediaDef[]|null}
+ */
+function mediaShapeDefinitions(definitions, urn) {
+  const found = [];
+  for (const shape of MediaUrn.fromString(urn).referenceBase().splits()) {
+    const definition = definitions.mediaDefinition(shape.toString());
+    if (definition === null || definition === undefined) return null;
+    found.push(definition);
+  }
+  return found;
+}
+
+/**
+ * The title of a media URN, as a cap side is titled: the title of each
+ * definition it resolves to, joined by " or ".
+ * @param {MediaDef[]} shapeDefinitions - What `mediaShapeDefinitions` gave
+ * @returns {string}
+ * @throws {Error} When one of them has no title: a title is never made up
+ *   from a URN
+ */
+function titleOfShapes(shapeDefinitions) {
+  return shapeDefinitions.map(definition => {
+    if (typeof definition.title !== 'string') throw new Error(`media def '${definition.mediaUrn}' has no title`);
+    return definition.title;
+  }).join(' or ');
+}
 
 /**
  * Definitions held in memory, found by URN equivalence: two spellings of one
@@ -9881,13 +9894,22 @@ class CapDefinitions {
     return this;
   }
 
-  /** Add media definitions (each with its `mediaUrn`). */
+  /**
+   * Add media definitions (each with its `mediaUrn`). A definition is
+   * published under a URN that is its own reference base and names one kind:
+   * a URN with a tag that lets its key be absent, or one naming a set of
+   * values, is a reference to definitions, never one.
+   */
   addMediaDefs(defs) {
     for (const def of defs) {
       if (!(def instanceof MediaDef) || typeof def.mediaUrn !== 'string') {
         throw new Error('a media definition is a MediaDef that names its media URN');
       }
       const urn = MediaUrn.fromString(def.mediaUrn);
+      const shapes = urn.referenceBase().splits();
+      if (shapes.length !== 1 || !shapes[0].isEquivalent(urn)) {
+        throw new Error(`media def '${def.mediaUrn}' names no one published kind: it is a reference to the definitions of ${shapes.map(shape => `'${shape}'`).join(', ')}`);
+      }
       this._media = this._media.filter(known => !MediaUrn.fromString(known.mediaUrn).isEquivalent(urn));
       this._media.push(def);
     }
@@ -9911,9 +9933,33 @@ class CapDefinitions {
     return this._caps.find(cap => cap.urn.isEquivalent(wanted)) || null;
   }
 
+  /**
+   * The definition a media URN names: the one published under its
+   * `referenceBase`, or null.
+   */
   mediaDefinition(mediaUrn) {
-    const wanted = MediaUrn.fromString(mediaUrn);
+    const wanted = MediaUrn.fromString(mediaUrn).referenceBase();
     return this._media.find(def => MediaUrn.fromString(def.mediaUrn).isEquivalent(wanted)) || null;
+  }
+
+  /**
+   * The definitions a media URN resolves to: the definition of each shape of
+   * its base, in the shapes' order (`mediaShapeDefinitions`); null when one
+   * is not held.
+   * @returns {MediaDef[]|null}
+   */
+  shapeDefinitions(mediaUrn) {
+    return mediaShapeDefinitions(this, mediaUrn);
+  }
+
+  /**
+   * The title of a media URN: the title of each definition it resolves to,
+   * joined by " or " (`titleOfShapes`); null when one is not held.
+   * @returns {string|null}
+   */
+  mediaTitle(mediaUrn) {
+    const definitions = this.shapeDefinitions(mediaUrn);
+    return definitions === null ? null : titleOfShapes(definitions);
   }
 
   /**
@@ -9951,36 +9997,51 @@ function mustMedia(text, what) {
 
 /**
  * Hold a constant to the validation of the arg it is bound to: the rules and
- * the schema the arg's media definition declares. A constant is known when
- * the machine is resolved, so that is when it is checked.
+ * the schema the arg's media definitions declare. A constant is a value like
+ * any other the arg is given; it is known when the machine is resolved, so
+ * that is when it is checked.
  */
 function checkConstant(definitions, capUrn, arg, value, strandIndex) {
   const refused = reason => abstractionError.constantFailsValidation(
     strandIndex, capUrn, arg.name, constantText(value), reason);
-  // Without the definition there is nothing to hold the constant to, and a
-  // constant nobody checked is not bound.
-  // The constant is refused only when the definitions hold no such
-  // definition; one the registry could not give is reported as what kept it.
-  const definition = lookupDefinition(urn => definitions.mediaDefinition(urn), arg.media_urn,
+  // Without the definitions there is nothing to hold the constant to, and a
+  // constant nobody checked is not bound. The constant is refused only when
+  // the definitions hold no such definition; one the registry could not give
+  // is reported as what kept it. The arg's URN resolves to the definition of
+  // each shape of its base, and the constant is bound when it is a value of
+  // some one of them.
+  const shapes = lookupDefinition(urn => mediaShapeDefinitions(definitions, urn), arg.media_urn,
     () => refused(`the media definition of '${arg.media_urn}' is not available, so the constant cannot be validated`));
-  if (definition.validation !== null && definition.validation !== undefined) {
-    let rule;
-    try {
-      rule = validationViolation(definition.validation, value);
-    } catch (error) {
-      throw refused(error.message);
+  const refusalOf = definition => {
+    if (definition.validation !== null && definition.validation !== undefined) {
+      let rule;
+      try {
+        rule = validationViolation(definition.validation, value);
+      } catch (error) {
+        return error.message;
+      }
+      if (rule !== null) return `it breaks the rule: ${rule}`;
     }
-    if (rule !== null) throw refused(`it breaks the rule: ${rule}`);
-  }
-  if (definition.schema !== null && definition.schema !== undefined) {
-    let details;
-    try {
-      details = schemaViolations(definition.schema, value);
-    } catch (error) {
-      throw refused(`its schema cannot be applied: ${error.message}`);
+    if (definition.schema !== null && definition.schema !== undefined) {
+      let instance;
+      try {
+        instance = schemaInstance(value);
+      } catch (error) {
+        return `it cannot be held to its schema: ${error.message}`;
+      }
+      const judged = heldToSchema(definition.schema, instance);
+      if (judged.compileError !== undefined) return `its schema does not compile: ${judged.compileError}`;
+      if (judged.violations.length > 0) return `it does not match the schema: ${judged.violations.join('; ')}`;
     }
-    if (details.length > 0) throw refused(`it does not match the schema: ${details.join('; ')}`);
+    return null;
+  };
+  const refusals = [];
+  for (const definition of shapes) {
+    const refusal = refusalOf(definition);
+    if (refusal === null) return;
+    refusals.push(`media def '${definition.mediaUrn}': ${refusal}`);
   }
+  throw refused(refusals.join('; '));
 }
 
 /**
@@ -11774,8 +11835,9 @@ Machine.prototype.toMachineNotationAliased = function toMachineNotationAliased(a
  *
  * Node names are those of the canonical notation, so a notation string and its
  * render payload share node identities; each step is its canonical `edge_N`.
- * Each node carries the title of its media definition and each step the title
- * of its cap definition: one that is not at hand is refused, since a title is
+ * Each node carries the title of its media definitions (the title of the
+ * definition of each shape of its URN, joined by " or ") and each step the
+ * title of its cap definition: one that is not at hand is refused, since a title is
  * never made up from a URN. A constant is written as its JSON text, so a whole
  * number past 2^53 keeps every digit.
  * @param {MachineDefinitions} definitions
@@ -11788,10 +11850,12 @@ Machine.prototype.toRenderPayloadJson = function toRenderPayloadJson(definitions
   }
   if (this.isEmpty()) return '{"strands":[]}';
   const plans = serializationPlan(this, null);
+  // A node is titled as a cap side is: by the title of each definition its
+  // URN resolves to.
   const mediaTitle = urn => {
-    const found = lookupDefinition(u => definitions.mediaDefinition(u), urn, () => abstractionError.uncachedMediaDef(urn));
-    if (typeof found.title !== 'string') throw abstractionError.uncachedMediaDef(urn);
-    return found.title;
+    const found = lookupDefinition(u => mediaShapeDefinitions(definitions, u), urn, () => abstractionError.uncachedMediaDef(urn));
+    if (found.some(definition => typeof definition.title !== 'string')) throw abstractionError.uncachedMediaDef(urn);
+    return titleOfShapes(found);
   };
   const capDefinition = urn => {
     const found = lookupDefinition(u => definitions.capDefinition(u), urn, () => abstractionError.uncachedCap(urn));
@@ -12168,11 +12232,13 @@ function checkedDim(obj, name, defver) {
 }
 
 /**
- * The key the registry holds the media definition `urn` resolves to under: the
- * canonical text of its `referenceBase`. A URN that refines a published type
- * by an absence or an open key (`media:enc=utf8;fmt=json;!ext`,
- * `…;?list;?record`) names that published definition, and a published
- * definition writes no such tag, so it is its own key.
+ * The key the registry holds a media definition under: the canonical text of
+ * the URN's `referenceBase`. A published definition writes no tag that lets
+ * its key be absent, so it is its own key. A reference's base is what its
+ * shapes are cut from, not a definition: a reference is looked up by each
+ * shape of its base (`splits`, `shapeDefinitions`), each its own key, and a
+ * base naming a set of values (`media:enc=utf8;text=prose|pip-requirements`)
+ * is the key of no definition.
  * @param {string} urn
  * @returns {string}
  */
@@ -12673,6 +12739,29 @@ class FabricRegistryClient {
     const canonical = mediaDefinitionKey(urn);
     if (this._media.has(canonical)) return this._media.get(canonical);
     return this._notHeld(`media ${canonical}`, 'media', canonical, `media definition '${canonical}'`);
+  }
+
+  /**
+   * The fetched definitions a media URN resolves to: the definition of each
+   * shape of its base, in the shapes' order (`mediaShapeDefinitions`). A URN
+   * naming one kind gives one; `media:enc=utf8;text=prose|pip-requirements;!ext`
+   * gives the prose definition and the pip requirements definition. A shape
+   * not at hand is what `mediaDefinition` says of it: null when the registry
+   * has none, thrown when it is not held.
+   * @returns {MediaDef[]|null}
+   */
+  shapeDefinitions(urn) {
+    return mediaShapeDefinitions(this, urn);
+  }
+
+  /**
+   * The title of a media URN, as a cap side is titled: the title of each
+   * definition it resolves to (`shapeDefinitions`), joined by " or ".
+   * @returns {string|null}
+   */
+  mediaTitle(urn) {
+    const definitions = this.shapeDefinitions(urn);
+    return definitions === null ? null : titleOfShapes(definitions);
   }
 
   /**
@@ -13810,9 +13899,7 @@ export {
   MediaDef,
   MediaDefError,
   MediaDefErrorCodes,
-  isBinaryCapUrn,
-  isJSONCapUrn,
-  isStructuredCapUrn,
+  MediaDefRefusal,
   resolveMediaUrn,
   getProfileURL,
   MEDIA_STRING,
@@ -14021,7 +14108,6 @@ export {
   compareMediaUrns,
   compareCapUrns,
   validationViolation,
-  schemaViolations,
   CapDefinitions,
   MatchFailure,
   matchSourcesToArgs,
