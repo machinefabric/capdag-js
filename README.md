@@ -98,9 +98,13 @@ definitions the pinned manifest declares as file types (those with the `ext=`
 tag) that list an extension; the first call loads every one of them. Under
 Node.js, `detectFileMedia(path, fabric, new NoAdapters(), new NoInvoker())`
 reads the file and resolves to a `FileMedia`: its `media` is what the file is,
-and `primary()` the one a host that cannot ask uses. A host whose cartridges
-inspect content passes its own `AdapterSource` and `CartridgeAdapterInvoker`.
-`extensionMedia(ext, fabric)` is what a file is from its name alone.
+and `primary()` the one a host that cannot ask labels it with. A host whose
+cartridges inspect content passes its own `AdapterSource` and
+`CartridgeAdapterInvoker`. Without the file in hand, `extensionType(ext,
+fabric)` is what a file is from its name alone: the join of the kinds
+`extensionMedia(ext, fabric)` lists, or a `FileMediaError` with the code
+`NamesNoSource`, naming the kinds, when that join is no file type a plan begins
+on.
 
 `parseMachineWithAST` also returns every statement with where each part of it
 stands in the text, and the name the text gave each node. A machine that names

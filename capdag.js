@@ -12603,6 +12603,22 @@ class FabricRegistryClient {
     return [...(index.get(extension.toLowerCase()) || [])];
   }
 
+  /**
+   * The fabric's file types that are bookends: every media definition the
+   * pinned manifest publishes with an `ext` tag that lists file extensions,
+   * the types a file is detected as, in the structural order of their URNs
+   * (`MediaUrn.structuralCmp`), each once up to equivalence. They are loaded
+   * as `fileMediaForExtension` loads them, so a definition that cannot be had
+   * fails the call (FILE_TYPES), naming each one and why.
+   * @returns {Promise<MediaUrn[]>}
+   */
+  async fileTypeBookends() {
+    const index = this._fileMedia !== null
+      ? this._fileMedia
+      : await this._once('file media', () => this._loadFileMedia());
+    return inStructuralOrder([...index.values()].flat()).map(def => MediaUrn.fromString(def.mediaUrn));
+  }
+
   async _loadFileMedia() {
     const fileTypes = fileTypesOf(await this.manifest());
     const defs = [];
@@ -12772,7 +12788,13 @@ class FabricRegistryClient {
 // file is a list of records), never how many values are in transit, which is
 // the planner's `is_sequence`. What is left is what the file is; more than one
 // is a genuine alternative a host may offer. `primaryMedia` picks the one a
-// host that cannot ask uses.
+// host that cannot ask uses, of what detection settled.
+//
+// Without the bytes (a source named by its extension, a host with no file in
+// hand) a file is one of the kinds its extension names, and so the least type
+// that holds them all, their join (`extensionType`); an extension whose join
+// has a shape that is no file type names no source and is refused, naming its
+// kinds (NAMES_NO_SOURCE).
 //
 // What is done here is the I/O the model is handed: reading the content,
 // evaluating each definition's rules against it, and asking the cartridges.
@@ -12802,6 +12824,13 @@ const FileMediaErrorCodes = Object.freeze({
    * both (otherwise nothing in them proves either).
    */
   TWO_KINDS: 'TwoKinds',
+  /**
+   * A file known only by its extension is the join of the extension's kinds,
+   * and this join has a shape that is no file type, so no plan begins on it:
+   * the extension names no source. `extension`, `kinds` (MediaUrn[]) and
+   * `join` (a MediaUrn) name them.
+   */
+  NAMES_NO_SOURCE: 'NamesNoSource',
 });
 
 /**
@@ -12876,7 +12905,10 @@ class FileMedia {
     Object.freeze(this);
   }
 
-  /** The one media a host that cannot ask uses (`primaryMedia`). */
+  /**
+   * The one media a host that cannot ask labels the file with: the primary of
+   * what detection settled (`primaryMedia`).
+   */
   primary() {
     const primary = primaryMedia(this.media);
     if (primary === null) throw new Error(`the FileMedia of ${this.path} holds no media`);
@@ -13089,9 +13121,13 @@ function settle(survivors) {
 }
 
 /**
- * The one media a host that cannot ask uses: the most specific, the first of
- * them on a tie (the model's `primary`). Null only for an empty list; a
- * member that is no media URN is an error naming it.
+ * The one media a host that cannot ask uses, of what detection settled
+ * (`FileMedia.media`): the most specific, the first of them on a tie (the
+ * model's `primary`). It is taken only of what detection settles, never of the
+ * kinds an extension names (`extensionMedia`), which it would choose among by
+ * their order: a file known by its name alone is their join (`extensionType`).
+ * Null only for an empty list; a member that is no media URN is an error
+ * naming it.
  * @param {string[]} media
  * @returns {string|null}
  */
@@ -13271,17 +13307,62 @@ async function detectFileMedia(filePath, registry, adapters, invoker) {
  * What a file with this extension may be before its content is read: the
  * kinds its extension names, in the candidates' order, each read complete.
  * With no rules read and no cartridge asked, the model's rule keeps every base
- * (`bases_stand`); a file of the extension is one of them, and their join is
- * what it is known to be by its name. A host that names a file's media from
- * its name alone uses this, and `primaryMedia` when it needs one.
+ * (`bases_stand`). A file of the extension is one of them, and their join is
+ * what it is by its name alone (`extensionType`); none of them is what it is
+ * by its name.
  * @param {string} extension - Without its leading dot, any case
  * @param {FabricRegistryClient} registry
  * @returns {Promise<string[]>}
  */
 async function extensionMedia(extension, registry) {
+  return (await extensionKinds(extension, registry)).map(kind => kind.toString());
+}
+
+/**
+ * What a file is by its extension alone, for a host without its bytes: the
+ * join of the kinds its extension names (`extensionMedia`), the least type
+ * that holds every one of them (`.txt` is
+ * `media:enc=utf8;ext=txt;text=prose|pip-requirements`). A plan begins on it
+ * only when every shape it may have, read complete, is a file type of the
+ * fabric, as the planner admits a source (`MediaUrn.endsOn` over
+ * `FabricRegistryClient.fileTypeBookends`); an extension whose join has a
+ * shape that is no file type names no source, and is refused naming its kinds
+ * (NAMES_NO_SOURCE): `.ts`, TypeScript or a transport stream, joins to a type
+ * one of whose shapes is UTF-8 text with `ext=ts`. A host with the file in
+ * hand detects it (`detectFileMedia`) instead.
+ * @param {string} extension - Without its leading dot, any case
+ * @param {FabricRegistryClient} registry
+ * @returns {Promise<MediaUrn>}
+ */
+async function extensionType(extension, registry) {
+  const lowered = extension.toLowerCase();
+  const kinds = await extensionKinds(lowered, registry);
+  const join = MediaUrn.leastUpperBound(kinds);
+  let bookends;
+  try {
+    bookends = await registry.fileTypeBookends();
+  } catch (error) {
+    if (!(error instanceof FabricRegistryError)) throw error;
+    const filePath = `*.${lowered}`;
+    throw new FileMediaError(FileMediaErrorCodes.FABRIC_UNAVAILABLE,
+      `the type of ${filePath} cannot be told: ${error.message}`, { path: filePath, reason: error.message, error });
+  }
+  if (join.endsOn(bookends) !== null) return join;
+  const named = kinds.map(kind => `'${kind.toString()}'`);
+  const listed = named.length === 1
+    ? named[0]
+    : `one of ${named.slice(0, -1).join(', ')} and ${named[named.length - 1]}`;
+  throw new FileMediaError(FileMediaErrorCodes.NAMES_NO_SOURCE,
+    `a .${lowered} file names no source: by its extension alone it is ${listed}, ` +
+    `whose join '${join.toString()}' has a shape that is no file type`,
+    { extension: lowered, kinds, join });
+}
+
+/** The kinds an extension names that stand before its content is read (`extensionMedia`). */
+async function extensionKinds(extension, registry) {
   const candidates = await candidatesFor(`*.${extension}`, extension.toLowerCase(), registry);
   const modelled = candidates.map(c => ({ urn: modelUrn(c.urn._urn), rules: DETECT_RULES.unruled }));
-  return candidates.filter((_c, i) => model.stands(modelled, [], [], modelled[i])).map(c => c.urn.toString());
+  return candidates.filter((_c, i) => model.stands(modelled, [], [], modelled[i])).map(c => c.urn);
 }
 
 // ===========================================================================
@@ -14055,6 +14136,7 @@ export {
   FileMedia,
   detectFileMedia,
   extensionMedia,
+  extensionType,
   survivingCandidates,
   settle,
   primaryMedia,
