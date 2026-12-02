@@ -1467,6 +1467,15 @@ export class CapdagFormal {
    */
   select(candidates: Array<WfCap>, request: WfCap): L.Option<WfCap>;
   /**
+   * The position of the cap a router sends `request` to, among `candidates` in
+   * the order they were registered: the first that serves the request and is
+   * equivalent to `preferred`, when it names one and one is there; otherwise the
+   * one `select` chooses. `none` when no candidate serves it.
+   *
+   * Lean's CapDAG.Exec.selectRoute : List CapDAG.Exec.WfCap → CapDAG.Exec.WfCap → Option CapDAG.Exec.WfCap → Option Nat
+   */
+  selectRoute(candidates: Array<WfCap>, request: WfCap, a: L.Option<WfCap>): L.Option<bigint>;
+  /**
    * The concrete cap specializes the abstract cap: the widest input both take
    * holds something, and the concrete cap serves the abstract cap read as a
    * call on that input, with any effect. What the publisher's XV7 and XV8 ask.
