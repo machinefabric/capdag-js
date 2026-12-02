@@ -9571,6 +9571,7 @@ function test8158_attachmentKindsSeparateTheirSituations() {
   assertEqual(CartridgeAttachmentErrorKind.MISPLACED, 'misplaced');
   assertEqual(CartridgeAttachmentErrorKind.NOT_LISTED, 'not_listed');
   assertEqual(CartridgeAttachmentErrorKind.REGISTRY_UNVERIFIED, 'registry_unverified');
+  assertEqual(CartridgeAttachmentErrorKind.DUPLICATE, 'duplicate');
   assert(
     CartridgeAttachmentErrorKind.BAD_INSTALLATION === undefined,
     'bad_installation meant two things with different remedies and is gone',

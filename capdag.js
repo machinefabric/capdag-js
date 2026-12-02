@@ -6946,6 +6946,12 @@ const CartridgeAttachmentErrorKind = Object.freeze({
   // The cartridge was built against a different fabric registry manifest
   // version than this host is pinned to.
   FABRIC_MANIFEST_VERSION_MISMATCH: 'fabric_manifest_version_mismatch',
+  // Another artifact of this cartridge's full identity (registry, channel, id,
+  // version and directory SHA-256) is on the same host. A call is addressed to
+  // a cartridge by its identity, so the two cannot be addressed apart and the
+  // host attaches neither: each carries this kind, naming the identity and
+  // where both are. Recovery is "remove one of them".
+  DUPLICATE: 'duplicate',
 });
 
 /**
