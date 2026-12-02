@@ -64,7 +64,7 @@ import * as capdagModule from './capdag.js';
 
 const {
   FileMediaError, FileMediaErrorCodes, AdapterSource, NoAdapters, CartridgeAdapterInvoker, NoInvoker,
-  detectFileMedia, extensionMedia, survivingCandidates, settle, primaryMedia, validationViolation,
+  detectFileMedia, extensionMedia, extensionType, survivingCandidates, settle, primaryMedia, validationViolation,
 } = capdagModule;
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -9436,6 +9436,8 @@ async function runTests() {
   runTest('TEST6762: documented_canonical_forms', test6762_documentedCanonicalForms);
   runTest('TEST6763: documented_ranking_examples', test6763_documentedRankingExamples);
   runTest('TEST7410: specializes_on_the_input_both_take_with_any_effect', test7410_specializesOnTheInputBothTakeWithAnyEffect);
+  await runTest('TEST7411: a_file_by_its_extension_alone_is_the_join_of_its_kinds', test7411_aFileByItsExtensionAloneIsTheJoinOfItsKinds);
+  await runTest('TEST7412: an_extension_whose_join_is_no_file_type_names_no_source', test7412_anExtensionWhoseJoinIsNoFileTypeNamesNoSource);
 
   console.log('\n--- Truth-table cross-product + axis weighting (test1842–test1846) ---');
   runTest('TEST1842: truth_table_full_cross_product',       test1842_truthTableFullCrossProduct);
@@ -10120,6 +10122,46 @@ async function test7339_extensionMediaListsEveryKindOfTheExtension() {
   const client = await kindsRegistry('json', KIND_JSON, KIND_JSON_RECORD, KIND_JSON_LIST, KIND_JSON_RECORDS);
   assertSameList(await extensionMedia('json', client), [KIND_JSON, KIND_JSON_LIST, KIND_JSON_RECORDS, KIND_JSON_RECORD],
     'every kind, in structural order');
+}
+
+// TEST7411: a file known by its name alone is the join of its extension's
+// kinds, never one of them: a .txt that may be prose, which nothing rules, or
+// pip requirements, which a pattern proves, is either, and so
+// text=prose|pip-requirements, whose every shape is a file type. Of the two
+// equally specific kinds no order picks one. A single kind is itself.
+async function test7411_aFileByItsExtensionAloneIsTheJoinOfItsKinds() {
+  const client = (await fileMediaRegistry({
+    [KIND_PROSE]: fileTypeJSON(KIND_PROSE, KIND_PROSE, 'application/octet-stream', ['txt']),
+    [KIND_PIP]: fileTypeJSON(KIND_PIP, KIND_PIP, 'application/octet-stream', ['txt'], { validation: { pattern: PIP_PATTERN } }),
+    [KIND_JSON]: fileTypeJSON(KIND_JSON, KIND_JSON, 'application/octet-stream', ['json']),
+  })).client;
+
+  const txt = await extensionType('TXT', client);
+  assert(txt.isEquivalent(MediaUrn.fromString('media:enc=utf8;ext=txt;text=prose|pip-requirements')), txt.toString());
+  assert(!txt.isEquivalent(MediaUrn.fromString(KIND_PROSE)) && !txt.isEquivalent(MediaUrn.fromString(KIND_PIP)),
+    `neither kind is what it is: ${txt}`);
+  const json = await extensionType('json', client);
+  assert(json.isEquivalent(MediaUrn.fromString(KIND_JSON)), json.toString());
+  const unknown = await refusedDetection(extensionType('zzzz', client), FileMediaErrorCodes.UNKNOWN_EXTENSION, '.zzzz');
+  assertEqual(unknown.extension, 'zzzz', 'the extension is named');
+}
+
+// TEST7412: an extension whose kinds join to a type with a shape that is no
+// file type names no source, and is refused naming its kinds: a .ts is
+// TypeScript or an MPEG transport stream, and their join is open at every key
+// where the two differ, so one of its shapes is UTF-8 text with ext=ts, which
+// no file type is.
+async function test7412_anExtensionWhoseJoinIsNoFileTypeNamesNoSource() {
+  const client = await kindsRegistry('ts', KIND_TS_SOURCE, KIND_TS_STREAM);
+
+  const refused = await refusedDetection(extensionType('ts', client), FileMediaErrorCodes.NAMES_NO_SOURCE, '.ts');
+  assertEqual(refused.extension, 'ts', 'the extension is named');
+  assertSameList(refused.kinds.map(kind => kind.toString()), [KIND_TS_SOURCE, KIND_TS_STREAM], 'both kinds are named');
+  const join = MediaUrn.leastUpperBound([MediaUrn.fromString(KIND_TS_SOURCE), MediaUrn.fromString(KIND_TS_STREAM)]);
+  assert(refused.join.isEquivalent(join), refused.join.toString());
+  assertEqual(refused.message,
+    `a .ts file names no source: by its extension alone it is one of '${KIND_TS_SOURCE}' and '${KIND_TS_STREAM}', ` +
+    `whose join '${refused.join}' has a shape that is no file type`, 'the refusal');
 }
 
 const KIND_DAT_TEXT = 'media:enc=utf8;ext=dat';
