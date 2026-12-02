@@ -650,6 +650,21 @@ function test7230_aCapTagSetAndAValueGivenTwice() {
   assertRefuses(() => CapUrn.fromString(test6204_Urn('format=json|json')), /json/, 'the refusal names the value');
 }
 
+// TEST7280: RULE13 holds each alias as written: one with an upper-case
+// letter, ASCII or not, is refused naming it, never lowered.
+function test7280_aliasWithUpperCaseLetterRefused() {
+  const body = (alias) => ({ urn: 'cap:effect=none', title: 'Identity', aliases: [alias] });
+  for (const alias of ['JSONDoc', 'Kind']) {
+    assertRefuses(
+      () => Cap.fromJSON(body(alias)),
+      new RegExp(`RULE13: Capability 'cap:effect=none' has alias '${alias}', which is not lowercase \\[a-z0-9\\._-\\]\\+`),
+      `the alias ${alias} is refused`
+    );
+  }
+  const cap = Cap.fromJSON(body('json-doc'));
+  assert(JSON.stringify(cap.aliases) === JSON.stringify(['json-doc']), 'a lowercase alias parses as written');
+}
+
 // TEST32: Test duplicate keys are rejected with DuplicateKey error
 function test032_duplicateKeyRejection() {
   assertThrows(
@@ -8981,6 +8996,7 @@ async function runTests() {
   runTest('TEST030: extended_character_support', test030_extendedCharacterSupport);
   runTest('TEST031: wildcard_restrictions', test031_wildcardRestrictions);
   runTest('TEST7230: a_cap_tag_set_and_a_value_given_twice', test7230_aCapTagSetAndAValueGivenTwice);
+  runTest('TEST7280: alias_with_upper_case_letter_refused', test7280_aliasWithUpperCaseLetterRefused);
   runTest('TEST032: duplicate_key_rejection', test032_duplicateKeyRejection);
   runTest('TEST033: numeric_key_restriction', test033_numericKeyRestriction);
   runTest('TEST034: empty_value_error', test034_emptyValueError);

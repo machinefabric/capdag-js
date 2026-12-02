@@ -3391,6 +3391,12 @@ class Cap {
     if (!Array.isArray(json.aliases) || json.aliases.length === 0) {
       throw new Error(`cap '${json.urn}' must declare at least one alias (the 'aliases' field is required and non-empty)`);
     }
+    // RULE13: each alias is a name as written, never lowered.
+    for (const alias of json.aliases) {
+      if (typeof alias !== 'string' || !/^[a-z0-9._-]+$/.test(alias)) {
+        throw new Error(`RULE13: Capability '${urn.toString()}' has alias '${alias}', which is not lowercase [a-z0-9._-]+`);
+      }
+    }
     const cap = new Cap(urn, json.title, json.aliases, json.cap_description, json.metadata, json.metadata_json, documentation);
     cap.is_abstract = json.abstract === true;
     cap.version = (typeof json.version === 'number' && json.version !== 0) ? json.version : 0;
