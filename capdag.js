@@ -1599,8 +1599,10 @@ const MEDIA_MEDIA_DEFINITION = 'media:enc=utf8;fmt=json;media-definition;record'
 // Accepts any media type as input and preserves the runtime media identity.
 const CAP_IDENTITY = 'cap:effect=none';
 
-// Adapter-selection capability. Default implementation returns empty END (no match).
-// Cartridges that inspect file content override this with a handler that returns {"media_urns": [...]}.
+// Adapter-selection capability. Its output is optional: a cartridge with nothing to claim gives
+// no answer, and the default implementation ends with an empty END (no claim). Cartridges that
+// inspect file content override it with a handler that answers {"media_urns": [...]}, naming at
+// least one claim, when it has one.
 const CAP_ADAPTER_SELECTION = 'cap:in="media:";out="media:adapter-selection;enc=utf8;fmt=json;record"';
 
 // Fabric registry lookup caps. Implemented by fetchcartridge.
@@ -12929,9 +12931,11 @@ class NoAdapters extends AdapterSource {
 /**
  * How a host asks a cartridge what a file is. `invokeAdapterSelection(cartridgeId,
  * filePath)` resolves to the media URNs (strings) the cartridge claims the
- * file as, or null when it declines. A cartridge that cannot be asked, or
- * fails, is reported by throwing a FileMediaError; anything else it throws
- * is a defect of the host, and propagates.
+ * file as, or null when it claims nothing: the cap's output is optional, and
+ * an empty END is the one way to say so. An answer that fires with no body, or
+ * with no media URN, is an error. A cartridge that cannot be asked, or fails,
+ * is reported by throwing a FileMediaError; anything else it throws is a
+ * defect of the host, and propagates.
  */
 class CartridgeAdapterInvoker {
   async invokeAdapterSelection(_cartridgeId, _filePath) {
