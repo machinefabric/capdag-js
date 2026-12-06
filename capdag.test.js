@@ -2085,8 +2085,8 @@ function test6269_JS_mediaDefConstruction() {
 // tests, and add one nightly entry so isolation tests have something
 // to assert on. Tests that need an empty channel use literals inline.
 const sampleRegistry = {
-  schemaVersion: '8.0',
-  registryVersion: 4,
+  schemaVersion: '9.0',
+  registryVersion: 5,
   lastUpdated: '2026-02-07T16:48:28Z',
   registryUrl: 'https://test.example/cartridges',
   fabricRegistryUrl: 'https://fabric.test',
@@ -2307,38 +2307,38 @@ function test322_cartridgeInfoBuildForPlatform() {
   assert(noBuilds.availablePlatforms().length === 0, 'Should have no platforms');
 }
 
-// TEST323: CartridgeRepoServer requires the schema this build reads (8.0)
+// TEST323: CartridgeRepoServer requires the schema this build reads (9.0)
 // and rejects older.
 function test323_cartridgeRepoServerValidateRegistry() {
   // Valid registry
   const server = new CartridgeRepoServer(sampleRegistry);
-  assert(server.registry.schemaVersion === '8.0', 'Should accept v8.0 registry');
+  assert(server.registry.schemaVersion === '9.0', 'Should accept v9.0 registry');
 
-  // Invalid schema version (6.0 is no longer accepted)
+  // Invalid schema version (8.0 is no longer accepted)
   let threw = false;
   try {
-    new CartridgeRepoServer({ ...sampleRegistry, schemaVersion: '7.0' });
+    new CartridgeRepoServer({ ...sampleRegistry, schemaVersion: '8.0' });
   } catch (e) {
     threw = true;
-    assert(e.message.includes('8.0'), 'Should reject pre-8.0 schema and mention required version');
+    assert(e.message.includes('9.0'), 'Should reject pre-9.0 schema and mention required version');
   }
-  assert(threw, 'Should throw for v7.0 schema');
+  assert(threw, 'Should throw for v8.0 schema');
 
   // A registry of another regime version (the one before this build's) is
   // refused, not reinterpreted.
   threw = false;
   try {
-    new CartridgeRepoServer({ ...sampleRegistry, registryVersion: 3 });
+    new CartridgeRepoServer({ ...sampleRegistry, registryVersion: 4 });
   } catch (e) {
     threw = true;
-    assert(e.message.includes('cartridge registry version') && e.message.includes('v4'), 'Should reject registry version 3 and name v4: ' + e.message);
+    assert(e.message.includes('cartridge registry version') && e.message.includes('v5'), 'Should reject registry version 4 and name v5: ' + e.message);
   }
-  assert(threw, 'Should throw for registry version 3');
+  assert(threw, 'Should throw for registry version 4');
 
   // Missing channels object
   threw = false;
   try {
-    new CartridgeRepoServer({schemaVersion: '8.0', registryVersion: 4, fabricRegistryUrl: 'https://fabric.test', registryUrl: 'https://test.example/cartridges'});
+    new CartridgeRepoServer({schemaVersion: '9.0', registryVersion: 5, fabricRegistryUrl: 'https://fabric.test', registryUrl: 'https://test.example/cartridges'});
   } catch (e) {
     threw = true;
     assert(e.message.includes('channels'), 'Should reject missing channels');
@@ -2348,7 +2348,7 @@ function test323_cartridgeRepoServerValidateRegistry() {
   // Missing one of the two required channels
   threw = false;
   try {
-    new CartridgeRepoServer({schemaVersion: '8.0', registryVersion: 4, fabricRegistryUrl: 'https://fabric.test', registryUrl: 'https://test.example/cartridges', channels: {release: {cartridges: {}}}});
+    new CartridgeRepoServer({schemaVersion: '9.0', registryVersion: 5, fabricRegistryUrl: 'https://fabric.test', registryUrl: 'https://test.example/cartridges', channels: {release: {cartridges: {}}}});
   } catch (e) {
     threw = true;
     assert(e.message.includes('nightly'), 'Should require nightly channel');
@@ -3241,7 +3241,7 @@ async function test13005_aCartridgeRegistryIsReadThroughItsCharter() {
   const charter = { ...cartridgesCharterJSON(anchor), locations: { manifest: `${anchor}/catalogue/r{registry_version}.json` } };
   const manifest = (edit = () => {}) => {
     const m = {
-      schemaVersion: '8.0', registryVersion: 4, lastUpdated: '2026-10-24', registryUrl: anchor,
+      schemaVersion: '9.0', registryVersion: 5, lastUpdated: '2026-10-24', registryUrl: anchor,
       fabricRegistryUrl: 'https://registry.example/fabric',
       channels: { release: { cartridges: {} }, nightly: { cartridges: {} } },
     };
@@ -3275,15 +3275,15 @@ async function test13010_aSlugIsOneRegistrys() {
   const first = 'https://first.example/cartridges';
   const second = 'https://second.example/cartridges';
   const manifest = (anchor) => ({
-    schemaVersion: '8.0', registryVersion: 4, lastUpdated: '2026-10-24', registryUrl: anchor,
+    schemaVersion: '9.0', registryVersion: 5, lastUpdated: '2026-10-24', registryUrl: anchor,
     fabricRegistryUrl: 'https://registry.example/fabric',
     channels: { release: { cartridges: {} }, nightly: { cartridges: {} } },
   });
   const served = (secondSlug) => ({
     [`${first}/charter.json`]: cartridgesCharterJSON(first, 'shared'),
-    [`${first}/v4/manifest`]: manifest(first),
+    [`${first}/v5/manifest`]: manifest(first),
     [`${second}/charter.json`]: cartridgesCharterJSON(second, secondSlug),
-    [`${second}/v4/manifest`]: manifest(second),
+    [`${second}/v5/manifest`]: manifest(second),
   });
   const client = new CartridgeRepoClient(3600, { fetch: servingFetch(served('shared')) });
   await client.fetchRegistry(first);

@@ -5682,11 +5682,11 @@ class CartridgeSuggestion {
  */
 /**
  * The schema revision of the cartridge registry this build reads
- * (`schemas/cartridge-registry/v8.json`): its cap groups carry each
+ * (`schemas/cartridge-registry/v9.json`): its cap groups carry each
  * cartridge's cap definitions exactly as its manifest declares them,
  * including the dims each was built from.
  */
-const CARTRIDGE_REGISTRY_SCHEMA_VERSION = '8.0';
+const CARTRIDGE_REGISTRY_SCHEMA_VERSION = '9.0';
 
 /**
  * The cartridge registry regime version this build speaks
@@ -5694,7 +5694,7 @@ const CARTRIDGE_REGISTRY_SCHEMA_VERSION = '8.0';
  * `{registry_version}` a registry charter's manifest location is filled
  * with. A registry of any other version is refused, never reinterpreted.
  */
-const CARTRIDGE_REGISTRY_VERSION = 4;
+const CARTRIDGE_REGISTRY_VERSION = 5;
 
 class CartridgeRepoCache {
   constructor(repoUrl) {
