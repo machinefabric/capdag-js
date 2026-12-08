@@ -5742,6 +5742,13 @@ class CartridgeRepoClient {
    * charter, or one whose charter is not this registry's, is never asked for
    * a manifest. The manifest must name the anchor as its registry and the
    * fabric the charter names as its fabric.
+   *
+   * A manifest that cannot be read — any non-success status, 404 included,
+   * or a body that is not JSON — throws, naming the registry, the manifest's
+   * URL and the cause. A registry with no cartridges is a manifest that lists
+   * none, never a manifest that is not there: read as empty, a missing
+   * manifest would say no cartridge provides caps the registry does provide
+   * once it is published.
    */
   async fetchRegistry(repoUrl) {
     const charter = await fetchCharter(repoUrl, RegistryKind.CARTRIDGES, this._fetch);
@@ -5760,17 +5767,16 @@ class CartridgeRepoClient {
     // The manifest is mutable; a CDN may hold an older publish. A fresh
     // cache-bust token forces one origin read per sync.
     const response = await this._fetch(`${manifestUrl}?cb=${Date.now()}`);
-    if (response.status === 404) {
-      // Manifest not published yet — return an empty list so the
-      // caller's cache reflects "no cartridges available" without
-      // poisoning future syncs.
-      return [];
-    }
     if (!response.ok) {
-      throw new Error(`Cartridge registry request failed: HTTP ${response.status} from ${repoUrl}`);
+      throw new Error(`Cartridge registry ${repoUrl}: its manifest at ${manifestUrl} answered HTTP ${response.status}`);
     }
 
-    const data = await response.json();
+    let data;
+    try {
+      data = await response.json();
+    } catch (e) {
+      throw new Error(`Cartridge registry ${repoUrl}: its manifest at ${manifestUrl} did not parse: ${e.message}`);
+    }
     if (data.schemaVersion !== CARTRIDGE_REGISTRY_SCHEMA_VERSION) {
       throw new Error(`Cartridge registry from ${repoUrl} has schemaVersion '${data.schemaVersion}'; required: ${CARTRIDGE_REGISTRY_SCHEMA_VERSION}`);
     }
@@ -5870,17 +5876,26 @@ class CartridgeRepoClient {
   }
 
   /**
-   * Sync cartridge data from repository URLs
+   * Sync cartridge data from repository URLs.
+   *
+   * Every registry is synced, a bad one not stalling the others; then, when
+   * any could not be read or indexed, this throws one error naming each such
+   * registry and its cause. A registry that could not be read holds no
+   * cartridges in the cache, and the caller fails rather than treat it as a
+   * registry with none.
    */
   async syncRepos(repoUrls) {
+    const failures = [];
     for (const repoUrl of repoUrls) {
       try {
         const cartridges = await this.fetchRegistry(repoUrl);
         this.updateCache(repoUrl, cartridges);
       } catch (e) {
-        console.warn(`Failed to sync cartridge repo ${repoUrl}: ${e.message}`);
-        // Continue with other repos
+        failures.push(`cartridge registry ${repoUrl} could not be read: ${e.message}`);
       }
+    }
+    if (failures.length > 0) {
+      throw new Error(failures.join('\n'));
     }
   }
 

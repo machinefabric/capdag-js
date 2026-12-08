@@ -3248,11 +3248,11 @@ async function test13005_aCartridgeRegistryIsReadThroughItsCharter() {
     edit(m);
     return m;
   };
-  const serving = (m, asked) => servingFetch({ [`${anchor}/charter.json`]: charter, [`${anchor}/catalogue/r4.json`]: m }, asked);
+  const serving = (m, asked) => servingFetch({ [`${anchor}/charter.json`]: charter, [`${anchor}/catalogue/r5.json`]: m }, asked);
   const asked = [];
   const client = new CartridgeRepoClient(3600, { fetch: serving(manifest(), asked) });
   assertEqual((await client.fetchRegistry(anchor)).length, 0, 'an empty registry');
-  assertEqual(asked.join(' '), `${anchor}/charter.json ${anchor}/catalogue/r4.json`,
+  assertEqual(asked.join(' '), `${anchor}/charter.json ${anchor}/catalogue/r5.json`,
     'the charter first, then the manifest where the charter says it is');
   assertEqual(client.charter(anchor).slug, CARTRIDGES_SLUG, 'the charter is kept by anchor');
   await refusedCharter(new CartridgeRepoClient(3600, { fetch: serving(manifest()) }).fetchRegistry('https://served.example/elsewhere'),
@@ -3265,6 +3265,85 @@ async function test13005_aCartridgeRegistryIsReadThroughItsCharter() {
     try { await new CartridgeRepoClient(3600, { fetch: serving(manifest(edit)) }).fetchRegistry(anchor); } catch (e) { error = e; }
     assert(error !== null && !(error instanceof CharterError), `${what} is refused: ${error}`);
   }
+}
+
+// A registry at https://served.example/cartridges whose charter is served
+// and whose manifest answers with `manifest`: { status, body } where body is
+// the text served.
+function registryAnswering(manifest) {
+  const anchor = 'https://served.example/cartridges';
+  const manifestUrl = `${anchor}/v5/manifest`;
+  const charter = cartridgesCharterJSON(anchor);
+  const fetch = async (url) => {
+    const bare = url.split('?')[0];
+    if (bare === `${anchor}/charter.json`) {
+      return { status: 200, ok: true, json: async () => JSON.parse(JSON.stringify(charter)) };
+    }
+    if (bare === manifestUrl) {
+      const { status, body } = manifest(anchor);
+      return { status, ok: status >= 200 && status < 300, json: async () => JSON.parse(body) };
+    }
+    return { status: 404, ok: false, json: async () => ({}) };
+  };
+  return { anchor, manifestUrl, client: new CartridgeRepoClient(3600, { fetch }) };
+}
+
+function emptyManifestOf(anchor) {
+  return {
+    schemaVersion: '9.0', registryVersion: 5, lastUpdated: '2026-10-24', registryUrl: anchor,
+    fabricRegistryUrl: 'https://registry.example/fabric',
+    channels: { release: { cartridges: {} }, nightly: { cartridges: {} } },
+  };
+}
+
+// TEST23642: a registry whose manifest is missing (404) is an error naming
+// the manifest's URL and the status — never a registry with no cartridges,
+// which would tell a user that nothing provides caps the registry does.
+async function test23642_aMissingManifestIsAnErrorNamingItsUrl() {
+  const { anchor, manifestUrl, client } = registryAnswering(() => ({ status: 404, body: 'not found' }));
+  const error = await rejection(client.fetchRegistry(anchor), 'a missing manifest is not an empty registry');
+  assert(error.includes(manifestUrl) && error.includes('HTTP 404'), error);
+  const synced = await rejection(client.syncRepos([anchor]), 'the sync fails');
+  assert(synced.includes(anchor) && synced.includes(manifestUrl), synced);
+  assertEqual(client.getAllCartridges().length, 0, 'nothing is cached');
+}
+
+// TEST23643: a manifest answered with any other HTTP error is an error
+// naming the manifest's URL and that status.
+async function test23643_aManifestAnsweredWithAnHttpErrorIsAnErrorNamingItsUrl() {
+  for (const status of [403, 500, 503]) {
+    const { anchor, manifestUrl, client } = registryAnswering(() => ({ status, body: 'error' }));
+    const error = await rejection(client.fetchRegistry(anchor), `${status} is not a manifest`);
+    assert(error.includes(`${manifestUrl} answered HTTP ${status}`), error);
+    const synced = await rejection(client.syncRepos([anchor]), `${status}: the sync fails`);
+    assert(synced.includes(anchor), synced);
+  }
+}
+
+// TEST23644: a manifest that cannot be read — not JSON, JSON that is not a
+// registry, or a registry of another schema — is an error naming the
+// registry and what was wrong with it.
+async function test23644_anUnreadableManifestIsAnErrorNamingItsUrl() {
+  for (const [what, body, cause] of [
+    ['not JSON', () => '<html>not found</html>', 'did not parse'],
+    ['not a registry', () => '{"cartridges": []}', "schemaVersion 'undefined'"],
+    ['another schema', anchor => JSON.stringify({ ...emptyManifestOf(anchor), schemaVersion: '1.0' }), "schemaVersion '1.0'"],
+  ]) {
+    const { anchor, manifestUrl, client } = registryAnswering(a => ({ status: 200, body: body(a) }));
+    const error = await rejection(client.fetchRegistry(anchor), `${what} is not an empty registry`);
+    assert(error.includes(anchor) && error.includes(cause), `${what}: ${error}`);
+    if (what === 'not JSON') assert(error.includes(manifestUrl), `${what}: ${error}`);
+    await rejection(client.syncRepos([anchor]), `${what}: the sync fails`);
+  }
+}
+
+// TEST23645: a manifest that lists no cartridges reads as a registry with
+// none — an ordinary empty result.
+async function test23645_aManifestListingNoCartridgesReadsAsEmpty() {
+  const { anchor, client } = registryAnswering(a => ({ status: 200, body: JSON.stringify(emptyManifestOf(a)) }));
+  assertEqual((await client.fetchRegistry(anchor)).length, 0, 'an empty registry');
+  await client.syncRepos([anchor]);
+  assertEqual(client.getAllCartridges().length, 0, 'none cached');
 }
 
 // TEST13010: a slug is one registry's. A second anchor whose charter names a
@@ -9176,6 +9255,10 @@ async function runTests() {
   await runTest('TEST12922: registry_folders_are_found_by_their_charters', test12922_registryFoldersAreFoundByTheirCharters);
   await runTest('TEST13005: a_cartridge_registry_is_read_through_its_charter', test13005_aCartridgeRegistryIsReadThroughItsCharter);
   await runTest('TEST13010: a_slug_is_one_registrys', test13010_aSlugIsOneRegistrys);
+  await runTest('TEST23642: a_missing_manifest_is_an_error_naming_its_url', test23642_aMissingManifestIsAnErrorNamingItsUrl);
+  await runTest('TEST23643: a_manifest_answered_with_an_http_error_is_an_error_naming_its_url', test23643_aManifestAnsweredWithAnHttpErrorIsAnErrorNamingItsUrl);
+  await runTest('TEST23644: an_unreadable_manifest_is_an_error_naming_its_url', test23644_anUnreadableManifestIsAnErrorNamingItsUrl);
+  await runTest('TEST23645: a_manifest_listing_no_cartridges_reads_as_empty', test23645_aManifestListingNoCartridgesReadsAsEmpty);
   await runTest('TEST1878: a_bundled_cartridge_is_refused_where_nothing_proves_it', test1878_aBundledCartridgeIsRefusedWhereNothingProvesIt);
   await runTest('TEST1907: the_newest_version_is_chosen_by_number_not_text', test1907_theNewestVersionIsChosenByNumberNotText);
   runTest('TEST1908: a_manifest_refusal_names_both_manifests_and_the_remedy', test1908_aManifestRefusalNamesBothManifestsAndTheRemedy);
