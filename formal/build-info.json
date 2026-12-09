@@ -1,10 +1,10 @@
 {
-  "build_key": "7325c91ce53e8b2ef83b02ad51f58973111d9ca0284fbe17a2bb90041d66f5ae",
+  "build_key": "ad96aa16021d6e2eeb6d3df22c1753c2e7f1ac01f1651c50af15d7c95dfddf55",
   "lean_version": "4.34.1",
   "lean_githash": "5045d0056413266e57c625dcd7c365b10e377c52",
   "bir_version": 3,
   "adapter_version": 4,
-  "lungo_version": "1.131.83",
+  "lungo_version": "1.132.0",
   "runtime_abi": 3,
   "worker_identity": "a561ef74b285bd1c35aebae9b10d738e750893558d6a1ec0003dedec8dc31010",
   "input_digests": {
@@ -61,9 +61,9 @@
   "project": ".",
   "link_directives": [],
   "output_digests": {
-    "assurance.json": "c872f92f1b35c6902d7723a881b200926aec6f13095ac7a31f491989aaf744cf",
-    "index.d.ts": "8ba146d46772352cfce28855e5a44ce39c6cfac15bae3cb821424d7893cbc58d",
-    "index.js": "c12bf09923616ccefc08cf4916943d85abfcacf589a273bc329be8bcdbec8016"
+    "assurance.json": "5041b370c22c4e2b3a381fbbb7de8b20d86e1fe5c95dae731bc9ec96595c7bab",
+    "index.d.ts": "71f8e80708ec2deef224d2cdacac287be561d0c89924a928609140141def0634",
+    "index.js": "b6db4af0e6aa19957b49dd84fb86966fa4ea9a95136ab6bbf9e42a9fb59b0a91"
   },
   "platform_products": [
     "program.wasm"
