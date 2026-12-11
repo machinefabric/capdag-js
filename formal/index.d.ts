@@ -146,13 +146,17 @@ export function frameTypeType(): L.Type<FrameType>;
 
 /**
  * One flow at a boundary where frames can arrive out of order: the number
- * expected next, and the numbers that arrived early (ascending).
+ * expected next, the numbers that arrived early (ascending), and when the
+ * flow began waiting for the one expected with frames held behind it
+ * (`none` while nothing is held).
  */
 export interface Reorder {
   /** Lean's CapDAG.Bifaci.Flow.Reorder.expected. */
   readonly expected: bigint;
   /** Lean's CapDAG.Bifaci.Flow.Reorder.held. */
   readonly held: Array<bigint>;
+  /** Lean's CapDAG.Bifaci.Flow.Reorder.waitingSince. */
+  readonly waitingSince: L.Option<bigint>;
 }
 /** The descriptor of CapDAG.Bifaci.Flow.Reorder: how its values cross the boundary. */
 export function reorderType(): L.Type<Reorder>;
@@ -184,6 +188,15 @@ export type Accepted =
   | {
       /** Too many frames are held: the gap is not going to close. */
       readonly kind: "overflow";
+    }
+  | {
+      /**
+       * The flow waited for frame `missing` past the deadline: the gap is not
+       * going to close.
+       */
+      readonly kind: "expired";
+      /** The field `missing` of Lean's CapDAG.Bifaci.Flow.Accepted.expired. */
+      readonly missing: bigint;
     }
 ;
 /** The descriptor of CapDAG.Bifaci.Flow.Accepted: how its values cross the boundary. */
@@ -1086,17 +1099,46 @@ export class CapdagFormal {
    */
   ofCode(a: bigint): L.Option<FrameType>;
   /**
-   * A frame numbered `seq` arrived; at most `limit` frames may be held.
+   * A frame numbered `seq` arrived at `now`; at most `limit` frames may be
+   * held. Once the flow's wait has run out, the flow is over, whatever
+   * arrives.
    *
-   * Lean's CapDAG.Bifaci.Flow.Reorder.accept : CapDAG.Bifaci.Flow.Reorder → Nat → Nat → CapDAG.Bifaci.Flow.Accepted
+   * Lean's CapDAG.Bifaci.Flow.Reorder.accept : CapDAG.Bifaci.Flow.Reorder → Nat → Nat → Nat → CapDAG.Bifaci.Flow.Accepted
    */
-  accept(r_: Reorder, seq: bigint, limit: bigint): Accepted;
+  accept(r_: Reorder, seq: bigint, limit: bigint, now: bigint): Accepted;
+  /**
+   * When the flow's wait for its missing frame runs out, if it is waiting for
+   * one. A runtime looks at the flow again then, whether or not anything
+   * arrives.
+   *
+   * Lean's CapDAG.Bifaci.Flow.Reorder.due : CapDAG.Bifaci.Flow.Reorder → Option Nat
+   */
+  due(r_: Reorder): L.Option<bigint>;
+  /**
+   * The number the flow has waited for past the deadline, at `now`: the one it
+   * expects next, while frames are held behind it and the wait began
+   * `gapDeadline` or more ago. A flow with a number overdue ends with a
+   * protocol error naming the flow and that number.
+   *
+   * Lean's CapDAG.Bifaci.Flow.Reorder.overdue : CapDAG.Bifaci.Flow.Reorder → Nat → Option Nat
+   */
+  overdue(r_: Reorder, now: bigint): L.Option<bigint>;
   /**
    * A flow nothing has arrived for.
    *
    * Lean's CapDAG.Bifaci.Flow.Reorder.start : CapDAG.Bifaci.Flow.Reorder
    */
   reorderStart(): Reorder;
+  /**
+   * How long a flow waits for a missing frame while frames behind it are held:
+   * 30 seconds, in milliseconds on the receiver's clock. A frame later than
+   * that is not coming — the writer numbers its frames without gaps, and a
+   * relay boundary only reorders them — and waiting on would stall the flow
+   * forever without a word, so the flow ends instead.
+   *
+   * Lean's CapDAG.Bifaci.Flow.gapDeadline : Nat
+   */
+  gapDeadline(): bigint;
   /**
    * A hold before its REQ is kept.
    *
