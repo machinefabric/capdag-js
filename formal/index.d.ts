@@ -688,6 +688,47 @@ export type Grade =
 /** The descriptor of CapDAG.Grade: how its values cross the boundary. */
 export function gradeType(): L.Type<Grade>;
 
+/** One version of a cartridge and its builds. */
+export interface Listed {
+  /** Lean's CapDAG.Registry.Install.Listed.version. */
+  readonly version: string;
+  /** Lean's CapDAG.Registry.Install.Listed.builds. */
+  readonly builds: Array<Build>;
+}
+/** The descriptor of CapDAG.Registry.Install.Listed: how its values cross the boundary. */
+export function listedType(): L.Type<Listed>;
+
+/** What a host installs of a cartridge. */
+export type Choice =
+  | {
+      /** This version, the cartridge's latest. */
+      readonly kind: "current";
+      /** The field `version` of Lean's CapDAG.Registry.Install.Choice.current. */
+      readonly version: string;
+    }
+  | {
+      /** This version, older than the latest, which holds no build for this host. */
+      readonly kind: "outdated";
+      /** The field `version` of Lean's CapDAG.Registry.Install.Choice.outdated. */
+      readonly version: string;
+    }
+  | {
+      /** Nothing: no version has an installable build for the platform. */
+      readonly kind: "noPlatform";
+    }
+  | {
+      /**
+       * Nothing: the platform's installable builds are all for these other
+       * manifests.
+       */
+      readonly kind: "otherManifests";
+      /** The field `manifests` of Lean's CapDAG.Registry.Install.Choice.otherManifests. */
+      readonly manifests: Array<bigint>;
+    }
+;
+/** The descriptor of CapDAG.Registry.Install.Choice: how its values cross the boundary. */
+export function choiceType(): L.Type<Choice>;
+
 /** Where a run is. */
 export type RunPhase =
   | {
@@ -928,6 +969,22 @@ export type WfAsk =
 ;
 /** The descriptor of CapDAG.Exec.WfAsk: how its values cross the boundary. */
 export function wfAskType(): L.Type<WfAsk>;
+
+/**
+ * One build of a version, as the host reads it: its platform, the fabric
+ * manifest version it was built against, and whether it carries what this
+ * host installs from.
+ */
+export interface Build {
+  /** Lean's CapDAG.Registry.Install.Build.platform. */
+  readonly platform: string;
+  /** Lean's CapDAG.Registry.Install.Build.manifest. */
+  readonly manifest: bigint;
+  /** Lean's CapDAG.Registry.Install.Build.installable. */
+  readonly installable: boolean;
+}
+/** The descriptor of CapDAG.Registry.Install.Build: how its values cross the boundary. */
+export function buildType(): L.Type<Build>;
 
 /** What the runtime does. */
 export type RunAct =
@@ -1502,6 +1559,14 @@ export class CapdagFormal {
    * Lean's CapDAG.Exec.withinComplete : TaggedUrn.Exec.Wf → TaggedUrn.Exec.Wf → Bool
    */
   withinComplete(stated: Wf, output: Wf): boolean;
+  /**
+   * What a host on `platform` at fabric manifest `manifest` installs of a
+   * cartridge whose latest version is `latest` and whose versions, newest
+   * first, are `versions`.
+   *
+   * Lean's CapDAG.Registry.Install.resolve : String → List CapDAG.Registry.Install.Listed → String → Nat → CapDAG.Registry.Install.Choice
+   */
+  resolve(latest: string, versions: Array<Listed>, platform: string, manifest: bigint): Choice;
   /**
    * Whether a run in this phase takes new work.
    *

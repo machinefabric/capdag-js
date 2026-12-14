@@ -5417,15 +5417,19 @@ function hostPlatform() {
 
 /**
  * Host-compatibility status of a registry cartridge, resolved against a
- * specific host platform string. Mirrors Rust CompatStatus.
+ * host's platform and the fabric manifest version it is built against.
+ * Mirrors Rust CompatStatus.
  */
 const CompatStatus = Object.freeze({
-  // The latest version has a build for this host platform — install as-is.
+  // The latest version has an installable build for this host's platform and
+  // fabric manifest — install it.
   COMPATIBLE: 'compatible',
-  // The latest version has no host build, but an older version does;
+  // The latest version has no such build, but an older version does;
   // resolvedVersion names that older version. Install it, mark outdated.
   COMPATIBLE_OUTDATED: 'compatible_outdated',
-  // No version has a build for this host platform. Nothing to install.
+  // No version has such a build. Nothing to install; the reason says whether
+  // the platform has no build at all or only builds for other fabric
+  // manifests, naming them.
   INCOMPATIBLE: 'incompatible',
 });
 
@@ -5437,7 +5441,7 @@ const CompatStatus = Object.freeze({
  * installed macOS apps is read by no one.
  *
  * Mirrors CartridgeBuild::primary_package. Builds in the JS model are plain
- * objects (`{platform, packages}`), so this is a free function
+ * objects (`{platform, fabricManifestVersion, packages}`), so this is a free function
  * taking the build object rather than a method.
  *
  * @param {Object} build - A platform build object with `platform` and its
@@ -5462,26 +5466,30 @@ function primaryPackage(build) {
 }
 
 /**
- * The resolved verdict the engine attaches to an available cartridge: which
- * version/package the host should install (if any) and a human reason when it
- * is not the latest-and-greatest. Mirrors CartridgeCompatibilityResolution.
+ * The resolved verdict a host attaches to an available cartridge: which
+ * version and build it installs (if any) and a human reason when it is not
+ * the latest. Mirrors CartridgeCompatibilityResolution.
  */
 class CartridgeCompatibilityResolution {
   /**
    * @param {Object} opts
    * @param {string} opts.status - A CompatStatus value.
    * @param {string} opts.hostPlatform - The host platform this was resolved for.
-   * @param {string|null} [opts.resolvedVersion] - Newest version with a host
-   *   build (null when Incompatible).
-   * @param {Object|null} [opts.resolvedPackage] - Host-preferred installer
-   *   package within resolvedVersion (null when Incompatible).
+   * @param {number} opts.hostFabricManifestVersion - The fabric manifest
+   *   version the host is built against, which the resolved build records.
+   * @param {string|null} [opts.resolvedVersion] - Newest version with an
+   *   installable build for this host (null when Incompatible).
+   * @param {Object|null} [opts.resolvedBuild] - That version's build for this
+   *   host (null when Incompatible); its primaryPackage is what the host
+   *   installs.
    * @param {string|null} [opts.reason] - Explanation when status is not Compatible.
    */
-  constructor({ status, hostPlatform, resolvedVersion = null, resolvedPackage = null, reason = null }) {
+  constructor({ status, hostPlatform, hostFabricManifestVersion, resolvedVersion = null, resolvedBuild = null, reason = null }) {
     this.status = status;
     this.hostPlatform = hostPlatform;
+    this.hostFabricManifestVersion = hostFabricManifestVersion;
     this.resolvedVersion = resolvedVersion;
-    this.resolvedPackage = resolvedPackage;
+    this.resolvedBuild = resolvedBuild;
     this.reason = reason;
   }
 }
@@ -5548,15 +5556,6 @@ class CartridgeInfo {
   }
 
   /**
-   * Get the build for a specific platform from the latest version
-   */
-  buildForPlatform(platform) {
-    const latestVersionData = this.versions[this.version];
-    if (!latestVersionData) return null;
-    return (latestVersionData.builds || []).find(b => b.platform === platform) || null;
-  }
-
-  /**
    * Get all platforms available across all versions
    */
   availablePlatforms() {
@@ -5570,78 +5569,91 @@ class CartridgeInfo {
   }
 
   /**
-   * Find this cartridge's build for `hostPlatform` within a given version, if
-   * any. The host package within it is then chosen by `primaryPackage`.
-   * Mirrors CartridgeInfo::build_for_host.
+   * The build of `version` a host on `hostPlatform` at fabric manifest
+   * `hostFabricManifestVersion` installs, if that version holds one: for the
+   * platform, recorded at the host's manifest, with an installer package.
    *
    * @param {string} version
    * @param {string} hostPlatform
+   * @param {number} hostFabricManifestVersion
    * @returns {Object|null}
    */
-  buildForHost(version, hostPlatform) {
+  buildForHost(version, hostPlatform, hostFabricManifestVersion) {
     const versionData = this.versions[version];
     if (!versionData) return null;
-    return (versionData.builds || []).find(b => b.platform === hostPlatform) || null;
+    return (versionData.builds || []).find(b =>
+      b.platform === hostPlatform
+      && b.fabricManifestVersion === hostFabricManifestVersion
+      && primaryPackage(b) !== null) || null;
   }
 
   /**
-   * Resolve which version/package this host should install, scanning versions
-   * newest-first (`availableVersions` is the authoritative newest-first
-   * ordering). The newest version with a usable host build wins:
-   *   - it IS the latest version (`this.version`) → Compatible
+   * Resolve which version and build a host installs: of the versions, newest
+   * first (`availableVersions` is the authoritative newest-first ordering),
+   * the newest holding a build for `hostPlatform`, recorded at the host's own
+   * fabric manifest version, that carries an installer package. A host admits
+   * a cartridge only at its own fabric manifest version, so it never installs
+   * a build for another one. The decision is the proved model's
+   * (CapDAG.Registry.Install.resolve):
+   *   - the version found IS the latest (`this.version`) → Compatible
    *   - it is older than the latest → CompatibleOutdated
-   *   - no version has a usable host build → Incompatible
+   *   - none holds one → Incompatible, saying whether the platform has no
+   *     installable build at all or only builds for other manifests, and
+   *     naming those
    *
-   * A build whose primaryPackage is null declares no installer; it is
-   * SKIPPED (not resolved to an un-downloadable version) and the scan
-   * continues to older versions. "Latest" is `this.version` — the same field
-   * `buildForPlatform` trusts — not `availableVersions[0]`. We do not paper
-   * over a `this.version` with no host build by silently calling it latest.
+   * A build that records no fabric manifest is read as built for 0, a
+   * version no host is built against: validation refuses such a build in a
+   * manifest, so it reaches no host.
    *
    * Mirrors CartridgeInfo::resolve_for_host.
    *
-   * @param {string} hostPlatform - Normally `hostPlatform()`; passed in so the
-   *   resolution is unit-testable for arbitrary hosts.
+   * @param {string} hostPlatform - Normally `hostPlatform()`.
+   * @param {number} hostFabricManifestVersion - The fabric manifest version
+   *   the host is built against.
    * @returns {CartridgeCompatibilityResolution}
    */
-  resolveForHost(hostPlatform) {
+  resolveForHost(hostPlatform, hostFabricManifestVersion) {
+    if (!Number.isInteger(hostFabricManifestVersion) || hostFabricManifestVersion < 0) {
+      throw new Error(`resolveForHost: hostFabricManifestVersion must be a non-negative integer, got ${hostFabricManifestVersion}`);
+    }
     const latest = this.version;
-
-    for (const ver of this.availableVersions) {
-      const build = this.buildForHost(ver, hostPlatform);
-      if (!build) continue;
-      // primaryPackage returns null only when the build declares no packages
-      // or an empty list.
-      // That is a malformed registry build; skip it rather than resolve to a
-      // version the host cannot actually download, and keep scanning older
-      // versions for a usable one.
-      const pkg = primaryPackage(build);
-      if (!pkg) continue;
-      if (ver === latest) {
-        return new CartridgeCompatibilityResolution({
-          status: CompatStatus.COMPATIBLE,
-          hostPlatform,
-          resolvedVersion: ver,
-          resolvedPackage: pkg,
-          reason: null,
-        });
+    const listed = this.availableVersions
+      .filter(ver => this.versions[ver])
+      .map(ver => ({
+        version: ver,
+        builds: (this.versions[ver].builds || []).map(b => ({
+          platform: String(b.platform || ''),
+          manifest: BigInt(Number.isInteger(b.fabricManifestVersion) ? b.fabricManifestVersion : 0),
+          installable: primaryPackage(b) !== null,
+        })),
+      }));
+    const choice = model.resolve(latest, listed, hostPlatform, BigInt(hostFabricManifestVersion));
+    const resolved = (status, version, reason) => {
+      const build = this.buildForHost(version, hostPlatform, hostFabricManifestVersion);
+      if (!build) {
+        throw new Error(`BUG: the install model chose ${this.id} v${version}, which holds no installable ${hostPlatform} build for fabric manifest ${hostFabricManifestVersion}`);
       }
       return new CartridgeCompatibilityResolution({
-        status: CompatStatus.COMPATIBLE_OUTDATED,
-        hostPlatform,
-        resolvedVersion: ver,
-        resolvedPackage: pkg,
-        reason: `Latest ${latest} has no ${hostPlatform} build; newest compatible is ${ver}`,
+        status, hostPlatform, hostFabricManifestVersion, resolvedVersion: version, resolvedBuild: build, reason,
       });
-    }
-
-    return new CartridgeCompatibilityResolution({
-      status: CompatStatus.INCOMPATIBLE,
-      hostPlatform,
-      resolvedVersion: null,
-      resolvedPackage: null,
-      reason: `No installable ${hostPlatform} build available in any version`,
+    };
+    const nothing = (reason) => new CartridgeCompatibilityResolution({
+      status: CompatStatus.INCOMPATIBLE, hostPlatform, hostFabricManifestVersion,
+      resolvedVersion: null, resolvedBuild: null, reason,
     });
+    switch (choice.kind) {
+      case 'current':
+        return resolved(CompatStatus.COMPATIBLE, choice.version, null);
+      case 'outdated':
+        return resolved(CompatStatus.COMPATIBLE_OUTDATED, choice.version,
+          `Latest ${latest} has no ${hostPlatform} build for fabric manifest ${hostFabricManifestVersion}; newest for it is ${choice.version}`);
+      case 'noPlatform':
+        return nothing(`No installable ${hostPlatform} build of ${this.id} in any version`);
+      case 'otherManifests':
+        return nothing(`No installable ${hostPlatform} build of ${this.id} for fabric manifest ${hostFabricManifestVersion}; its builds are for manifest ${choice.manifests.join(', ')}`);
+      default:
+        throw new Error(`BUG: the model's Choice has four constructors, not ${choice.kind}`);
+    }
   }
 }
 
@@ -5682,11 +5694,11 @@ class CartridgeSuggestion {
  */
 /**
  * The schema revision of the cartridge registry this build reads
- * (`schemas/cartridge-registry/v9.json`): its cap groups carry each
+ * (`schemas/cartridge-registry/v10.json`): its cap groups carry each
  * cartridge's cap definitions exactly as its manifest declares them,
  * including the dims each was built from.
  */
-const CARTRIDGE_REGISTRY_SCHEMA_VERSION = '9.0';
+const CARTRIDGE_REGISTRY_SCHEMA_VERSION = '10.0';
 
 /**
  * The cartridge registry regime version this build speaks
@@ -5694,7 +5706,7 @@ const CARTRIDGE_REGISTRY_SCHEMA_VERSION = '9.0';
  * `{registry_version}` a registry charter's manifest location is filled
  * with. A registry of any other version is refused, never reinterpreted.
  */
-const CARTRIDGE_REGISTRY_VERSION = 5;
+const CARTRIDGE_REGISTRY_VERSION = 6;
 
 class CartridgeRepoCache {
   constructor(repoUrl) {
@@ -6134,6 +6146,15 @@ class CartridgeRepoServer {
         throw new Error(`Cartridge ${id} (${channel}) v${version}: build[${i}] missing platform`);
       }
       const where = `Cartridge ${id} (${channel}) v${version}: build[${i}] (${build.platform})`;
+      if (build.fabricManifestVersion === undefined) {
+        throw new Error(`${where} declares no \`fabricManifestVersion\``);
+      }
+      if (!Number.isInteger(build.fabricManifestVersion) || build.fabricManifestVersion < 0) {
+        throw new Error(`${where} declares \`fabricManifestVersion\` ${JSON.stringify(build.fabricManifestVersion)}, which is not a manifest version`);
+      }
+      if (build.fabricManifestVersion === 0) {
+        throw new Error(`${where} records fabric manifest 0, which names no manifest; a build is built against manifest 1 or later`);
+      }
       if (build.packages === undefined) {
         throw new Error(`${where} declares no \`packages\``);
       }

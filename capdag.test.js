@@ -2085,8 +2085,8 @@ function test6269_JS_mediaDefConstruction() {
 // tests, and add one nightly entry so isolation tests have something
 // to assert on. Tests that need an empty channel use literals inline.
 const sampleRegistry = {
-  schemaVersion: '9.0',
-  registryVersion: 5,
+  schemaVersion: '10.0',
+  registryVersion: 6,
   lastUpdated: '2026-02-07T16:48:28Z',
   registryUrl: 'https://test.example/cartridges',
   fabricRegistryUrl: 'https://fabric.test',
@@ -2127,6 +2127,7 @@ const sampleRegistry = {
           minAppVersion: '1.0.0',
           builds: [{
             platform: 'darwin-arm64',
+            fabricManifestVersion: 23,
             packages: [{
               name: 'pdfcartridge-0.81.5325.pkg',
               url: 'https://cartridges.machinefabric.com/pdfcartridge/0.81.5325/pdfcartridge-0.81.5325.pkg',
@@ -2168,6 +2169,7 @@ const sampleRegistry = {
           minAppVersion: '1.0.0',
           builds: [{
             platform: 'darwin-arm64',
+            fabricManifestVersion: 23,
             packages: [{
               name: 'txtcartridge-0.54.6408.pkg',
               url: 'https://cartridges.machinefabric.com/txtcartridge/0.54.6408/txtcartridge-0.54.6408.pkg',
@@ -2212,6 +2214,7 @@ const sampleRegistry = {
             minAppVersion: '1.0.0',
             builds: [{
               platform: 'darwin-arm64',
+              fabricManifestVersion: 23,
               packages: [{
                 name: 'jsoncartridge-0.1.0.pkg',
                 url: 'https://cartridges.machinefabric.com/nightly/jsoncartridge/0.1.0/jsoncartridge-0.1.0.pkg',
@@ -2248,7 +2251,7 @@ function test320_cartridgeInfoConstruction() {
         releaseDate: '2026-01-01',
         changelog: ['Initial'],
         minAppVersion: '1.0.0',
-        builds: [{platform: 'darwin-arm64', packages: [{name: 'test-1.0.0.pkg', url: 'https://cartridges.machinefabric.com/testcartridge/1.0.0/test-1.0.0.pkg', sha256: 'abc123', size: 100, format: 'pkg'}]}]
+        builds: [{platform: 'darwin-arm64', fabricManifestVersion: 23, packages: [{name: 'test-1.0.0.pkg', url: 'https://cartridges.machinefabric.com/testcartridge/1.0.0/test-1.0.0.pkg', sha256: 'abc123', size: 100, format: 'pkg'}]}]
       }
     },
     availableVersions: ['1.0.0']
@@ -2273,72 +2276,38 @@ function test321_cartridgeInfoIsSigned() {
   assert(unsigned2.isSigned() === false, 'Cartridge without signedAt should not be signed');
 }
 
-// TEST322: CartridgeInfo.build_for_platform() returns the build that matches the requested platform string and None otherwise.
-function test322_cartridgeInfoBuildForPlatform() {
-  const withBuilds = new CartridgeInfo({
-    id: 'test', registryUrl: 'https://test.example/cartridges', channel: 'release', version: '1.0.0', cap_groups: [],
-    versions: {
-      '1.0.0': {
-        builds: [
-          {platform: 'darwin-arm64', packages: [{name: 'test-darwin.pkg', url: 'https://cartridges.machinefabric.com/test/1.0.0/test-darwin.pkg', sha256: 'abc', size: 100, format: 'pkg'}]},
-          {platform: 'linux-x86_64', packages: [{name: 'test-linux.pkg', url: 'https://cartridges.machinefabric.com/test/1.0.0/test-linux.pkg', sha256: 'def', size: 200, format: 'pkg'}]}
-        ]
-      }
-    },
-    availableVersions: ['1.0.0']
-  });
-  const darwinBuild = withBuilds.buildForPlatform('darwin-arm64');
-  assert(darwinBuild !== null, 'Should find darwin-arm64 build');
-  assert(darwinBuild.packages[0].name === 'test-darwin.pkg', 'Should have correct package name');
-
-  const linuxBuild = withBuilds.buildForPlatform('linux-x86_64');
-  assert(linuxBuild !== null, 'Should find linux-x86_64 build');
-
-  const missingBuild = withBuilds.buildForPlatform('windows-x86_64');
-  assert(missingBuild === null, 'Should return null for missing platform');
-
-  const platforms = withBuilds.availablePlatforms();
-  assert(platforms.length === 2, 'Should have 2 platforms');
-  assert(platforms.includes('darwin-arm64'), 'Should include darwin-arm64');
-  assert(platforms.includes('linux-x86_64'), 'Should include linux-x86_64');
-
-  const noBuilds = new CartridgeInfo({id: 'test', registryUrl: 'https://test.example/cartridges', channel: 'release', version: '1.0.0', cap_groups: [], versions: {}, availableVersions: []});
-  assert(noBuilds.buildForPlatform('darwin-arm64') === null, 'Should return null when no versions');
-  assert(noBuilds.availablePlatforms().length === 0, 'Should have no platforms');
-}
-
-// TEST323: CartridgeRepoServer requires the schema this build reads (9.0)
+// TEST323: CartridgeRepoServer requires the schema this build reads (10.0)
 // and rejects older.
 function test323_cartridgeRepoServerValidateRegistry() {
   // Valid registry
   const server = new CartridgeRepoServer(sampleRegistry);
-  assert(server.registry.schemaVersion === '9.0', 'Should accept v9.0 registry');
+  assert(server.registry.schemaVersion === '10.0', 'Should accept v10.0 registry');
 
-  // Invalid schema version (8.0 is no longer accepted)
+  // Invalid schema version (9.0 is no longer accepted)
   let threw = false;
   try {
-    new CartridgeRepoServer({ ...sampleRegistry, schemaVersion: '8.0' });
+    new CartridgeRepoServer({ ...sampleRegistry, schemaVersion: '9.0' });
   } catch (e) {
     threw = true;
-    assert(e.message.includes('9.0'), 'Should reject pre-9.0 schema and mention required version');
+    assert(e.message.includes('10.0'), 'Should reject pre-10.0 schema and mention required version');
   }
-  assert(threw, 'Should throw for v8.0 schema');
+  assert(threw, 'Should throw for v9.0 schema');
 
   // A registry of another regime version (the one before this build's) is
   // refused, not reinterpreted.
   threw = false;
   try {
-    new CartridgeRepoServer({ ...sampleRegistry, registryVersion: 4 });
+    new CartridgeRepoServer({ ...sampleRegistry, registryVersion: 5 });
   } catch (e) {
     threw = true;
-    assert(e.message.includes('cartridge registry version') && e.message.includes('v5'), 'Should reject registry version 4 and name v5: ' + e.message);
+    assert(e.message.includes('cartridge registry version') && e.message.includes('v6'), 'Should reject registry version 5 and name v6: ' + e.message);
   }
-  assert(threw, 'Should throw for registry version 4');
+  assert(threw, 'Should throw for registry version 5');
 
   // Missing channels object
   threw = false;
   try {
-    new CartridgeRepoServer({schemaVersion: '9.0', registryVersion: 5, fabricRegistryUrl: 'https://fabric.test', registryUrl: 'https://test.example/cartridges'});
+    new CartridgeRepoServer({schemaVersion: '10.0', registryVersion: 6, fabricRegistryUrl: 'https://fabric.test', registryUrl: 'https://test.example/cartridges'});
   } catch (e) {
     threw = true;
     assert(e.message.includes('channels'), 'Should reject missing channels');
@@ -2348,7 +2317,7 @@ function test323_cartridgeRepoServerValidateRegistry() {
   // Missing one of the two required channels
   threw = false;
   try {
-    new CartridgeRepoServer({schemaVersion: '9.0', registryVersion: 5, fabricRegistryUrl: 'https://fabric.test', registryUrl: 'https://test.example/cartridges', channels: {release: {cartridges: {}}}});
+    new CartridgeRepoServer({schemaVersion: '10.0', registryVersion: 6, fabricRegistryUrl: 'https://fabric.test', registryUrl: 'https://test.example/cartridges', channels: {release: {cartridges: {}}}});
   } catch (e) {
     threw = true;
     assert(e.message.includes('nightly'), 'Should require nightly channel');
@@ -2647,7 +2616,7 @@ function test335_cartridgeRepoServerClientIntegration() {
   assert(cartridge.isSigned(), 'Cartridge should be signed');
   assert(cartridge.channel === 'release', 'Should report release channel');
   assert(cartridge.registryUrl === REGISTRY_URL, 'Should report registry URL');
-  assert(cartridge.buildForPlatform('darwin-arm64') !== null, 'Cartridge should have darwin-arm64 build');
+  assertEqual(cartridge.resolveForHost('darwin-arm64', 23).resolvedVersion, cartridge.version, 'Cartridge should have a darwin-arm64 build for manifest 23');
 
   // Client can get suggestions
   const capUrn = 'cap:in="media:document;ext=pdf";disbind;out="media:disbound-page;enc=utf8;list"';
@@ -2667,7 +2636,8 @@ function test335_cartridgeRepoServerClientIntegration() {
 // ============================================================================
 
 // Construct a cartridge whose versions/platform-builds are fully specified.
-// `versions` is given newest-first as [version, [[platform, format, pkgName], ...]];
+// `versions` is given newest-first as
+// [version, [[platform, format, pkgName, fabricManifestVersion], ...]];
 // `version` (the "latest" field) is set to the first entry. Mirrors the Rust
 // test helper cartridge_with_versions.
 function cartridgeWithVersions(id, versions) {
@@ -2679,8 +2649,9 @@ function cartridgeWithVersions(id, versions) {
       releaseDate: '2026-02-07',
       changelog: [],
       minAppVersion: '',
-      builds: builds.map(([plat, fmt, name]) => ({
+      builds: builds.map(([plat, fmt, name, manifest]) => ({
         platform: plat,
+        fabricManifestVersion: manifest,
         packages: [{
           name,
           sha256: 'deadbeef',
@@ -2715,15 +2686,15 @@ function cartridgeWithVersions(id, versions) {
 // TEST1849: latest version has a host build → Compatible, resolving to the latest version and that platform's native-format package.
 function test1849_resolveForHostCompatibleLatest() {
   const cartridge = cartridgeWithVersions('c', [
-    ['1.2.0', [['darwin-arm64', 'pkg', 'c-1.2.0.pkg'], ['linux-x86_64', 'deb', 'c-1.2.0.deb']]],
-    ['1.1.0', [['darwin-arm64', 'pkg', 'c-1.1.0.pkg']]],
+    ['1.2.0', [['darwin-arm64', 'pkg', 'c-1.2.0.pkg', 23], ['linux-x86_64', 'deb', 'c-1.2.0.deb', 23]]],
+    ['1.1.0', [['darwin-arm64', 'pkg', 'c-1.1.0.pkg', 23]]],
   ]);
 
-  const r = cartridge.resolveForHost('linux-x86_64');
+  const r = cartridge.resolveForHost('linux-x86_64', 23);
   assertEqual(r.status, CompatStatus.COMPATIBLE, 'latest with host build is Compatible');
   assertEqual(r.resolvedVersion, '1.2.0', 'resolves to the latest version');
-  assertEqual(r.resolvedPackage.name, 'c-1.2.0.deb', 'resolves to native-format package');
-  assertEqual(r.resolvedPackage.format, 'deb', 'package format is deb');
+  assertEqual(primaryPackage(r.resolvedBuild).name, 'c-1.2.0.deb', 'resolves to native-format package');
+  assertEqual(primaryPackage(r.resolvedBuild).format, 'deb', 'package format is deb');
   assert(r.reason === null, 'Compatible carries no reason');
   assertEqual(r.hostPlatform, 'linux-x86_64', 'host platform echoed back');
 }
@@ -2731,15 +2702,15 @@ function test1849_resolveForHostCompatibleLatest() {
 // TEST1850: the latest version lacks a host build but an older version has one → CompatibleOutdated, resolving to the older version with a reason naming both the latest and the resolved version.
 function test1850_resolveForHostCompatibleOutdated() {
   const cartridge = cartridgeWithVersions('c', [
-    ['1.3.0', [['darwin-arm64', 'pkg', 'c-1.3.0.pkg']]],
-    ['1.2.0', [['darwin-arm64', 'pkg', 'c-1.2.0.pkg'], ['linux-x86_64', 'deb', 'c-1.2.0.deb']]],
-    ['1.1.0', [['linux-x86_64', 'deb', 'c-1.1.0.deb']]],
+    ['1.3.0', [['darwin-arm64', 'pkg', 'c-1.3.0.pkg', 23]]],
+    ['1.2.0', [['darwin-arm64', 'pkg', 'c-1.2.0.pkg', 23], ['linux-x86_64', 'deb', 'c-1.2.0.deb', 23]]],
+    ['1.1.0', [['linux-x86_64', 'deb', 'c-1.1.0.deb', 23]]],
   ]);
 
-  const r = cartridge.resolveForHost('linux-x86_64');
+  const r = cartridge.resolveForHost('linux-x86_64', 23);
   assertEqual(r.status, CompatStatus.COMPATIBLE_OUTDATED, 'latest lacks host build → CompatibleOutdated');
   assertEqual(r.resolvedVersion, '1.2.0', 'newest-with-host-build is 1.2.0, not oldest 1.1.0');
-  assertEqual(r.resolvedPackage.name, 'c-1.2.0.deb', 'resolves to 1.2.0 deb package');
+  assertEqual(primaryPackage(r.resolvedBuild).name, 'c-1.2.0.deb', 'resolves to 1.2.0 deb package');
   assert(r.reason !== null, 'outdated carries a reason');
   assert(r.reason.includes('1.3.0'), `reason names the latest: ${r.reason}`);
   assert(r.reason.includes('1.2.0'), `reason names the resolved: ${r.reason}`);
@@ -2748,32 +2719,87 @@ function test1850_resolveForHostCompatibleOutdated() {
 // TEST1851: no version ships a host build → Incompatible, no resolved version/package, reason states the host platform.
 function test1851_resolveForHostIncompatible() {
   const cartridge = cartridgeWithVersions('c', [
-    ['1.2.0', [['darwin-arm64', 'pkg', 'c-1.2.0.pkg']]],
-    ['1.1.0', [['darwin-arm64', 'pkg', 'c-1.1.0.pkg']]],
+    ['1.2.0', [['darwin-arm64', 'pkg', 'c-1.2.0.pkg', 23]]],
+    ['1.1.0', [['darwin-arm64', 'pkg', 'c-1.1.0.pkg', 23]]],
   ]);
 
-  const r = cartridge.resolveForHost('windows-x86_64');
+  const r = cartridge.resolveForHost('windows-x86_64', 23);
   assertEqual(r.status, CompatStatus.INCOMPATIBLE, 'no host build → Incompatible');
   assert(r.resolvedVersion === null, 'no resolved version when Incompatible');
-  assert(r.resolvedPackage === null, 'no resolved package when Incompatible');
+  assert(r.resolvedBuild === null, 'no resolved build when Incompatible');
   assert(r.reason.includes('windows-x86_64'), `reason names the host platform: ${r.reason}`);
 }
 
-// TEST1852: a host build whose packages[] is empty AND has no legacy `package` ships no installer; resolution must SKIP it (not resolve to an un-downloadable version) and fall through to an older usable version.
+// TEST1852: a host build whose packages[] is empty ships no installer; resolution must SKIP it (not resolve to an un-downloadable version) and fall through to an older usable version.
 function test1852_resolveForHostSkipsBuildWithNoInstaller() {
   const cartridge = cartridgeWithVersions('c', [
-    ['2.0.0', [['linux-x86_64', 'deb', 'c-2.0.0.deb']]],
-    ['1.0.0', [['linux-x86_64', 'deb', 'c-1.0.0.deb']]],
+    ['2.0.0', [['linux-x86_64', 'deb', 'c-2.0.0.deb', 23]]],
+    ['1.0.0', [['linux-x86_64', 'deb', 'c-1.0.0.deb', 23]]],
   ]);
   // Make 2.0.0's linux build ship nothing installable.
   const v2 = cartridge.versions['2.0.0'];
   v2.builds[0].packages = [];
 
-  const r = cartridge.resolveForHost('linux-x86_64');
+  const r = cartridge.resolveForHost('linux-x86_64', 23);
   // 2.0.0 is skipped (no installer); newest USABLE host build is 1.0.0.
   assertEqual(r.status, CompatStatus.COMPATIBLE_OUTDATED, '2.0.0 skipped → CompatibleOutdated to 1.0.0');
   assertEqual(r.resolvedVersion, '1.0.0', 'resolves to the older usable version');
-  assertEqual(r.resolvedPackage.name, 'c-1.0.0.deb', 'resolves to 1.0.0 deb package');
+  assertEqual(primaryPackage(r.resolvedBuild).name, 'c-1.0.0.deb', 'resolves to 1.0.0 deb package');
+}
+
+// TEST7406: a host installs only a build for its own fabric manifest: the newest version built for another manifest is passed over for an older one built for the host's, and a host at the newer manifest takes the newest. A host never installs what it would refuse to attach.
+function test7406_resolveForHostPassesOverABuildForAnotherFabricManifest() {
+  const cartridge = cartridgeWithVersions('pdfcartridge', [
+    ['1.406.0', [['linux-x86_64', 'deb', 'pdfcartridge-1.406.0.deb', 23], ['darwin-arm64', 'pkg', 'pdfcartridge-1.406.0.pkg', 23]]],
+    ['1.405.1007', [['linux-x86_64', 'deb', 'pdfcartridge-1.405.1007.deb', 21], ['darwin-arm64', 'pkg', 'pdfcartridge-1.405.1007.pkg', 21]]],
+  ]);
+
+  const oldHost = cartridge.resolveForHost('linux-x86_64', 21);
+  assertEqual(oldHost.status, CompatStatus.COMPATIBLE_OUTDATED, 'a host at 21 is outdated');
+  assertEqual(oldHost.resolvedVersion, '1.405.1007', 'a host at 21 takes 1.405.1007');
+  assertEqual(oldHost.resolvedBuild.fabricManifestVersion, 21, 'the resolved build records manifest 21');
+  assertEqual(primaryPackage(oldHost.resolvedBuild).name, 'pdfcartridge-1.405.1007.deb', 'its deb is installed');
+  assertEqual(oldHost.reason, 'Latest 1.406.0 has no linux-x86_64 build for fabric manifest 21; newest for it is 1.405.1007', 'the reason names the manifest');
+
+  const newHost = cartridge.resolveForHost('linux-x86_64', 23);
+  assertEqual(newHost.status, CompatStatus.COMPATIBLE, 'a host at 23 is current');
+  assertEqual(newHost.resolvedVersion, '1.406.0', 'a host at 23 takes 1.406.0');
+  assertEqual(newHost.resolvedBuild.fabricManifestVersion, 23, 'the resolved build records manifest 23');
+}
+
+// TEST7407: when the platform's builds are all for other fabric manifests, nothing is installed and the reason names the host's manifest and the ones there are, each once, in the order the versions list them; a platform with no build says so.
+function test7407_resolveForHostInstallsNothingBuiltForAnotherManifest() {
+  const cartridge = cartridgeWithVersions('pdfcartridge', [
+    ['1.406.0', [['linux-x86_64', 'deb', 'pdfcartridge-1.406.0.deb', 23]]],
+    ['1.405.1007', [['linux-x86_64', 'deb', 'pdfcartridge-1.405.1007.deb', 21]]],
+    ['1.404.1005', [['linux-x86_64', 'deb', 'pdfcartridge-1.404.1005.deb', 21]]],
+  ]);
+
+  const r = cartridge.resolveForHost('linux-x86_64', 22);
+  assertEqual(r.status, CompatStatus.INCOMPATIBLE, 'a host at 22 installs nothing');
+  assert(r.resolvedVersion === null && r.resolvedBuild === null, 'nothing is resolved');
+  assertEqual(r.reason, 'No installable linux-x86_64 build of pdfcartridge for fabric manifest 22; its builds are for manifest 23, 21', 'the reason names the manifests there are');
+
+  const none = cartridge.resolveForHost('windows-x86_64', 23);
+  assertEqual(none.status, CompatStatus.INCOMPATIBLE, 'a platform with no build installs nothing');
+  assertEqual(none.reason, 'No installable windows-x86_64 build of pdfcartridge in any version', 'the reason says the platform has no build');
+}
+
+// TEST7408: a build that records no fabric manifest, or manifest 0, is refused, naming the cartridge, the version, the build and its platform.
+function test7408_aBuildWithoutAFabricManifestIsRefused() {
+  const packages = [{ name: 'c-1.2.3.deb', url: 'https://x/c-1.2.3.deb', sha256: 'aa', size: 1, format: 'deb' }];
+  const server = new CartridgeRepoServer(sampleRegistry);
+  assertThrowsMessage(
+    () => server.validateVersionData('release', 'pdfcartridge', '1.2.3', versionWithBuild({ platform: 'linux-x86_64', packages })),
+    'Cartridge pdfcartridge (release) v1.2.3: build[0] (linux-x86_64) declares no `fabricManifestVersion`',
+    'a build without a fabric manifest is refused by name'
+  );
+  assertThrowsMessage(
+    () => server.validateVersionData('release', 'pdfcartridge', '1.2.3', versionWithBuild({ platform: 'linux-x86_64', fabricManifestVersion: 0, packages })),
+    'Cartridge pdfcartridge (release) v1.2.3: build[0] (linux-x86_64) records fabric manifest 0, which names no manifest; a build is built against manifest 1 or later',
+    'a build at manifest 0 is refused by name'
+  );
+  server.validateVersionData('release', 'pdfcartridge', '1.2.3', versionWithBuild({ platform: 'linux-x86_64', fabricManifestVersion: 23, packages }));
 }
 
 // The data of version 1.2.3 of a cartridge with one build, `build`.
@@ -2785,6 +2811,7 @@ function versionWithBuild(build) {
 function test7400_buildWithoutPackagesIsRefusedWhateverPackageItCarries() {
   const build = {
     platform: 'linux-x86_64',
+    fabricManifestVersion: 23,
     package: { name: 'c-1.2.3.deb', url: 'https://x/c-1.2.3.deb', sha256: 'aa', size: 1 },
   };
   assert(primaryPackage(build) === null, 'the singular package is read by no one');
@@ -2800,6 +2827,7 @@ function test7400_buildWithoutPackagesIsRefusedWhateverPackageItCarries() {
 function test7401_buildWithEmptyPackagesIsRefused() {
   const build = {
     platform: 'darwin-arm64',
+    fabricManifestVersion: 23,
     packages: [],
     package: { name: 'c-1.2.3.pkg', url: 'https://x/c-1.2.3.pkg', sha256: 'aa', size: 1 },
   };
@@ -2816,6 +2844,7 @@ function test7401_buildWithEmptyPackagesIsRefused() {
 function test7402_buildWithPackagesAndPackageUsesPackages() {
   const build = {
     platform: 'linux-x86_64',
+    fabricManifestVersion: 23,
     package: { name: 'legacy.deb', url: 'https://x/legacy.deb', sha256: 'dead', size: 1 },
     packages: [
       { name: 'c.rpm', url: 'https://x/c.rpm', sha256: 'a', size: 2, format: 'rpm' },
@@ -2831,6 +2860,7 @@ function test7402_buildWithPackagesAndPackageUsesPackages() {
 function test7403_packageWithoutFormatIsRefused() {
   const build = {
     platform: 'linux-x86_64',
+    fabricManifestVersion: 23,
     packages: [{ name: 'c.deb', url: 'https://x/c.deb', sha256: 'a', size: 1 }],
   };
   const server = new CartridgeRepoServer(sampleRegistry);
@@ -3241,18 +3271,18 @@ async function test13005_aCartridgeRegistryIsReadThroughItsCharter() {
   const charter = { ...cartridgesCharterJSON(anchor), locations: { manifest: `${anchor}/catalogue/r{registry_version}.json` } };
   const manifest = (edit = () => {}) => {
     const m = {
-      schemaVersion: '9.0', registryVersion: 5, lastUpdated: '2026-10-24', registryUrl: anchor,
+      schemaVersion: '10.0', registryVersion: 6, lastUpdated: '2026-10-24', registryUrl: anchor,
       fabricRegistryUrl: 'https://registry.example/fabric',
       channels: { release: { cartridges: {} }, nightly: { cartridges: {} } },
     };
     edit(m);
     return m;
   };
-  const serving = (m, asked) => servingFetch({ [`${anchor}/charter.json`]: charter, [`${anchor}/catalogue/r5.json`]: m }, asked);
+  const serving = (m, asked) => servingFetch({ [`${anchor}/charter.json`]: charter, [`${anchor}/catalogue/r6.json`]: m }, asked);
   const asked = [];
   const client = new CartridgeRepoClient(3600, { fetch: serving(manifest(), asked) });
   assertEqual((await client.fetchRegistry(anchor)).length, 0, 'an empty registry');
-  assertEqual(asked.join(' '), `${anchor}/charter.json ${anchor}/catalogue/r5.json`,
+  assertEqual(asked.join(' '), `${anchor}/charter.json ${anchor}/catalogue/r6.json`,
     'the charter first, then the manifest where the charter says it is');
   assertEqual(client.charter(anchor).slug, CARTRIDGES_SLUG, 'the charter is kept by anchor');
   await refusedCharter(new CartridgeRepoClient(3600, { fetch: serving(manifest()) }).fetchRegistry('https://served.example/elsewhere'),
@@ -3272,7 +3302,7 @@ async function test13005_aCartridgeRegistryIsReadThroughItsCharter() {
 // the text served.
 function registryAnswering(manifest) {
   const anchor = 'https://served.example/cartridges';
-  const manifestUrl = `${anchor}/v5/manifest`;
+  const manifestUrl = `${anchor}/v6/manifest`;
   const charter = cartridgesCharterJSON(anchor);
   const fetch = async (url) => {
     const bare = url.split('?')[0];
@@ -3290,7 +3320,7 @@ function registryAnswering(manifest) {
 
 function emptyManifestOf(anchor) {
   return {
-    schemaVersion: '9.0', registryVersion: 5, lastUpdated: '2026-10-24', registryUrl: anchor,
+    schemaVersion: '10.0', registryVersion: 6, lastUpdated: '2026-10-24', registryUrl: anchor,
     fabricRegistryUrl: 'https://registry.example/fabric',
     channels: { release: { cartridges: {} }, nightly: { cartridges: {} } },
   };
@@ -3354,15 +3384,15 @@ async function test13010_aSlugIsOneRegistrys() {
   const first = 'https://first.example/cartridges';
   const second = 'https://second.example/cartridges';
   const manifest = (anchor) => ({
-    schemaVersion: '9.0', registryVersion: 5, lastUpdated: '2026-10-24', registryUrl: anchor,
+    schemaVersion: '10.0', registryVersion: 6, lastUpdated: '2026-10-24', registryUrl: anchor,
     fabricRegistryUrl: 'https://registry.example/fabric',
     channels: { release: { cartridges: {} }, nightly: { cartridges: {} } },
   });
   const served = (secondSlug) => ({
     [`${first}/charter.json`]: cartridgesCharterJSON(first, 'shared'),
-    [`${first}/v5/manifest`]: manifest(first),
+    [`${first}/v6/manifest`]: manifest(first),
     [`${second}/charter.json`]: cartridgesCharterJSON(second, secondSlug),
-    [`${second}/v5/manifest`]: manifest(second),
+    [`${second}/v6/manifest`]: manifest(second),
   });
   const client = new CartridgeRepoClient(3600, { fetch: servingFetch(served('shared')) });
   await client.fetchRegistry(first);
@@ -9207,7 +9237,6 @@ async function runTests() {
   console.log('\n--- cartridge_repo ---');
   runTest('TEST320: cartridge_info_construction', test320_cartridgeInfoConstruction);
   runTest('TEST321: cartridge_info_is_signed', test321_cartridgeInfoIsSigned);
-  runTest('TEST322: cartridge_info_build_for_platform', test322_cartridgeInfoBuildForPlatform);
   runTest('TEST323: cartridge_repo_server_validate_registry', test323_cartridgeRepoServerValidateRegistry);
   runTest('TEST324: cartridge_repo_server_transform_to_array', test324_cartridgeRepoServerTransformToArray);
   runTest('TEST325: cartridge_repo_server_get_cartridges', test325_cartridgeRepoServerGetCartridges);
@@ -9233,6 +9262,9 @@ async function runTests() {
   runTest('TEST7401: a_build_with_empty_packages_is_refused', test7401_buildWithEmptyPackagesIsRefused);
   runTest('TEST7402: a_build_with_packages_and_package_uses_packages', test7402_buildWithPackagesAndPackageUsesPackages);
   runTest('TEST7403: a_package_without_format_is_refused', test7403_packageWithoutFormatIsRefused);
+  runTest('TEST7406: resolve_for_host_passes_over_a_build_for_another_fabric_manifest', test7406_resolveForHostPassesOverABuildForAnotherFabricManifest);
+  runTest('TEST7407: resolve_for_host_installs_nothing_built_for_another_manifest', test7407_resolveForHostInstallsNothingBuiltForAnotherManifest);
+  runTest('TEST7408: a_build_without_a_fabric_manifest_is_refused', test7408_aBuildWithoutAFabricManifestIsRefused);
 
   // manifest.rs: TEST1872-TEST1874 (registry_url_from_build_env)
   console.log('\n--- manifest.rs (registry_url_from_build_env) ---');
