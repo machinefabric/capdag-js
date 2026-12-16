@@ -1928,6 +1928,21 @@ function test312_allUrnBuildersProduceValidUrns() {
   assert(parsedLlmGen !== null, 'llmGenerateTextUrn must be parseable');
 }
 
+// TEST7460: every capdag library reads the standard cap URNs capdag-go
+// writes: each one its fixture holds parses as a cap URN
+function test7460_everyLibraryReadsTheStandardCapUrnsGoWrites() {
+  const held = JSON.parse(fs.readFileSync(path.join(here, 'fixtures', 'standard_caps', 'go.json'), 'utf8'));
+  const names = Object.keys(held);
+  assert(names.length > 0, 'the fixture holds the standard caps capdag-go writes');
+  for (const name of names) {
+    try {
+      CapUrn.fromString(held[name]);
+    } catch (err) {
+      throw new Error(`the standard cap ${name} parses: ${held[name]}: ${err.message}`);
+    }
+  }
+}
+
 // ============================================================================
 // Additional JS-specific tests (media URN resolution, Cap JSON)
 // ============================================================================
@@ -9221,6 +9236,7 @@ async function runTests() {
   runTest('TEST309: model_availability_and_path_are_distinct', test309_modelAvailabilityAndPathAreDistinct);
   runTest('TEST310: llm_generate_text_urn', test310_llmGenerateTextUrn);
   runTest('TEST312: all_urn_builders_produce_valid_urns', test312_allUrnBuildersProduceValidUrns);
+  runTest('TEST7460: every_library_reads_the_standard_cap_urns_go_writes', test7460_everyLibraryReadsTheStandardCapUrnsGoWrites);
 
   // JS-specific tests (no Rust number)
   console.log('\n--- JS-specific ---');
