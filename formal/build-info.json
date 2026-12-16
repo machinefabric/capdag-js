@@ -1,12 +1,12 @@
 {
-  "build_key": "ad7439d3e8a8c4022e14588fc6110feeec285a622c1bc57e9ac9a2df892b4319",
+  "build_key": "28d679e417106e7f6ae56996048b5921668bae8a792a108973507d2111c8dd56",
   "lean_version": "4.34.1",
   "lean_githash": "5045d0056413266e57c625dcd7c365b10e377c52",
   "bir_version": 3,
   "adapter_version": 4,
   "lungo_version": "1.132.0",
   "runtime_abi": 3,
-  "worker_identity": "c65f8bb3915ea1e9ce7392b7f28b6073685f4a22d57304f9e36725a95d1d75b7",
+  "worker_identity": "24c7a1b6fe252fe8cb4c09f86af169d4d784700ecebadef1b55b676bcc409771",
   "input_digests": {
     "<package:lungo>/Lungo.lean": "907fc01dbbb840d774f0f22e2bf9af390d4ac57af2eca14b664034e2d13aba06",
     "<package:lungo>/Lungo/Async.lean": "5b5187ca9099ae0182b68f25078f48b8ae001497000392d662643e236c71642a",
@@ -33,10 +33,10 @@
     "<package:tagged_urn_formal>/TaggedUrn/Urn.lean": "6738702f276c103c5c680f9fae3994a80b4b1b354ba6878a22e5ae06ef8b3236",
     "<package:tagged_urn_formal>/lakefile.toml": "d84612abc4598b3b2ed8436aaa4ffe8f3b5cf85caf44866489a482be4e558501",
     "CapDAG/Bifaci/Credit.lean": "aca7f1c2904127a3b4c626fd5f366c4dd84dddc0348c68864d9871ac212723ad",
-    "CapDAG/Bifaci/Flow.lean": "9252bdf3800a983cc9419bf1d477b73e8295067414b7dbe507c62c771e7ec8bf",
+    "CapDAG/Bifaci/Flow.lean": "5cf33f6ed91b7ac0d0b9c7a12aa5d3f266a44b28057269548632342c61d53fd2",
     "CapDAG/Bifaci/Hold.lean": "0efe63fa45375568e77e0bca4876e6cf9f20ae581f1fe178e61cb44e42694b4f",
     "CapDAG/Bifaci/Laws/Credit.lean": "e8bd24a084bdb3355242148bdfc3d79b1c1e7846689d7902f6638f080ba2dd3b",
-    "CapDAG/Bifaci/Laws/Flow.lean": "894cdeaaf2d4c55cd3d5fd3490b606b51607ae578489400d8bb574e6c8abae99",
+    "CapDAG/Bifaci/Laws/Flow.lean": "c083c48326d2f15cc2f4c1776cd576294ed56477a18c3fe1342e93971d42bc7b",
     "CapDAG/Bifaci/Laws/Hold.lean": "59572b547a4de0ae9c8d8916969a0786f7ad637abf81838c8460831c7bf6da76",
     "CapDAG/Bifaci/Laws/Pools.lean": "dcff57786f8cafa72ef6869a69520dd7ae831843f017e46643b06c818c394828",
     "CapDAG/Bifaci/Laws/Request.lean": "887845dcfce21892f90414b32521b07bb95c85c4bf7117412477a73af3b42cd9",
@@ -63,9 +63,9 @@
   "project": ".",
   "link_directives": [],
   "output_digests": {
-    "assurance.json": "6961cf4731800aa8a40a92f086854d492b035b2925873c8e015c8feaedb78239",
-    "index.d.ts": "e0fe5982bdbe7fa4799c03f3473a632bbcea5d2ac526858b2a80d883cc481513",
-    "index.js": "b1ec79698f5c8e67d45d404fbbd3c42c513bc0c4434f199c248da2ebe470580c"
+    "assurance.json": "7ead8088b3234ef0687cff3f3d58646d007ab030675dc187704e79ababb87ad8",
+    "index.d.ts": "2eddc707a6ca4283878540f90548178ed84eba0faf394411f9985a6abbcf997a",
+    "index.js": "8a049c922a3b9429e055342c976b0ab761b372f9b2bc97221afdc4d93b5c635d"
   },
   "platform_products": [
     "program.wasm"
