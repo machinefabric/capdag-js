@@ -430,6 +430,60 @@ function test12832_aConstantHasOneText() {
   thrown(() => constantText(undefined), 'undefined');
 }
 
+// TEST7472: a quote that is never closed is refused saying so, and where it
+// was opened, whatever the quote was opening: a constant, a key in one, or a
+// machine reference. Quotes before it that do close, and an escaped quote
+// inside them, do not move it. The refusal stands where the quote does.
+function test7472_anUnclosedQuoteIsNamed() {
+  for (const [input, line, column] of [
+    ['(a="x) -> f -> b', 1, 4],
+    ['[(image, prompt="Alt text) -> describe -> alt]', 1, 17],
+    ['[a -> f -> b]\n[(k="done", p="say \\"hi\\" and) -> g -> c]', 2, 15],
+    ['(a={"k: 1}) -> f -> b', 1, 5],
+    ['x machine "ref', 1, 11],
+  ]) {
+    const error = refusedSyntax(input);
+    assert(isSyntax(error, SE.PARSE_ERROR), `${input}: ${error.stack}`);
+    assertEqual(error.details, `the quote opened at line ${line}, column ${column} is not closed`, input);
+    assertEqual(covered(input, error.location), '"', `${input}: the quote`);
+    assertEqual(error.location.start.line, line, `${input}: its line`);
+    assertEqual(error.location.start.column, column, `${input}: its column`);
+  }
+}
+
+// TEST7473: a quoted value is a JSON string, which holds no raw control
+// character, so one holding a line break is refused saying so, where the
+// quote opened, and how the break is written; so is a tab, and any other
+// control character, whatever the value is: a constant, a key in one, a
+// machine reference. A line break between tokens is no fault.
+function test7473_aRawLineBreakInAQuotedValueIsNamed() {
+  const holds = (line, column, held, escape) =>
+    `the quoted value opened at line ${line}, column ${column} holds ${held}, which a quoted value writes as ${escape}`;
+  for (const [input, details] of [
+    ['[photo -> jpeg2png -> image]\n[(image, prompt="Alt text\nin one sentence") -> describe -> alt]', holds(2, 17, 'a line break', '\\n')],
+    ['(a="x\r\ny") -> f -> b', holds(1, 4, 'a line break', '\\n')],
+    ['(a="x\ry") -> f -> b', holds(1, 4, 'a line break', '\\n')],
+    ['(a="x\ty") -> f -> b', holds(1, 4, 'a tab', '\\t')],
+    ['(a="x\u0001y") -> f -> b', holds(1, 4, 'the control character U+0001', '\\u0001')],
+    ['(a={"k\nx": 1}) -> f -> b', holds(1, 5, 'a line break', '\\n')],
+    ['x machine "a\nb"', holds(1, 11, 'a line break', '\\n')],
+  ]) {
+    const error = refusedSyntax(input);
+    assert(isSyntax(error, SE.PARSE_ERROR), `${input}: ${error.stack}`);
+    assertEqual(error.details, details, input);
+    assertEqual(covered(input, error.location), '"', `${input}: the quote`);
+  }
+  assertEqual(JSON.stringify(membersOf(oneWiring('(a=\n"x",\n b="y"\n) -> f -> c'))),
+    JSON.stringify([named('a', '="x"'), named('b', '="y"')]), 'breaks between tokens');
+}
+
+// TEST7474: a line break in a quoted value is written `\n`, and the value
+// holds the break.
+function test7474_anEscapedLineBreakIsKept() {
+  const wiring = oneWiring('[(image, prompt="Alt text\\nin one sentence") -> describe -> alt]');
+  assertEqual(wiring.sources[1].constant, 'Alt text\nin one sentence', 'the break is kept');
+}
+
 // ============================================================================
 // Notation end to end: named members, constants, taken outputs, sources and
 // sinks, step policy, the URN of a node, and the canonical form.
@@ -2948,6 +3002,9 @@ function runTests() {
   runTest('TEST12735: a_step_policy', test12735_aStepPolicy);
   runTest('TEST12736: what_the_text_alone_refuses', test12736_whatTheTextAloneRefuses);
   runTest('TEST12832: a_constant_has_one_text', test12832_aConstantHasOneText);
+  runTest('TEST7472: an_unclosed_quote_is_named', test7472_anUnclosedQuoteIsNamed);
+  runTest('TEST7473: a_raw_line_break_in_a_quoted_value_is_named', test7473_aRawLineBreakInAQuotedValueIsNamed);
+  runTest('TEST7474: an_escaped_line_break_is_kept', test7474_anEscapedLineBreakIsKept);
   runTest('TEST12737: a_named_member_binds_the_arg_it_names', test12737_aNamedMemberBindsTheArgItNames);
   runTest('TEST12738: a_constant_is_bound_and_validated', test12738_aConstantIsBoundAndValidated);
   runTest('TEST7354: a_constant_of_a_set_of_values_is_held_to_a_shapes_definition', test7354_aConstantOfASetOfValuesIsHeldToAShapesDefinition);

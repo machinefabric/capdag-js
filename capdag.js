@@ -8613,6 +8613,75 @@ function syntaxWiring(stmt, position) {
 }
 
 /**
+ * Where the code unit `offset` of `text` stands: its offset, and its line and
+ * column, both counted from 1, the column in characters. `\r\n`, `\n` and
+ * `\r` each end a line.
+ */
+function textPlace(text, offset) {
+  const before = text.slice(0, offset);
+  const lineStart = Math.max(before.lastIndexOf('\n'), before.lastIndexOf('\r')) + 1;
+  const breaks = (before.match(/\r\n|\n|\r/g) || []).length;
+  return { offset, line: breaks + 1, column: Array.from(before.slice(lineStart)).length + 1 };
+}
+
+/**
+ * What is wrong with the quoted value the grammar gave up in, at the code unit
+ * `position`, or null when it gave up outside every quoted value: the details
+ * of the refusal and the location of the quote that opened the value.
+ *
+ * Every quote in machine notation opens a quoted value, a JSON string or a cap
+ * URN's quoted value, which ends at the next quote no backslash escapes. A
+ * value still open where the text ends is never closed. A closed one the
+ * grammar gave up in holds what a JSON string cannot: a raw control
+ * character, a line break the likeliest. The grammar's own error says only
+ * which token it expected there, so a refusal says this instead.
+ */
+function quotedFault(text, position) {
+  let opened = null;
+  let escaped = false;
+  for (let offset = 0; offset < text.length; offset++) {
+    const c = text[offset];
+    if (opened === null) {
+      if (c === '"') opened = offset;
+    } else if (escaped) {
+      escaped = false;
+    } else if (c === '\\') {
+      escaped = true;
+    } else if (c === '"') {
+      if (opened <= position && position <= offset) return controlFault(text, opened, offset);
+      opened = null;
+    }
+  }
+  if (opened === null || position < opened) return null;
+  const quote = quoteLocation(text, opened);
+  return { details: `the quote opened at line ${quote.start.line}, column ${quote.start.column} is not closed`, location: quote };
+}
+
+/**
+ * What the quoted value from the quote at `opened` to the one at `closed`
+ * holds that a quoted value writes as an escape, or null when it holds none.
+ */
+function controlFault(text, opened, closed) {
+  const held = Array.from(text.slice(opened + 1, closed)).find(c => c.codePointAt(0) < 0x20);
+  if (held === undefined) return null;
+  const code = held.codePointAt(0);
+  const [what, escape] = held === '\n' || held === '\r' ? ['a line break', '\\n']
+    : held === '\t' ? ['a tab', '\\t']
+    : [`the control character U+${code.toString(16).toUpperCase().padStart(4, '0')}`, `\\u${code.toString(16).padStart(4, '0')}`];
+  const quote = quoteLocation(text, opened);
+  return {
+    details: `the quoted value opened at line ${quote.start.line}, column ${quote.start.column} holds ${what}, which a quoted value writes as ${escape}`,
+    location: quote,
+  };
+}
+
+/** The location of the quote at `offset` of `text`. */
+function quoteLocation(text, offset) {
+  const start = textPlace(text, offset);
+  return { start, end: { offset: offset + 1, line: start.line, column: start.column + 1 } };
+}
+
+/**
  * Read `input` into its statements, in the order written.
  *
  * Throws a MachineSyntaxError on text the grammar does not accept
@@ -8630,7 +8699,10 @@ function parseSyntax(input) {
   try {
     tree = machineParser.parse(input);
   } catch (error) {
-    throw syntaxError.parse(error.message, error.location || null);
+    if (!(error instanceof machineParser.SyntaxError)) throw error;
+    const fault = quotedFault(input, error.location.start.offset);
+    if (fault !== null) throw syntaxError.parse(fault.details, fault.location);
+    throw syntaxError.parse(error.message, error.location);
   }
   return tree.map((stmt, position) => {
     if (stmt.type === 'header') {
