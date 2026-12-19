@@ -5875,6 +5875,80 @@ async function test7182_cartridgeClaimsProveRefinements() {
   }
 }
 
+// Cartridges asked what a .txt is: prosecartridge claims prose, and
+// brokencartridge fails, as a cartridge that could not be started or whose
+// answer was an error does. Each is registered for its adapters.
+class TxtAdapterSource extends AdapterSource {
+  constructor(registered) {
+    super();
+    this.registered = registered.map(([cartridgeId, urn]) => [cartridgeId, MediaUrn.fromString(urn)]);
+  }
+
+  adaptersFor(candidates) {
+    const pairs = [];
+    const seen = new Set();
+    for (const [cartridgeId, adapterUrn] of this.registered) {
+      if (seen.has(cartridgeId) || !candidates.some(c => c.conformsTo(adapterUrn))) continue;
+      seen.add(cartridgeId);
+      pairs.push([cartridgeId, adapterUrn]);
+    }
+    return pairs;
+  }
+}
+
+class TxtInspectors extends CartridgeAdapterInvoker {
+  async invokeAdapterSelection(cartridgeId, filePath) {
+    if (cartridgeId === 'prosecartridge') return [TXT_FILE];
+    if (cartridgeId === 'brokencartridge') {
+      throw new FileMediaError(FileMediaErrorCodes.INSPECTION_FAILED,
+        `Content inspection failed for ${filePath}: it ended while starting`,
+        { path: filePath, reason: 'it ended while starting' });
+    }
+    throw new Error(`${cartridgeId} was not expected to be asked`);
+  }
+}
+
+// TEST1716: a file whose owning cartridge fails is not inspected: a .txt
+// whose lines match pip requirements' pattern, owned by a cartridge that
+// fails, is refused naming the cartridge and why, and is neither prose nor
+// pip requirements
+async function test1716_aFileWhoseInspectorFailsIsNotInspected() {
+  const registry = await warmMachineRegistry();
+  const dir = fileMediaTempDir();
+  try {
+    const filePath = writeFileIn(dir, 'requirements.txt', 'numpy>=1.26\n');
+    const adapters = new TxtAdapterSource([['brokencartridge', 'media:enc=utf8;ext=txt']]);
+    const error = await refusedDetection(detectFileMedia(filePath, registry, adapters, new TxtInspectors()),
+      FileMediaErrorCodes.NOT_INSPECTED, 'a file its inspector could not judge');
+    assertEqual(JSON.stringify(error.failures),
+      JSON.stringify([{ cartridge: 'brokencartridge', reason: 'it ended while starting' }]), 'the failure is named');
+    assertEqual(error.message,
+      `${filePath} could not be inspected: the cartridge 'brokencartridge' failed: it ended while starting`, 'what is said');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+// TEST1717: of two cartridges owning a file's candidates, one failing leaves
+// the file not inspected, naming that one only, and the other's claim decides
+// nothing
+async function test1717_oneFailingOwnerOfTwoLeavesTheFileNotInspected() {
+  const registry = await warmMachineRegistry();
+  const dir = fileMediaTempDir();
+  try {
+    const filePath = writeFileIn(dir, 'notes.txt', 'A line of text.\n');
+    const adapters = new TxtAdapterSource([
+      ['prosecartridge', 'media:enc=utf8;ext=txt;text=prose'],
+      ['brokencartridge', 'media:enc=utf8;ext=txt;text=pip-requirements'],
+    ]);
+    const error = await refusedDetection(detectFileMedia(filePath, registry, adapters, new TxtInspectors()),
+      FileMediaErrorCodes.NOT_INSPECTED, "prose's claim does not decide a file another owner could not judge");
+    assertSameList(error.failures.map(f => f.cartridge), ['brokencartridge'], 'only the cartridge that failed is named');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 // TEST7183: from its name alone, before its content is read, a file may be
 // any kind its extension names, and every one is listed: a .json may be any of
 // JSON's shapes, a .txt prose or pip requirements
@@ -9467,6 +9541,8 @@ async function runTests() {
   await runTest('TEST7180: offline_on_a_cold_cache_fails_naming_what_it_could_not_load', test7180_offlineOnAColdCacheFailsNamingWhatItCouldNotLoad);
   await runTest('TEST7181: common_extensions_are_their_file_types_without_adapters', test7181_commonExtensionsAreTheirFileTypesWithoutAdapters);
   await runTest('TEST7182: cartridge_claims_prove_refinements', test7182_cartridgeClaimsProveRefinements);
+  await runTest('TEST1716: a_file_whose_inspector_fails_is_not_inspected', test1716_aFileWhoseInspectorFailsIsNotInspected);
+  await runTest('TEST1717: one_failing_owner_of_two_leaves_the_file_not_inspected', test1717_oneFailingOwnerOfTwoLeavesTheFileNotInspected);
   await runTest('TEST7183: a_files_media_by_name_alone_is_every_kind_its_extension_names', test7183_aFilesMediaByNameAloneIsEveryKindItsExtensionNames);
   await runTest('TEST7184: validation_rules_prove_or_disprove_a_refinement', test7184_validationRulesProveOrDisproveARefinement);
   await runTest('TEST7331: file_types_of_an_extension_are_in_structural_order', test7331_fileTypesOfAnExtensionAreInStructuralOrder);
