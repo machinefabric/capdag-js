@@ -433,7 +433,8 @@ function test12832_aConstantHasOneText() {
 // TEST7472: a quote that is never closed is refused saying so, and where it
 // was opened, whatever the quote was opening: a constant, a key in one, or a
 // machine reference. Quotes before it that do close, and an escaped quote
-// inside them, do not move it. The refusal stands where the quote does.
+// inside them, do not move it; nor does a fault before it. The refusal stands
+// where the quote does.
 function test7472_anUnclosedQuoteIsNamed() {
   for (const [input, line, column] of [
     ['(a="x) -> f -> b', 1, 4],
@@ -441,6 +442,7 @@ function test7472_anUnclosedQuoteIsNamed() {
     ['[a -> f -> b]\n[(k="done", p="say \\"hi\\" and) -> g -> c]', 2, 15],
     ['(a={"k: 1}) -> f -> b', 1, 5],
     ['x machine "ref', 1, 11],
+    ['[a -> -> b]\n[(c="x) -> f -> d]', 2, 5],
   ]) {
     const error = refusedSyntax(input);
     assert(isSyntax(error, SE.PARSE_ERROR), `${input}: ${error.stack}`);
