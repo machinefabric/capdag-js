@@ -9027,8 +9027,8 @@ function test1453_planResponseParsers() {
         notation: '[n0 -> edge_1 -> n1]',
         label: 'Convert each',
         rank: 1,
-        profile: { source_media: ['media:document;ext=pdf'], target_media: ['media:enc=utf8;ext=txt;text=prose'], apexes: [], converged: false, diverged: false, in_roles: false },
-        cost: { cap_steps: 2, total_steps: 2, max_leg_depth: 0, near_side: 0, near_distance: 0, reach: 2 },
+        profile: { source_media: ['media:document;ext=pdf'], target_media: ['media:enc=utf8;ext=txt;text=prose'], apexes: [], converged: false, diverged: false },
+        cost: { cap_steps: 2, total_steps: 2, max_leg_depth: 0 },
       },
       {
         notation: '[(n0, n1) -> edge_0 -> n2]',
@@ -9040,9 +9040,8 @@ function test1453_planResponseParsers() {
           apexes: [{ media_urn: 'media:enc=utf8;page', mechanism: 2, depth: 1 }],
           converged: true,
           diverged: false,
-          in_roles: false,
         },
-        cost: { cap_steps: 3, total_steps: 4, max_leg_depth: 1, near_side: 1, near_distance: 2, reach: 2 },
+        cost: { cap_steps: 3, total_steps: 4, max_leg_depth: 1 },
       },
     ],
   });
@@ -9050,10 +9049,9 @@ function test1453_planResponseParsers() {
   assertEqual(candidates[0].rank, 0, 'sorted by rank');
   assertEqual(candidates[0].profile.apexes[0].mechanism, 'collect', 'proto mechanism decoded to knob value');
   assertEqual(candidates[0].profile.converged, true, 'converged carried');
-  assertEqual(candidates[0].profile.inRoles, false, 'in_roles carried');
-  assertEqual(candidates[0].cost.reach, 2, 'reach carried');
-  assertEqual(candidates[0].cost.nearSide, 1, 'near_side carried');
-  assertEqual(candidates[0].cost.nearDistance, 2, 'near_distance carried');
+  assertEqual(candidates[0].cost.capSteps, 3, 'cap_steps carried');
+  assertEqual(candidates[0].cost.totalSteps, 4, 'total_steps carried');
+  assertEqual(candidates[0].cost.maxLegDepth, 1, 'max_leg_depth carried');
 
   assertThrowsPlanState(
     () =>
@@ -9063,12 +9061,12 @@ function test1453_planResponseParsers() {
             notation: '[n0 -> edge_1 -> n1]',
             label: 'Convert each',
             rank: 0,
-            profile: { source_media: [], target_media: [], apexes: [], converged: false, diverged: false, in_roles: false },
-            cost: { cap_steps: 2, total_steps: 2, max_leg_depth: 0, near_side: 0, near_distance: 0 },
+            profile: { source_media: [], target_media: [], apexes: [], converged: false, diverged: false },
+            cost: { cap_steps: 2, total_steps: 2 },
           },
         ],
       }),
-    'a cost without reach must fail hard'
+    'a cost without max_leg_depth must fail hard'
   );
 
   assertThrowsPlanState(

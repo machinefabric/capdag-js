@@ -345,7 +345,6 @@ function parsePlanProfile(raw, context = 'profile') {
     ),
     converged: requireBoolean(record, 'converged', context),
     diverged: requireBoolean(record, 'diverged', context),
-    inRoles: requireBoolean(record, 'in_roles', context),
   });
 }
 
@@ -356,9 +355,6 @@ function parsePlanCost(raw, context = 'cost') {
     capSteps: requireNumber(record, 'cap_steps', context),
     totalSteps: requireNumber(record, 'total_steps', context),
     maxLegDepth: requireNumber(record, 'max_leg_depth', context),
-    nearSide: requireNumber(record, 'near_side', context),
-    nearDistance: requireNumber(record, 'near_distance', context),
-    reach: requireNumber(record, 'reach', context),
   });
 }
 
