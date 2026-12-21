@@ -662,6 +662,76 @@ export type Effect =
 export function effectType(): L.Type<Effect>;
 
 /**
+ * How plans are ranked: as each source alone would be (`intent`), by fewer caps (`shortest`), or by
+ * fewer steps (`cost`).
+ */
+export type RankPolicy =
+  | {
+      /** Lean's CapDAG.RankPolicy.intent. */
+      readonly kind: "intent";
+    }
+  | {
+      /** Lean's CapDAG.RankPolicy.shortest. */
+      readonly kind: "shortest";
+    }
+  | {
+      /** Lean's CapDAG.RankPolicy.cost. */
+      readonly kind: "cost";
+    }
+;
+/** The descriptor of CapDAG.RankPolicy: how its values cross the boundary. */
+export function rankPolicyType(): L.Type<RankPolicy>;
+
+/** What a request of several sources is read as: combining them, converting each, or neither. */
+export type Reading =
+  | {
+      /** Lean's CapDAG.Reading.combine. */
+      readonly kind: "combine";
+    }
+  | {
+      /** Lean's CapDAG.Reading.each. */
+      readonly kind: "each";
+    }
+  | {
+      /** Lean's CapDAG.Reading.neither. */
+      readonly kind: "neither";
+    }
+;
+/** The descriptor of CapDAG.Reading: how its values cross the boundary. */
+export function readingType(): L.Type<Reading>;
+
+/** What a plan is ranked by. */
+export interface PlanCost {
+  /** Lean's CapDAG.PlanCost.capSteps. */
+  readonly capSteps: bigint;
+  /** Lean's CapDAG.PlanCost.totalSteps. */
+  readonly totalSteps: bigint;
+  /** Lean's CapDAG.PlanCost.maxLegDepth. */
+  readonly maxLegDepth: bigint;
+  /** How near the plan's farthest output is to what was asked (`proposalNear`). */
+  readonly near: [bigint, bigint];
+  /** The most caps on a path from a source to an output: what one source passes through. */
+  readonly reach: bigint;
+  /** The plan combines its sources (it converged). */
+  readonly combined: boolean;
+}
+/** The descriptor of CapDAG.PlanCost: how its values cross the boundary. */
+export function planCostType(): L.Type<PlanCost>;
+
+/**
+ * Where a route stands in the order of routes before the order of paths: how near it ends to its
+ * target (`nearness`), then how many caps it takes.
+ */
+export interface RouteKey {
+  /** Lean's CapDAG.RouteKey.near. */
+  readonly near: [bigint, bigint];
+  /** Lean's CapDAG.RouteKey.caps. */
+  readonly caps: bigint;
+}
+/** The descriptor of CapDAG.RouteKey: how its values cross the boundary. */
+export function routeKeyType(): L.Type<RouteKey>;
+
+/**
  * A question about caps (`CapDAG.Query`, over handles). Made by the readings
  * below, never field by field: what a query leaves unknown is decided here,
  * in the model, not in each language.
@@ -1493,6 +1563,33 @@ export class CapdagFormal {
    */
   mayFlow(a: WfCap, b: WfCap): boolean;
   /**
+   * How near a plan's farthest output is to what was asked (`proposalNear`).
+   *
+   * Lean's CapDAG.Exec.planNear : List TaggedUrn.Exec.Wf → List TaggedUrn.Exec.Wf → Nat × Nat
+   */
+  planNear(targets: Array<Wf>, outputs: Array<Wf>): [bigint, bigint];
+  /**
+   * The plans' indices in the order a policy ranks them under the request's reading; plans equal
+   * in every key keep the order they are given in (`rankPlans`).
+   *
+   * Lean's CapDAG.Exec.planRank : CapDAG.RankPolicy → CapDAG.Reading → List CapDAG.PlanCost → List Nat
+   */
+  planRank(policy: RankPolicy, reading: Reading, cs: Array<PlanCost>): Array<bigint>;
+  /**
+   * What a request of several sources reads as: `roles` when one merge takes every source as it is,
+   * each on a required argument; otherwise from what each source reads (`requestReading`).
+   *
+   * Lean's CapDAG.Exec.planRequestReading : Bool → List CapDAG.Reading → CapDAG.Reading
+   */
+  planRequestReading(roles: boolean, rs: Array<Reading>): Reading;
+  /**
+   * What one source, taken as a sequence of its kind, reads for a target, from where its nearest
+   * route that gathers and its nearest that maps stand (`sourceReading`).
+   *
+   * Lean's CapDAG.Exec.planSourceReading : Option CapDAG.RouteKey → Option CapDAG.RouteKey → CapDAG.Reading
+   */
+  planSourceReading(gather: L.Option<RouteKey>, mapped: L.Option<RouteKey>): Reading;
+  /**
    * Is the registered cap guaranteed to be what the query asks for?
    *
    * Lean's CapDAG.Exec.queryAdmits : CapDAG.Exec.WfQuery → CapDAG.Exec.WfCap → Bool
@@ -1551,6 +1648,12 @@ export class CapdagFormal {
    * Lean's CapDAG.Exec.rankingKey : CapDAG.Exec.WfCap → CapDAG.Exec.WfCap → Nat × Nat
    */
   rankingKey(candidate: WfCap, request: WfCap): [bigint, bigint];
+  /**
+   * How near what a route gives ends to the target asked for (`nearness`).
+   *
+   * Lean's CapDAG.Exec.routeNearness : TaggedUrn.Exec.Wf → TaggedUrn.Exec.Wf → Nat × Nat
+   */
+  routeNearness(given: Wf, target: Wf): [bigint, bigint];
   /**
    * The indices of the routes to `target`, each its caps and what it gives, in
    * `routeOrder`: the nearest to what was asked first, then fewer caps, then the

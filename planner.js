@@ -104,7 +104,14 @@ const DivergenceLocation = makeKnob('divergenceLocation', [
   ['at-target', 3],
 ]);
 
-/** Axis K — how candidates are ranked. "intent" is the magic default. */
+/**
+ * Axis K — how the plans of several sources are ranked. "intent", the
+ * default, ranks them as each source alone would be: nearest to what was
+ * asked first, then those agreeing with what the sources read as (combining
+ * them, or converting each), then the fewest caps one source passes through,
+ * then the fewest caps in all. One source's plans are its routes in their
+ * order, and are not ranked.
+ */
 const RankPolicy = makeKnob('ranking', [
   ['intent', 0],
   ['shortest', 1],
@@ -338,6 +345,7 @@ function parsePlanProfile(raw, context = 'profile') {
     ),
     converged: requireBoolean(record, 'converged', context),
     diverged: requireBoolean(record, 'diverged', context),
+    inRoles: requireBoolean(record, 'in_roles', context),
   });
 }
 
@@ -348,7 +356,9 @@ function parsePlanCost(raw, context = 'cost') {
     capSteps: requireNumber(record, 'cap_steps', context),
     totalSteps: requireNumber(record, 'total_steps', context),
     maxLegDepth: requireNumber(record, 'max_leg_depth', context),
-    intentScore: requireNumber(record, 'intent_score', context),
+    nearSide: requireNumber(record, 'near_side', context),
+    nearDistance: requireNumber(record, 'near_distance', context),
+    reach: requireNumber(record, 'reach', context),
   });
 }
 
