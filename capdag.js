@@ -5482,20 +5482,22 @@ class CartridgeCompatibilityResolution {
    * @param {Object|null} [opts.resolvedBuild] - That version's build for this
    *   host (null when Incompatible); its primaryPackage is what the host
    *   installs.
-   * @param {string|null} [opts.reason] - Explanation when status is not Compatible.
-   * @param {string|null} [opts.passedOver] - Why the cartridge's newest
-   *   version is not the one resolved, set exactly when an older one is
-   *   (CompatibleOutdated): a host installing it says so. `reason` is this
-   *   and the version resolved.
+   * @param {string|null} [opts.reason] - What is said of it when status is not
+   *   Compatible: the version installed and why it is not the newest, or why
+   *   nothing is installed.
+   * @param {{version: string, reason: string}|null} [opts.newest] - The
+   *   cartridge's newest version, when it is not the one resolved, and what its
+   *   nearest build lacks, naming the version: set exactly when an older one is
+   *   resolved (CompatibleOutdated). A host that installs the older one says so.
    */
-  constructor({ status, hostPlatform, hostFabricManifestVersion, resolvedVersion = null, resolvedBuild = null, reason = null, passedOver = null }) {
+  constructor({ status, hostPlatform, hostFabricManifestVersion, resolvedVersion = null, resolvedBuild = null, reason = null, newest = null }) {
     this.status = status;
     this.hostPlatform = hostPlatform;
     this.hostFabricManifestVersion = hostFabricManifestVersion;
     this.resolvedVersion = resolvedVersion;
     this.resolvedBuild = resolvedBuild;
     this.reason = reason;
-    this.passedOver = passedOver;
+    this.newest = newest;
   }
 }
 
@@ -5624,12 +5626,12 @@ class CartridgeInfo {
    * glibc for, so it never installs a build it would refuse or could not
    * start. The decision is the proved model's
    * (CapDAG.Registry.Install.resolve):
-   *   - the version found IS the latest (`this.version`) → Compatible
-   *   - it is older than the latest → CompatibleOutdated, saying why the
-   *     latest is passed over
-   *   - none holds one → Incompatible, saying whether the newest build for the
-   *     host needs a newer glibc, or the platform has no installable build at
-   *     all, or only builds for other manifests, and naming those
+   *   - the version found IS the latest (the first of `availableVersions`) → Compatible
+   *   - it is older than the latest → CompatibleOutdated, naming the latest and
+   *     what its nearest build lacks
+   *   - none holds one → Incompatible, by what the nearest build of all lacks:
+   *     the platform has none this host installs from, or only for other
+   *     manifests, naming them, or each needs a newer glibc, naming the least
    *
    * A build that records no fabric manifest is read as built for 0, a
    * version no host is built against: validation refuses such a build in a
@@ -5638,8 +5640,8 @@ class CartridgeInfo {
    * Mirrors CartridgeInfo::resolve_for_host.
    *
    * @param {string} hostPlatform - Normally `hostPlatform()`.
-   * @param {string|null} hostGlibc - The system's glibc ("2.36"); null where
-   *   it has none.
+   * @param {string|null} hostGlibc - The system's glibc ("2.36"); null for a
+   *   system that is not Linux.
    * @param {number} hostFabricManifestVersion - The fabric manifest version
    *   the host is built against.
    * @returns {CartridgeCompatibilityResolution}
@@ -5648,7 +5650,9 @@ class CartridgeInfo {
     if (!Number.isInteger(hostFabricManifestVersion) || hostFabricManifestVersion < 0) {
       throw new Error(`resolveForHost: hostFabricManifestVersion must be a non-negative integer, got ${hostFabricManifestVersion}`);
     }
-    const latest = this.version;
+    if (hostPlatform.startsWith('linux-') && hostGlibc === null) {
+      throw new Error('resolveForHost: a Linux host names its glibc: whether a build runs on it is never guessed');
+    }
     const listed = this.availableVersions
       .filter(ver => this.versions[ver])
       .map(ver => ({
@@ -5660,38 +5664,50 @@ class CartridgeInfo {
           needs: modelGlibc(b.glibc),
         })),
       }));
-    const choice = model.resolve(latest, listed, hostPlatform, BigInt(hostFabricManifestVersion), modelGlibc(hostGlibc));
-    const has = hostGlibc === null ? 'this system has no glibc' : `this system has ${hostGlibc}`;
-    const resolved = (status, version, passedOver) => {
+    const choice = model.resolve(listed, hostPlatform, BigInt(hostFabricManifestVersion), modelGlibc(hostGlibc));
+    const resolved = (status, version, newest) => {
       const build = this.buildForHost(version, hostPlatform, hostGlibc, hostFabricManifestVersion);
       if (!build) {
         throw new Error(`BUG: the install model chose ${this.id} v${version}, which holds no installable ${hostPlatform} build for fabric manifest ${hostFabricManifestVersion}`);
       }
       return new CartridgeCompatibilityResolution({
-        status, hostPlatform, hostFabricManifestVersion, resolvedVersion: version, resolvedBuild: build, passedOver,
-        reason: passedOver === null ? null : `${passedOver}; ${version} is the newest that runs here`,
+        status, hostPlatform, hostFabricManifestVersion, resolvedVersion: version, resolvedBuild: build, newest,
+        reason: newest === null ? null : `${this.id} ${version}, not the newest: ${newest.reason}`,
       });
     };
-    const nothing = (reason) => new CartridgeCompatibilityResolution({
-      status: CompatStatus.INCOMPATIBLE, hostPlatform, hostFabricManifestVersion,
-      resolvedVersion: null, resolvedBuild: null, reason,
-    });
+    const lacks = (newest, why) => {
+      switch (why.kind) {
+        case 'noBuild':
+          return `${newest} has no build for ${hostPlatform} that this host installs`;
+        case 'otherManifests':
+          return `${newest} is for fabric manifest ${why.manifests.join(', ')}, and this host has ${hostFabricManifestVersion}`;
+        default:
+          return `${newest} needs glibc ${glibcName(why.least)} or later, and this system has ${hostGlibc}`;
+      }
+    };
+    const nothing = (why) => {
+      switch (why.kind) {
+        case 'noBuild':
+          return `no version of ${this.id} has a build for ${hostPlatform} that this host installs`;
+        case 'otherManifests':
+          return `no version of ${this.id} runs here: its builds for ${hostPlatform} are for fabric manifest ${why.manifests.join(', ')}, and this host has ${hostFabricManifestVersion}`;
+        default:
+          return `no version of ${this.id} runs here: the least any needs is glibc ${glibcName(why.least)}, and this system has ${hostGlibc}`;
+      }
+    };
     switch (choice.kind) {
       case 'current':
         return resolved(CompatStatus.COMPATIBLE, choice.version, null);
       case 'outdated':
         return resolved(CompatStatus.COMPATIBLE_OUTDATED, choice.version,
-          `${this.id} ${latest}, the newest, ` + (choice.why.kind === 'needs'
-            ? `needs glibc ${glibcName(choice.why.glibc)} and ${has}`
-            : `has no ${hostPlatform} build for fabric manifest ${hostFabricManifestVersion}`));
-      case 'needsNewer':
-        return nothing(`${this.id} ${choice.version} needs glibc ${glibcName(choice.glibc)} and ${has}, and no older version runs here`);
-      case 'noPlatform':
-        return nothing(`No installable ${hostPlatform} build of ${this.id} in any version`);
-      case 'otherManifests':
-        return nothing(`No installable ${hostPlatform} build of ${this.id} for fabric manifest ${hostFabricManifestVersion}; its builds are for manifest ${choice.manifests.join(', ')}`);
+          { version: choice.newest, reason: lacks(choice.newest, choice.why) });
+      case 'nothing':
+        return new CartridgeCompatibilityResolution({
+          status: CompatStatus.INCOMPATIBLE, hostPlatform, hostFabricManifestVersion,
+          resolvedVersion: null, resolvedBuild: null, reason: nothing(choice.why),
+        });
       default:
-        throw new Error(`BUG: the model's Choice has five constructors, not ${choice.kind}`);
+        throw new Error(`BUG: the model's Choice has three constructors, not ${choice.kind}`);
     }
   }
 }

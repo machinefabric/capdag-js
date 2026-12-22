@@ -49,10 +49,10 @@
     "CapDAG/PlanRank.lean": "f7c9b7bc3eb708164be5b966429f4d1cbb5c352bcd2a581f78ca74fa7e2b4a33",
     "CapDAG/Query.lean": "d7c06a739ba7150ce1b97f10c00b01404a9c6aa9cd2d97ecc2c2438da6d97748",
     "CapDAG/Ranking.lean": "bc91e49b36aa687a2eaa72164ed4c9040e759b3a31f3a705b57932a584f8abf5",
-    "CapDAG/Registry/Install.lean": "f258dee99320109930d754eb7444a9fb4cb47e0d1898d0e52b482d5bf980b806",
-    "CapDAG/Registry/Laws/Install.lean": "dfee40925a4939909578118ac1d858cd868234f65f4b9ae5828784753f781cb1",
-    "CapDAG/Registry/Laws/Runs.lean": "3e3bf1c27bb62fd4187a360d17fdcbca2481ba4b1ab2086b2632c31da1cac8cb",
-    "CapDAG/Registry/Runs.lean": "b58ae83b52deb25697636242d4691374c8688f13844ef7e4d4388a2c29deaf07",
+    "CapDAG/Registry/Install.lean": "cdebf17c29d5eb4471f6e4a45e8167c50e4525c1545dd3941836b4943be60303",
+    "CapDAG/Registry/Laws/Install.lean": "f070214d37665a6ade859349263babc2fbf24d84efdcbc9f6eab60ef11bb40fb",
+    "CapDAG/Registry/Laws/Runs.lean": "2430c8901a58ac0bcdbaae49bd2f2a8970d1591c8e581a468300a57760b2177a",
+    "CapDAG/Registry/Runs.lean": "354f065063ca2298d53a227b786758625f1809b6d0fa62f6087ae5aa3555b2cf",
     "CapDAG/Route.lean": "480055d187d89b8e4316d9ca45c3decca01fc5ec3372313edcc2a40a32a7c907",
     "CapDAG/RouteOrder.lean": "4e54ccc7fb092d32c171a956a045b1c996292ca2e35bd0249c88b0d81265b7fd",
     "CapDAG/Run/Control.lean": "b56e932478efc0d7eae48d1e5dc2a6d1032ecbe649ee70501d8ed243dc92e852",
@@ -66,9 +66,9 @@
   "project": ".",
   "link_directives": [],
   "output_digests": {
-    "assurance.json": "f1c32b87a8d117c912dd095f76edf47e636cb7154c418082c34c9c76006b5630",
-    "index.d.ts": "badefac0c11a02196694406d8d6e3ca9ce7a4765eb6e2a76f1388037722ba483",
-    "index.js": "388a093dab19360bbc7ce03f3da4cc773cdd45f3d7c0c3653f1cb1165e8f1279"
+    "assurance.json": "b21e822f9beeea7cfd4a1f06c9809c05e379507970312a0492bc13abaab78512",
+    "index.d.ts": "f58b078fdef9621712723a3a44cc09db49875db865371ac8d3b2a864a0720b9a",
+    "index.js": "a277cfec1f33bd391d4f2fec0077a751487bd03863614feb945a26e34490961b"
   },
   "platform_products": [
     "program.wasm"

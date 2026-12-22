@@ -2775,7 +2775,7 @@ function test7406_resolveForHostPassesOverABuildForAnotherFabricManifest() {
   assertEqual(oldHost.resolvedVersion, '1.405.1007', 'a host at 21 takes 1.405.1007');
   assertEqual(oldHost.resolvedBuild.fabricManifestVersion, 21, 'the resolved build records manifest 21');
   assertEqual(primaryPackage(oldHost.resolvedBuild).name, 'pdfcartridge-1.405.1007.deb', 'its deb is installed');
-  assertEqual(oldHost.reason, 'pdfcartridge 1.406.0, the newest, has no linux-x86_64 build for fabric manifest 21; 1.405.1007 is the newest that runs here', 'the reason names the manifest');
+  assertEqual(oldHost.reason, 'pdfcartridge 1.405.1007, not the newest: 1.406.0 is for fabric manifest 23, and this host has 21', 'the reason names the manifest');
 
   const newHost = cartridge.resolveForHost('linux-x86_64', '2.41', 23);
   assertEqual(newHost.status, CompatStatus.COMPATIBLE, 'a host at 23 is current');
@@ -2794,40 +2794,55 @@ function test7407_resolveForHostInstallsNothingBuiltForAnotherManifest() {
   const r = cartridge.resolveForHost('linux-x86_64', '2.41', 22);
   assertEqual(r.status, CompatStatus.INCOMPATIBLE, 'a host at 22 installs nothing');
   assert(r.resolvedVersion === null && r.resolvedBuild === null, 'nothing is resolved');
-  assertEqual(r.reason, 'No installable linux-x86_64 build of pdfcartridge for fabric manifest 22; its builds are for manifest 23, 21', 'the reason names the manifests there are');
+  assertEqual(r.reason, 'no version of pdfcartridge runs here: its builds for linux-x86_64 are for fabric manifest 23, 21, and this host has 22', 'the reason names the manifests there are');
 
   const none = cartridge.resolveForHost('windows-x86_64', '2.41', 23);
   assertEqual(none.status, CompatStatus.INCOMPATIBLE, 'a platform with no build installs nothing');
-  assertEqual(none.reason, 'No installable windows-x86_64 build of pdfcartridge in any version', 'the reason says the platform has no build');
+  assertEqual(none.reason, 'no version of pdfcartridge has a build for windows-x86_64 that this host installs', 'the reason says the platform has no build');
 }
 
-// TEST7461: a host installs only a build its system has the glibc for. The newest version that needs a newer one is passed over for an older one that runs, saying what the newest needs and what the system has; when none runs, nothing is installed and the reason names the newest and its glibc; a system with that glibc takes the newest.
+// TEST7461: a host installs only a build its system has the glibc for. The newest version that needs a newer one is passed over for an older one that runs, naming both, what the newest needs and what the system has; when none runs, nothing is installed and the reason names the least any version needs; a system with the newest's glibc takes the newest.
 function test7461_resolveForHostInstallsWhatTheSystemsGlibcRuns() {
   const cartridge = cartridgeWithVersions('pdfcartridge', [
     ['1.409.1021', [['linux-x86_64', 'deb', 'pdfcartridge-1.409.1021.deb', 23]]],
     ['1.405.1007', [['linux-x86_64', 'deb', 'pdfcartridge-1.405.1007.deb', 23]]],
+    ['1.404.1005', [['linux-x86_64', 'deb', 'pdfcartridge-1.404.1005.deb', 23]]],
   ]);
-  cartridge.versions['1.409.1021'].builds[0].glibc = '2.43';
+  for (const [version, glibc] of [['1.409.1021', '2.43'], ['1.405.1007', '2.35'], ['1.404.1005', '2.36']]) {
+    cartridge.versions[version].builds[0].glibc = glibc;
+  }
 
   const newest = cartridge.resolveForHost('linux-x86_64', '2.43', 23);
   assertEqual(newest.status, CompatStatus.COMPATIBLE, 'a system with 2.43 is current');
   assertEqual(newest.resolvedVersion, '1.409.1021', 'it takes the newest');
-  assert(newest.reason === null && newest.passedOver === null, 'nothing is passed over');
+  assert(newest.reason === null && newest.newest === null, 'nothing is passed over');
 
-  const older = cartridge.resolveForHost('linux-x86_64', '2.41', 23);
-  assertEqual(older.status, CompatStatus.COMPATIBLE_OUTDATED, 'a system with 2.41 is outdated');
-  assertEqual(older.resolvedVersion, '1.405.1007', 'it takes the older version');
-  assertEqual(primaryPackage(older.resolvedBuild).name, 'pdfcartridge-1.405.1007.deb', 'its deb is installed');
-  assertEqual(older.passedOver, 'pdfcartridge 1.409.1021, the newest, needs glibc 2.43 and this system has 2.41', 'why the newest is passed over');
-  assertEqual(older.reason, 'pdfcartridge 1.409.1021, the newest, needs glibc 2.43 and this system has 2.41; 1.405.1007 is the newest that runs here', 'the reason names both versions');
-
-  // 2.9 is older than 2.34: releases are numbers, not text.
-  for (const [glibc, has] of [['2.31', 'this system has 2.31'], ['2.9', 'this system has 2.9'], [null, 'this system has no glibc']]) {
-    const none = cartridge.resolveForHost('linux-x86_64', glibc, 23);
-    assertEqual(none.status, CompatStatus.INCOMPATIBLE, `${has}: nothing runs`);
-    assert(none.resolvedVersion === null && none.resolvedBuild === null, `${has}: nothing is resolved`);
-    assertEqual(none.reason, `pdfcartridge 1.409.1021 needs glibc 2.43 and ${has}, and no older version runs here`, 'the reason names the newest and its glibc');
+  // 2.35 runs a build that needs 2.35.
+  for (const has of ['2.41', '2.35']) {
+    const older = cartridge.resolveForHost('linux-x86_64', has, 23);
+    assertEqual(older.status, CompatStatus.COMPATIBLE_OUTDATED, `a system with ${has} is outdated`);
+    assertEqual(older.resolvedVersion, '1.405.1007', 'it takes the older version');
+    assertEqual(primaryPackage(older.resolvedBuild).name, 'pdfcartridge-1.405.1007.deb', 'its deb is installed');
+    const reason = `1.409.1021 needs glibc 2.43 or later, and this system has ${has}`;
+    assertEqual(older.reason, `pdfcartridge 1.405.1007, not the newest: ${reason}`, 'the reason names both versions');
+    assertEqual(older.newest.version, '1.409.1021', 'the newest is named');
+    assertEqual(older.newest.reason, reason, 'and why it is passed over');
   }
+
+  // 2.9 is older than 2.35: releases are numbers, not text.
+  for (const has of ['2.31', '2.9']) {
+    const none = cartridge.resolveForHost('linux-x86_64', has, 23);
+    assertEqual(none.status, CompatStatus.INCOMPATIBLE, `nothing runs on ${has}`);
+    assert(none.resolvedVersion === null && none.resolvedBuild === null && none.newest === null, 'nothing is resolved');
+    assertEqual(none.reason, `no version of pdfcartridge runs here: the least any needs is glibc 2.35, and this system has ${has}`, 'the reason names the least');
+  }
+
+  // Whether a build runs on a Linux system whose glibc is not known is never guessed.
+  assertThrowsMessage(
+    () => cartridge.resolveForHost('linux-x86_64', null, 23),
+    'resolveForHost: a Linux host names its glibc: whether a build runs on it is never guessed',
+    'a Linux host with no glibc is refused'
+  );
 }
 
 // TEST7462: every Linux build declares the newest glibc it asks for, and no other build does: either is refused, naming the cartridge, the version, the build and its platform, and so is one that is no release.

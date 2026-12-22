@@ -796,42 +796,29 @@ export function glibcType(): L.Type<Glibc>;
 /** What a host installs of a cartridge. */
 export type Choice =
   | {
-      /** This version, the cartridge's latest. */
+      /** This version, the newest listed. */
       readonly kind: "current";
       /** The field `version` of Lean's CapDAG.Registry.Install.Choice.current. */
       readonly version: string;
     }
   | {
-      /** This version, older than the latest, and why the latest is passed over. */
+      /** This version, older than the newest listed, and what the newest lacks. */
       readonly kind: "outdated";
       /** The field `version` of Lean's CapDAG.Registry.Install.Choice.outdated. */
       readonly version: string;
+      /** The field `newest` of Lean's CapDAG.Registry.Install.Choice.outdated. */
+      readonly newest: string;
       /** The field `why` of Lean's CapDAG.Registry.Install.Choice.outdated. */
-      readonly why: Passed;
+      readonly why: Miss;
     }
   | {
       /**
-       * Nothing: no build for this host runs on its system, and this version, the
-       * newest that has one, needs this glibc.
+       * Nothing: no version listed has a build that fits, by the nearest miss of
+       * all of them.
        */
-      readonly kind: "needsNewer";
-      /** The field `version` of Lean's CapDAG.Registry.Install.Choice.needsNewer. */
-      readonly version: string;
-      /** The field `glibc` of Lean's CapDAG.Registry.Install.Choice.needsNewer. */
-      readonly glibc: Glibc;
-    }
-  | {
-      /** Nothing: no version has an installable build for the platform. */
-      readonly kind: "noPlatform";
-    }
-  | {
-      /**
-       * Nothing: the platform's installable builds are all for these other
-       * manifests.
-       */
-      readonly kind: "otherManifests";
-      /** The field `manifests` of Lean's CapDAG.Registry.Install.Choice.otherManifests. */
-      readonly manifests: Array<bigint>;
+      readonly kind: "nothing";
+      /** The field `why` of Lean's CapDAG.Registry.Install.Choice.nothing. */
+      readonly why: Miss;
     }
 ;
 /** The descriptor of CapDAG.Registry.Install.Choice: how its values cross the boundary. */
@@ -1096,21 +1083,30 @@ export interface Build {
 /** The descriptor of CapDAG.Registry.Install.Build: how its values cross the boundary. */
 export function buildType(): L.Type<Build>;
 
-/** Why a cartridge's latest version is not the one a host installs. */
-export type Passed =
+/** How near builds came to fitting a host: what the nearest of them lacks. */
+export type Miss =
   | {
-      /** It has no installable build for the host's platform at its manifest. */
+      /** None is installable and for the host's platform. */
       readonly kind: "noBuild";
     }
   | {
-      /** Its build for this host needs this glibc, which the system does not have. */
-      readonly kind: "needs";
-      /** The field `glibc` of Lean's CapDAG.Registry.Install.Passed.needs. */
-      readonly glibc: Glibc;
+      /** Those that are, are all for these other manifests. */
+      readonly kind: "otherManifests";
+      /** The field `manifests` of Lean's CapDAG.Registry.Install.Miss.otherManifests. */
+      readonly manifests: Array<bigint>;
+    }
+  | {
+      /**
+       * Those for the host's own manifest each need a newer glibc than the system
+       * has, this one at the least.
+       */
+      readonly kind: "needsGlibc";
+      /** The field `least` of Lean's CapDAG.Registry.Install.Miss.needsGlibc. */
+      readonly least: Glibc;
     }
 ;
-/** The descriptor of CapDAG.Registry.Install.Passed: how its values cross the boundary. */
-export function passedType(): L.Type<Passed>;
+/** The descriptor of CapDAG.Registry.Install.Miss: how its values cross the boundary. */
+export function missType(): L.Type<Miss>;
 
 /** What the runtime does. */
 export type RunAct =
@@ -1749,12 +1745,12 @@ export class CapdagFormal {
   withinComplete(stated: Wf, output: Wf): boolean;
   /**
    * What a host on `platform` at fabric manifest `manifest`, whose system has
-   * the glibc `has`, installs of a cartridge whose latest version is `latest`
-   * and whose versions, newest first, are `versions`.
+   * the glibc `has`, installs of a cartridge whose versions, newest first, are
+   * `versions`.
    *
-   * Lean's CapDAG.Registry.Install.resolve : String →   List CapDAG.Registry.Install.Listed →     String → Nat → Option CapDAG.Registry.Runs.Glibc → CapDAG.Registry.Install.Choice
+   * Lean's CapDAG.Registry.Install.resolve : List CapDAG.Registry.Install.Listed → String → Nat → Option CapDAG.Registry.Runs.Glibc → CapDAG.Registry.Install.Choice
    */
-  resolve(latest: string, versions: Array<Listed>, platform: string, manifest: bigint, has: L.Option<Glibc>): Choice;
+  resolve(versions: Array<Listed>, platform: string, manifest: bigint, has: L.Option<Glibc>): Choice;
   /**
    * Whether a system runs a build. `needs` is the newest glibc the build asks
    * for, `none` for one that asks for none (a build for another operating
