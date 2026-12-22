@@ -1149,10 +1149,29 @@ export function listedType() {
   );
 }
 
+/** Describes CapDAG.Registry.Runs.Glibc for polymorphic functions. */
+export function glibcType() {
+  return new L.Type(
+    L.inductiveExpr(39),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Runs.Glibc");
+      w.u32(0);
+      L.NAT.encode(w, v.major);
+      L.NAT.encode(w, v.minor);
+      L.NAT.encode(w, v.patch);
+    },
+    (r) => {
+      const c = r.u32();
+      if (c !== 0) throw new L.MalformedError(`constructor index ${c} of CapDAG.Registry.Runs.Glibc`);
+      return ({ major: L.NAT.decode(r), minor: L.NAT.decode(r), patch: L.NAT.decode(r) });
+    },
+  );
+}
+
 /** Describes CapDAG.Registry.Install.Choice for polymorphic functions. */
 export function choiceType() {
   return new L.Type(
-    L.inductiveExpr(39),
+    L.inductiveExpr(40),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Install.Choice");
       switch (v.kind) {
@@ -1163,12 +1182,18 @@ export function choiceType() {
         case "outdated":
           w.u32(1);
           L.STRING.encode(w, v.version);
+          passedType().encode(w, v.why);
+          return;
+        case "needsNewer":
+          w.u32(2);
+          L.STRING.encode(w, v.version);
+          glibcType().encode(w, v.glibc);
           return;
         case "noPlatform":
-          w.u32(2);
+          w.u32(3);
           return;
         case "otherManifests":
-          w.u32(3);
+          w.u32(4);
           L.list(L.NAT).encode(w, v.manifests);
           return;
         default:
@@ -1179,9 +1204,10 @@ export function choiceType() {
       const c = r.u32();
       switch (c) {
         case 0: return ({ kind: "current", version: L.STRING.decode(r) });
-        case 1: return ({ kind: "outdated", version: L.STRING.decode(r) });
-        case 2: return ({ kind: "noPlatform" });
-        case 3: return ({ kind: "otherManifests", manifests: L.list(L.NAT).decode(r) });
+        case 1: return ({ kind: "outdated", version: L.STRING.decode(r), why: passedType().decode(r) });
+        case 2: return ({ kind: "needsNewer", version: L.STRING.decode(r), glibc: glibcType().decode(r) });
+        case 3: return ({ kind: "noPlatform" });
+        case 4: return ({ kind: "otherManifests", manifests: L.list(L.NAT).decode(r) });
         default: throw new L.MalformedError(`constructor index ${c} of CapDAG.Registry.Install.Choice`);
       }
     },
@@ -1191,7 +1217,7 @@ export function choiceType() {
 /** Describes CapDAG.Run.Control.RunPhase for polymorphic functions. */
 export function runPhaseType() {
   return new L.Type(
-    L.inductiveExpr(40),
+    L.inductiveExpr(41),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Control.RunPhase");
       switch (v.kind) {
@@ -1227,7 +1253,7 @@ export function runPhaseType() {
 /** Describes CapDAG.Run.Control.RunOutcome for polymorphic functions. */
 export function runOutcomeType() {
   return new L.Type(
-    L.inductiveExpr(41),
+    L.inductiveExpr(42),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Control.RunOutcome");
       switch (v.kind) {
@@ -1267,7 +1293,7 @@ export function runOutcomeType() {
 /** Describes CapDAG.Run.Control.RunAsk for polymorphic functions. */
 export function runAskType() {
   return new L.Type(
-    L.inductiveExpr(42),
+    L.inductiveExpr(43),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Control.RunAsk");
       switch (v.kind) {
@@ -1307,7 +1333,7 @@ export function runAskType() {
 /** Describes CapDAG.Run.Control.RunNext for polymorphic functions. */
 export function runNextType() {
   return new L.Type(
-    L.inductiveExpr(43),
+    L.inductiveExpr(44),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Control.RunNext");
       w.u32(0);
@@ -1325,7 +1351,7 @@ export function runNextType() {
 /** Describes CapDAG.Run.Step.StepState for polymorphic functions. */
 export function stepStateType() {
   return new L.Type(
-    L.inductiveExpr(44),
+    L.inductiveExpr(45),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Step.StepState");
       switch (v.kind) {
@@ -1377,7 +1403,7 @@ export function stepStateType() {
 /** Describes CapDAG.Run.Step.StepReport for polymorphic functions. */
 export function stepReportType() {
   return new L.Type(
-    L.inductiveExpr(45),
+    L.inductiveExpr(46),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Step.StepReport");
       switch (v.kind) {
@@ -1420,7 +1446,7 @@ export function stepReportType() {
 /** Describes TaggedUrn.Constraint for polymorphic functions. */
 export function constraintType() {
   return new L.Type(
-    L.inductiveExpr(46),
+    L.inductiveExpr(47),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a TaggedUrn.Constraint");
       switch (v.kind) {
@@ -1450,7 +1476,7 @@ export function constraintType() {
 /** Describes CapDAG.Bifaci.Pools.Pool for polymorphic functions. */
 export function poolType() {
   return new L.Type(
-    L.inductiveExpr(47),
+    L.inductiveExpr(48),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Pools.Pool");
       w.u32(0);
@@ -1469,7 +1495,7 @@ export function poolType() {
 /** Describes CapDAG.Detect.Rules for polymorphic functions. */
 export function rulesType() {
   return new L.Type(
-    L.inductiveExpr(48),
+    L.inductiveExpr(49),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Detect.Rules");
       switch (v.kind) {
@@ -1501,7 +1527,7 @@ export function rulesType() {
 /** Describes CapDAG.Exec.WfAsk for polymorphic functions. */
 export function wfAskType() {
   return new L.Type(
-    L.inductiveExpr(49),
+    L.inductiveExpr(50),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Exec.WfAsk");
       switch (v.kind) {
@@ -1540,18 +1566,48 @@ export function wfAskType() {
 /** Describes CapDAG.Registry.Install.Build for polymorphic functions. */
 export function buildType() {
   return new L.Type(
-    L.inductiveExpr(50),
+    L.inductiveExpr(51),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Install.Build");
       w.u32(0);
       L.STRING.encode(w, v.platform);
       L.NAT.encode(w, v.manifest);
       L.BOOL.encode(w, v.installable);
+      L.option(glibcType()).encode(w, v.needs);
     },
     (r) => {
       const c = r.u32();
       if (c !== 0) throw new L.MalformedError(`constructor index ${c} of CapDAG.Registry.Install.Build`);
-      return ({ platform: L.STRING.decode(r), manifest: L.NAT.decode(r), installable: L.BOOL.decode(r) });
+      return ({ platform: L.STRING.decode(r), manifest: L.NAT.decode(r), installable: L.BOOL.decode(r), needs: L.option(glibcType()).decode(r) });
+    },
+  );
+}
+
+/** Describes CapDAG.Registry.Install.Passed for polymorphic functions. */
+export function passedType() {
+  return new L.Type(
+    L.inductiveExpr(52),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Install.Passed");
+      switch (v.kind) {
+        case "noBuild":
+          w.u32(0);
+          return;
+        case "needs":
+          w.u32(1);
+          glibcType().encode(w, v.glibc);
+          return;
+        default:
+          throw new L.MalformedError(`${String(v.kind)} is not a constructor of CapDAG.Registry.Install.Passed`);
+      }
+    },
+    (r) => {
+      const c = r.u32();
+      switch (c) {
+        case 0: return ({ kind: "noBuild" });
+        case 1: return ({ kind: "needs", glibc: glibcType().decode(r) });
+        default: throw new L.MalformedError(`constructor index ${c} of CapDAG.Registry.Install.Passed`);
+      }
     },
   );
 }
@@ -1559,7 +1615,7 @@ export function buildType() {
 /** Describes CapDAG.Run.Control.RunAct for polymorphic functions. */
 export function runActType() {
   return new L.Type(
-    L.inductiveExpr(51),
+    L.inductiveExpr(53),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Control.RunAct");
       switch (v.kind) {
@@ -1599,7 +1655,7 @@ export function runActType() {
 /** Describes TaggedUrn.Values for polymorphic functions. */
 export function valuesType() {
   return new L.Type(
-    L.inductiveExpr(52),
+    L.inductiveExpr(54),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a TaggedUrn.Values");
       switch (v.kind) {
@@ -7409,16 +7465,16 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "ee677cb82467fe294c6bc4de6e1a6cd36efbca21b652a06cab2f2afd3ba2fc76",
+      "fingerprint": "b79d9673b0cc72bbfc99f06f2bd426604759a6bbe6e35dbb31dd2ffa5d66bc71",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Laws/Install.lean",
         "start": {
-          "line": 77,
+          "line": 80,
           "column": 1
         },
         "end": {
-          "line": 81,
+          "line": 84,
           "column": 42
         }
       }
@@ -7441,17 +7497,82 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "368318606705cdac751a2f85bce6cdee50dcc48b369e3793edbcff565da96841",
+      "fingerprint": "a90b8a90679154c7e17fea1c9ced574bbee04ae9e79382e84261b10927193eb9",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Laws/Install.lean",
         "start": {
-          "line": 60,
+          "line": 63,
           "column": 1
         },
         "end": {
-          "line": 75,
+          "line": 78,
           "column": 40
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Registry.Install.passed_needs",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Registry.Install.passed"
+      ],
+      "specifications": [],
+      "statement": "∀ (latest : String) (versions : List CapDAG.Registry.Install.Listed) (platform : String) (manifest : Nat)\n  (has : Option CapDAG.Registry.Runs.Glibc) (g : CapDAG.Registry.Runs.Glibc),\n  CapDAG.Registry.Install.passed latest versions platform manifest has = CapDAG.Registry.Install.Passed.needs g →\n    CapDAG.Registry.Runs.runs (some g) has = false ∧\n      ∃ l,\n        l ∈ versions ∧\n          l.version = latest ∧\n            ∃ b, b ∈ l.builds ∧ CapDAG.Registry.Install.Build.isFor platform manifest b = true ∧ b.needs = some g",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "cc7b0696d0ca963f027b929ac2eb2970b365e40bb2f7eda80a7e5340a7c47126",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Laws/Install.lean",
+        "start": {
+          "line": 241,
+          "column": 1
+        },
+        "end": {
+          "line": 258,
+          "column": 14
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Registry.Install.passed_noBuild",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Registry.Install.passed"
+      ],
+      "specifications": [],
+      "statement": "∀ (latest : String) (versions : List CapDAG.Registry.Install.Listed) (platform : String) (manifest : Nat)\n  (has : Option CapDAG.Registry.Runs.Glibc),\n  CapDAG.Registry.Install.passed latest versions platform manifest has = CapDAG.Registry.Install.Passed.noBuild →\n    ∀ (l : CapDAG.Registry.Install.Listed),\n      l ∈ versions →\n        l.version = latest →\n          ∀ (b : CapDAG.Registry.Install.Build),\n            b ∈ l.builds →\n              CapDAG.Registry.Install.Build.isFor platform manifest b = true →\n                CapDAG.Registry.Runs.runs b.needs has = true",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "8c68298db33000fb8343b7dbf014c5dfe9ec782c9bd9b271c4ed8e42c2c4b3d4",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Laws/Install.lean",
+        "start": {
+          "line": 260,
+          "column": 1
+        },
+        "end": {
+          "line": 274,
+          "column": 61
         }
       }
     },
@@ -7462,7 +7583,7 @@ export const ASSURANCE = L.parseAssurance({
         "CapDAG.Registry.Install.resolve"
       ],
       "specifications": [],
-      "statement": "∀ (latest : String) (versions : List CapDAG.Registry.Install.Listed) (platform : String) (manifest : Nat) (v : String),\n  CapDAG.Registry.Install.resolve latest versions platform manifest = CapDAG.Registry.Install.Choice.current v ∨\n      CapDAG.Registry.Install.resolve latest versions platform manifest = CapDAG.Registry.Install.Choice.outdated v →\n    ∃ l,\n      l ∈ versions ∧\n        l.version = v ∧ ∃ b, b ∈ l.builds ∧ b.installable = true ∧ b.platform = platform ∧ b.manifest = manifest",
+      "statement": "∀ (latest : String) (versions : List CapDAG.Registry.Install.Listed) (platform : String) (manifest : Nat)\n  (has : Option CapDAG.Registry.Runs.Glibc) (v : String),\n  (CapDAG.Registry.Install.resolve latest versions platform manifest has = CapDAG.Registry.Install.Choice.current v ∨\n      ∃ why,\n        CapDAG.Registry.Install.resolve latest versions platform manifest has =\n          CapDAG.Registry.Install.Choice.outdated v why) →\n    ∃ l,\n      l ∈ versions ∧\n        l.version = v ∧\n          ∃ b,\n            b ∈ l.builds ∧\n              CapDAG.Registry.Install.Build.isFor platform manifest b = true ∧\n                CapDAG.Registry.Runs.runs b.needs has = true",
       "status": "proved",
       "evidence_trust": {
         "axioms": [
@@ -7474,17 +7595,17 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "730d0fc9ca484e718a346e8865075cdfabbfa5bd2f918b30384a0249a80978a4",
+      "fingerprint": "f7805dc597cbaf061a45d7d879a85fbdbe43d124de40d96d0decd3e7d4d10946",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Laws/Install.lean",
         "start": {
-          "line": 125,
+          "line": 183,
           "column": 1
         },
         "end": {
-          "line": 137,
-          "column": 73
+          "line": 196,
+          "column": 63
         }
       }
     },
@@ -7495,7 +7616,7 @@ export const ASSURANCE = L.parseAssurance({
         "CapDAG.Registry.Install.resolve"
       ],
       "specifications": [],
-      "statement": "∀ (latest : String) (versions : List CapDAG.Registry.Install.Listed) (platform : String) (manifest : Nat) (v : String),\n  CapDAG.Registry.Install.resolve latest versions platform manifest = CapDAG.Registry.Install.Choice.current v →\n    v = latest",
+      "statement": "∀ (latest : String) (versions : List CapDAG.Registry.Install.Listed) (platform : String) (manifest : Nat)\n  (has : Option CapDAG.Registry.Runs.Glibc) (v : String),\n  CapDAG.Registry.Install.resolve latest versions platform manifest has = CapDAG.Registry.Install.Choice.current v →\n    v = latest",
       "status": "proved",
       "evidence_trust": {
         "axioms": [
@@ -7507,17 +7628,50 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "20276f6d092dce5875a1f8bbc1a4547cc1be8f35a9f69faf3ce4cb1489d8f573",
+      "fingerprint": "7bfeface63b314943f6cb9c4fbf018e6d0ada01aac0ef971547b9b0bd72218bc",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Laws/Install.lean",
         "start": {
-          "line": 152,
+          "line": 211,
           "column": 1
         },
         "end": {
-          "line": 164,
-          "column": 19
+          "line": 223,
+          "column": 71
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Registry.Install.resolve_needsNewer",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Registry.Install.resolve"
+      ],
+      "specifications": [],
+      "statement": "∀ (latest : String) (versions : List CapDAG.Registry.Install.Listed) (platform : String) (manifest : Nat)\n  (has : Option CapDAG.Registry.Runs.Glibc) (v : String) (g : CapDAG.Registry.Runs.Glibc),\n  CapDAG.Registry.Install.resolve latest versions platform manifest has =\n      CapDAG.Registry.Install.Choice.needsNewer v g →\n    CapDAG.Registry.Runs.runs (some g) has = false ∧\n      ∃ pre l post,\n        versions = pre ++ l :: post ∧\n          l.version = v ∧\n            (∃ b, b ∈ l.builds ∧ CapDAG.Registry.Install.Build.isFor platform manifest b = true ∧ b.needs = some g) ∧\n              ∀ (x : CapDAG.Registry.Install.Listed),\n                x ∈ pre →\n                  ∀ (b : CapDAG.Registry.Install.Build),\n                    b ∈ x.builds → CapDAG.Registry.Install.Build.isFor platform manifest b = false",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "c427361b448398071643c56f61c73c73f57bebef99f677a519612c5fa63567a8",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Laws/Install.lean",
+        "start": {
+          "line": 307,
+          "column": 1
+        },
+        "end": {
+          "line": 336,
+          "column": 71
         }
       }
     },
@@ -7528,7 +7682,7 @@ export const ASSURANCE = L.parseAssurance({
         "CapDAG.Registry.Install.resolve"
       ],
       "specifications": [],
-      "statement": "∀ (latest : String) (versions : List CapDAG.Registry.Install.Listed) (platform : String) (manifest : Nat) (v : String),\n  CapDAG.Registry.Install.resolve latest versions platform manifest = CapDAG.Registry.Install.Choice.current v ∨\n      CapDAG.Registry.Install.resolve latest versions platform manifest = CapDAG.Registry.Install.Choice.outdated v →\n    ∃ pre l post,\n      versions = pre ++ l :: post ∧\n        l.version = v ∧\n          ∀ (x : CapDAG.Registry.Install.Listed),\n            x ∈ pre → CapDAG.Registry.Install.Listed.fits platform manifest x = false",
+      "statement": "∀ (latest : String) (versions : List CapDAG.Registry.Install.Listed) (platform : String) (manifest : Nat)\n  (has : Option CapDAG.Registry.Runs.Glibc) (v : String),\n  (CapDAG.Registry.Install.resolve latest versions platform manifest has = CapDAG.Registry.Install.Choice.current v ∨\n      ∃ why,\n        CapDAG.Registry.Install.resolve latest versions platform manifest has =\n          CapDAG.Registry.Install.Choice.outdated v why) →\n    ∃ pre l post,\n      versions = pre ++ l :: post ∧\n        l.version = v ∧\n          ∀ (x : CapDAG.Registry.Install.Listed),\n            x ∈ pre → CapDAG.Registry.Install.Listed.fits platform manifest has x = false",
       "status": "proved",
       "evidence_trust": {
         "axioms": [
@@ -7540,16 +7694,16 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "53d25e183dcc7e453978c4d5dd75a9c43c8c39fb77ededb02cf6409a288247f7",
+      "fingerprint": "ae55f97776fd47eec345b136ccf909ee8a4c96e63c279dc3235395eec7f5cb53",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Laws/Install.lean",
         "start": {
-          "line": 139,
+          "line": 198,
           "column": 1
         },
         "end": {
-          "line": 150,
+          "line": 209,
           "column": 70
         }
       }
@@ -7561,7 +7715,7 @@ export const ASSURANCE = L.parseAssurance({
         "CapDAG.Registry.Install.resolve"
       ],
       "specifications": [],
-      "statement": "∀ (latest : String) (versions : List CapDAG.Registry.Install.Listed) (platform : String) (manifest : Nat),\n  CapDAG.Registry.Install.resolve latest versions platform manifest = CapDAG.Registry.Install.Choice.noPlatform ↔\n    ∀ (l : CapDAG.Registry.Install.Listed),\n      l ∈ versions →\n        ∀ (b : CapDAG.Registry.Install.Build), b ∈ l.builds → ¬(b.installable = true ∧ b.platform = platform)",
+      "statement": "∀ (latest : String) (versions : List CapDAG.Registry.Install.Listed) (platform : String) (manifest : Nat)\n  (has : Option CapDAG.Registry.Runs.Glibc),\n  CapDAG.Registry.Install.resolve latest versions platform manifest has = CapDAG.Registry.Install.Choice.noPlatform ↔\n    ∀ (l : CapDAG.Registry.Install.Listed),\n      l ∈ versions →\n        ∀ (b : CapDAG.Registry.Install.Build), b ∈ l.builds → ¬(b.installable = true ∧ b.platform = platform)",
       "status": "proved",
       "evidence_trust": {
         "axioms": [
@@ -7573,17 +7727,17 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "7de9dfd8f7520c78ebf1ad5ba5721c0d5bed681a04b4bdd4b9ad767c73b062e4",
+      "fingerprint": "b539eb72e191fc2a14ac26f5227229b9c810cc53390d753e3212fd7b28d0ac07",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Laws/Install.lean",
         "start": {
-          "line": 220,
+          "line": 350,
           "column": 1
         },
         "end": {
-          "line": 240,
-          "column": 68
+          "line": 373,
+          "column": 66
         }
       }
     },
@@ -7594,7 +7748,7 @@ export const ASSURANCE = L.parseAssurance({
         "CapDAG.Registry.Install.resolve"
       ],
       "specifications": [],
-      "statement": "∀ (latest : String) (versions : List CapDAG.Registry.Install.Listed) (platform : String) (manifest : Nat),\n  (CapDAG.Registry.Install.resolve latest versions platform manifest = CapDAG.Registry.Install.Choice.noPlatform ∨\n      ∃ ms,\n        CapDAG.Registry.Install.resolve latest versions platform manifest =\n          CapDAG.Registry.Install.Choice.otherManifests ms) ↔\n    ∀ (l : CapDAG.Registry.Install.Listed),\n      l ∈ versions →\n        ∀ (b : CapDAG.Registry.Install.Build),\n          b ∈ l.builds → ¬(b.installable = true ∧ b.platform = platform ∧ b.manifest = manifest)",
+      "statement": "∀ (latest : String) (versions : List CapDAG.Registry.Install.Listed) (platform : String) (manifest : Nat)\n  (has : Option CapDAG.Registry.Runs.Glibc),\n  ((∃ v g,\n        CapDAG.Registry.Install.resolve latest versions platform manifest has =\n          CapDAG.Registry.Install.Choice.needsNewer v g) ∨\n      CapDAG.Registry.Install.resolve latest versions platform manifest has =\n          CapDAG.Registry.Install.Choice.noPlatform ∨\n        ∃ ms,\n          CapDAG.Registry.Install.resolve latest versions platform manifest has =\n            CapDAG.Registry.Install.Choice.otherManifests ms) ↔\n    ∀ (l : CapDAG.Registry.Install.Listed),\n      l ∈ versions →\n        ∀ (b : CapDAG.Registry.Install.Build),\n          b ∈ l.builds →\n            ¬(CapDAG.Registry.Install.Build.isFor platform manifest b = true ∧\n                CapDAG.Registry.Runs.runs b.needs has = true)",
       "status": "proved",
       "evidence_trust": {
         "axioms": [
@@ -7606,17 +7760,17 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "53b6d81dbe56e92304b092f3a0514abb8ed222a0aba9b743e71640c15cdb8b6c",
+      "fingerprint": "0343a28cd4b353059a42c10a70f452d73d66ed559865da6737677d0c7ac6d66b",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Laws/Install.lean",
         "start": {
-          "line": 182,
+          "line": 278,
           "column": 1
         },
         "end": {
-          "line": 206,
-          "column": 70
+          "line": 305,
+          "column": 66
         }
       }
     },
@@ -7627,7 +7781,7 @@ export const ASSURANCE = L.parseAssurance({
         "CapDAG.Registry.Install.resolve"
       ],
       "specifications": [],
-      "statement": "∀ (latest : String) (versions : List CapDAG.Registry.Install.Listed) (platform : String) (manifest : Nat)\n  (ms : List Nat),\n  CapDAG.Registry.Install.resolve latest versions platform manifest = CapDAG.Registry.Install.Choice.otherManifests ms →\n    ms = CapDAG.Registry.Install.manifestsFor platform versions ∧ ms.Nodup ∧ ¬manifest ∈ ms",
+      "statement": "∀ (latest : String) (versions : List CapDAG.Registry.Install.Listed) (platform : String) (manifest : Nat)\n  (has : Option CapDAG.Registry.Runs.Glibc) (ms : List Nat),\n  CapDAG.Registry.Install.resolve latest versions platform manifest has =\n      CapDAG.Registry.Install.Choice.otherManifests ms →\n    ms = CapDAG.Registry.Install.manifestsFor platform versions ∧ ms.Nodup ∧ ¬manifest ∈ ms",
       "status": "proved",
       "evidence_trust": {
         "axioms": [
@@ -7639,17 +7793,17 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "ea5fb947f73dc503b2114222bd2c26bcbf4d4b76240b2a82ab988a3fb4710440",
+      "fingerprint": "3fabe03747c0296a3096b9258d4ef3aeee8f8eecf146a915fcc7f20de17f27e9",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Laws/Install.lean",
         "start": {
-          "line": 242,
+          "line": 375,
           "column": 1
         },
         "end": {
-          "line": 263,
-          "column": 42
+          "line": 396,
+          "column": 37
         }
       }
     },
@@ -7660,7 +7814,7 @@ export const ASSURANCE = L.parseAssurance({
         "CapDAG.Registry.Install.resolve"
       ],
       "specifications": [],
-      "statement": "∀ (latest : String) (versions : List CapDAG.Registry.Install.Listed) (platform : String) (manifest : Nat) (v : String),\n  CapDAG.Registry.Install.resolve latest versions platform manifest = CapDAG.Registry.Install.Choice.outdated v →\n    v ≠ latest",
+      "statement": "∀ (latest : String) (versions : List CapDAG.Registry.Install.Listed) (platform : String) (manifest : Nat)\n  (has : Option CapDAG.Registry.Runs.Glibc) (v : String) (why : CapDAG.Registry.Install.Passed),\n  CapDAG.Registry.Install.resolve latest versions platform manifest has =\n      CapDAG.Registry.Install.Choice.outdated v why →\n    v ≠ latest ∧ why = CapDAG.Registry.Install.passed latest versions platform manifest has",
       "status": "proved",
       "evidence_trust": {
         "axioms": [
@@ -7672,17 +7826,174 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "b09f11cd81b25ae995706176a986255dd9801ac643a49dab4a9d135e13115627",
+      "fingerprint": "59c4ab0f96e3a36f4004d629ad71ed11838d52e0f2e8643fe61d01620ae1bcaa",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Laws/Install.lean",
         "start": {
-          "line": 166,
+          "line": 225,
           "column": 1
         },
         "end": {
-          "line": 178,
-          "column": 19
+          "line": 239,
+          "column": 71
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Registry.Runs.not_runs_without_glibc",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Registry.Runs.runs"
+      ],
+      "specifications": [],
+      "statement": "∀ (g : CapDAG.Registry.Runs.Glibc), CapDAG.Registry.Runs.runs (some g) none = false",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "b8b44cf098afeef0b0efce8b3249c41445d436ee98da9f2389927b7ba0179ea7",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Laws/Runs.lean",
+        "start": {
+          "line": 25,
+          "column": 1
+        },
+        "end": {
+          "line": 27,
+          "column": 79
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Registry.Runs.refused_iff_newer",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Registry.Runs.runs"
+      ],
+      "specifications": [],
+      "statement": "∀ (n h : CapDAG.Registry.Runs.Glibc), CapDAG.Registry.Runs.runs (some n) (some h) = false ↔ h.atMost n = true ∧ n ≠ h",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "f7259fdfb808dca08a31474a5284555770b888fc972dc97052fe5ed422cbd308",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Laws/Runs.lean",
+        "start": {
+          "line": 40,
+          "column": 1
+        },
+        "end": {
+          "line": 50,
+          "column": 8
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Registry.Runs.runs_on_newer",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Registry.Runs.runs"
+      ],
+      "specifications": [],
+      "statement": "∀ (needs : Option CapDAG.Registry.Runs.Glibc) (a b : CapDAG.Registry.Runs.Glibc),\n  a.atMost b = true → CapDAG.Registry.Runs.runs needs (some a) = true → CapDAG.Registry.Runs.runs needs (some b) = true",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "24dfb10f370e8cd48e124cc60c28a53a58597c4a613659006f36d43b5744f16c",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Laws/Runs.lean",
+        "start": {
+          "line": 29,
+          "column": 1
+        },
+        "end": {
+          "line": 38,
+          "column": 12
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Registry.Runs.runs_own",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Registry.Runs.runs"
+      ],
+      "specifications": [],
+      "statement": "∀ (g : CapDAG.Registry.Runs.Glibc), CapDAG.Registry.Runs.runs (some g) (some g) = true",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "23294c3366abb7d29061361ca7a1ef18a2fb8aba23c116bd8ad4dc24a2d218be",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Laws/Runs.lean",
+        "start": {
+          "line": 16,
+          "column": 1
+        },
+        "end": {
+          "line": 19,
+          "column": 28
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Registry.Runs.runs_without_need",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Registry.Runs.runs"
+      ],
+      "specifications": [],
+      "statement": "∀ (has : Option CapDAG.Registry.Runs.Glibc), CapDAG.Registry.Runs.runs none has = true",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "58b90c863ec6d24535847793121c5f9adde40c762fec4b499341bc48e1b1ab09",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Laws/Runs.lean",
+        "start": {
+          "line": 21,
+          "column": 1
+        },
+        "end": {
+          "line": 23,
+          "column": 77
         }
       }
     },
@@ -12640,12 +12951,15 @@ export const ASSURANCE = L.parseAssurance({
           "lean_array_to_list",
           "lean_mk_empty_array_with_capacity",
           "lean_nat_dec_eq",
+          "lean_nat_dec_le",
+          "lean_nat_dec_lt",
           "lean_string_dec_eq"
         ]
       },
       "claims": [
         "CapDAG.Registry.Install.resolve_admitted",
         "CapDAG.Registry.Install.resolve_current",
+        "CapDAG.Registry.Install.resolve_needsNewer",
         "CapDAG.Registry.Install.resolve_newest",
         "CapDAG.Registry.Install.resolve_noPlatform_iff",
         "CapDAG.Registry.Install.resolve_nothing_iff",
@@ -12659,11 +12973,49 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Install.lean",
         "start": {
-          "line": 78,
+          "line": 124,
           "column": 1
         },
         "end": {
-          "line": 88,
+          "line": 139,
+          "column": 37
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Registry.Runs.runs",
+      "module": "CapDAG.Registry.Runs",
+      "async": false,
+      "trust": {
+        "axioms": [],
+        "depends_on_sorry": false,
+        "unsafe_dependencies": [],
+        "partial_dependencies": [],
+        "extern_dependencies": [
+          "lean_nat_dec_eq",
+          "lean_nat_dec_le",
+          "lean_nat_dec_lt"
+        ]
+      },
+      "claims": [
+        "CapDAG.Registry.Runs.not_runs_without_glibc",
+        "CapDAG.Registry.Runs.refused_iff_newer",
+        "CapDAG.Registry.Runs.runs_on_newer",
+        "CapDAG.Registry.Runs.runs_own",
+        "CapDAG.Registry.Runs.runs_without_need"
+      ],
+      "assumptions": [],
+      "facilities": [],
+      "roles": [],
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Runs.lean",
+        "start": {
+          "line": 29,
+          "column": 1
+        },
+        "end": {
+          "line": 36,
           "column": 33
         }
       }
@@ -13028,8 +13380,9 @@ export const leanTypes = Object.freeze({
   "CapDAG.RouteKey": Object.freeze({ fingerprint: "12032670a1c6762c8ecb1733728f7daf6115a9b4f22a6f14c32f1955debab86d", type: routeKeyType }),
   "CapDAG.Exec.WfQuery": Object.freeze({ fingerprint: "07629955483d5bf47510eb149641f29757ccb66717fa8c88e0696612276a145d", type: wfQueryType }),
   "CapDAG.Grade": Object.freeze({ fingerprint: "0a2a20a14d9ecca6121343df2d8a7f2478b3e837710ed522ed385d35efdf46f2", type: gradeType }),
-  "CapDAG.Registry.Install.Listed": Object.freeze({ fingerprint: "a9d1504710310141186652fb4afa7ad50aee3e130a3309bff21f40f8b137981d", type: listedType }),
-  "CapDAG.Registry.Install.Choice": Object.freeze({ fingerprint: "efe94ecda994535082b1722d5b6752b7b7ced1becf55bd799d05b048f4ace2a2", type: choiceType }),
+  "CapDAG.Registry.Install.Listed": Object.freeze({ fingerprint: "48e7c7120264c56c60edc93a737f06cfc85633ef51a393826f1a0dc512096fc4", type: listedType }),
+  "CapDAG.Registry.Runs.Glibc": Object.freeze({ fingerprint: "c0b7a32b5b899aa486c48fa272607ae91cfb32ebc48edbe495a676f9f449030d", type: glibcType }),
+  "CapDAG.Registry.Install.Choice": Object.freeze({ fingerprint: "7eda9e5ace8e0ceb60fa6ac9709fcb64dbf8c4e5d7012a006128e161ff3980a3", type: choiceType }),
   "CapDAG.Run.Control.RunPhase": Object.freeze({ fingerprint: "9b90c7742e44d84be0eb1459ef38080f0c1d2ed5bcf1860d0c34e71a535db4f1", type: runPhaseType }),
   "CapDAG.Run.Control.RunOutcome": Object.freeze({ fingerprint: "488f30c13e7da989b6df7a79e6e894861cce0db4ca431c2460b5d3df125af273", type: runOutcomeType }),
   "CapDAG.Run.Control.RunAsk": Object.freeze({ fingerprint: "67e4380d6283cd01c5cc9ebc04c02f8ba0921b5fbb73702f73936a519c45672b", type: runAskType }),
@@ -13040,7 +13393,8 @@ export const leanTypes = Object.freeze({
   "CapDAG.Bifaci.Pools.Pool": Object.freeze({ fingerprint: "60bca9d670886c7830c76779ad692b4fbb6e4e30c0ce6b3e9d5a91a9b5b7b1e6", type: poolType }),
   "CapDAG.Detect.Rules": Object.freeze({ fingerprint: "b29b984315894498d060c0db21d0688a1c4494edb9982b616acb8b1d9f2d41b4", type: rulesType }),
   "CapDAG.Exec.WfAsk": Object.freeze({ fingerprint: "8631d4d1890834ec355cd337fcd38b53192373da2064b1da8d4ed4db1f720cd5", type: wfAskType }),
-  "CapDAG.Registry.Install.Build": Object.freeze({ fingerprint: "2ee272be940bda8cd38085fb09279af33eca7baa110bcd6e776b24cf30140fe1", type: buildType }),
+  "CapDAG.Registry.Install.Build": Object.freeze({ fingerprint: "918794805b825e2a45c79811ef445ca7b1052675d6c3ea81a793cb08a484ad37", type: buildType }),
+  "CapDAG.Registry.Install.Passed": Object.freeze({ fingerprint: "19f9a6da6b396244bf1cd350a2f28bce5233f0ce308e523afb5127ba18482f0a", type: passedType }),
   "CapDAG.Run.Control.RunAct": Object.freeze({ fingerprint: "f48722d20571ec5842888991bdef26addc3a210e2b8eb68384575008b80b216c", type: runActType }),
   "TaggedUrn.Values": Object.freeze({ fingerprint: "d39e9210a7238d1db8ec7497149536d75384770f7494bb031e64d4e3c61925f6", type: valuesType }),
 });
@@ -13315,8 +13669,11 @@ export class CapdagFormal {
   withinComplete(stated, output) {
     return this.#program.invoke("capdagFormal__call_l_CapDAG_dExec_dwithinComplete", [], [[wfType(), stated], [wfType(), output]], L.value(L.BOOL));
   }
-  resolve(latest, versions, platform, manifest) {
-    return this.#program.invoke("capdagFormal__call_l_CapDAG_dRegistry_dInstall_dresolve", [], [[L.STRING, latest], [L.list(listedType()), versions], [L.STRING, platform], [L.NAT, manifest]], L.value(choiceType()));
+  resolve(latest, versions, platform, manifest, has) {
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dRegistry_dInstall_dresolve", [], [[L.STRING, latest], [L.list(listedType()), versions], [L.STRING, platform], [L.NAT, manifest], [L.option(glibcType()), has]], L.value(choiceType()));
+  }
+  runs(needs, has) {
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dRegistry_dRuns_druns", [], [[L.option(glibcType()), needs], [L.option(glibcType()), has]], L.value(L.BOOL));
   }
   admits(a) {
     return this.#program.invoke("capdagFormal__call_l_CapDAG_dRun_dControl_dadmits", [], [[runPhaseType(), a]], L.value(L.BOOL));

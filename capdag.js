@@ -5483,15 +5483,39 @@ class CartridgeCompatibilityResolution {
    *   host (null when Incompatible); its primaryPackage is what the host
    *   installs.
    * @param {string|null} [opts.reason] - Explanation when status is not Compatible.
+   * @param {string|null} [opts.passedOver] - Why the cartridge's newest
+   *   version is not the one resolved, set exactly when an older one is
+   *   (CompatibleOutdated): a host installing it says so. `reason` is this
+   *   and the version resolved.
    */
-  constructor({ status, hostPlatform, hostFabricManifestVersion, resolvedVersion = null, resolvedBuild = null, reason = null }) {
+  constructor({ status, hostPlatform, hostFabricManifestVersion, resolvedVersion = null, resolvedBuild = null, reason = null, passedOver = null }) {
     this.status = status;
     this.hostPlatform = hostPlatform;
     this.hostFabricManifestVersion = hostFabricManifestVersion;
     this.resolvedVersion = resolvedVersion;
     this.resolvedBuild = resolvedBuild;
     this.reason = reason;
+    this.passedOver = passedOver;
   }
+}
+
+/**
+ * The glibc release `text` names ("2.35", or "2.2.5" for the three-part names
+ * of its early versions), as the install model takes it; null for null, a
+ * system or a build with none.
+ */
+function modelGlibc(text) {
+  if (text === null || text === undefined) return null;
+  if (typeof text !== 'string' || !/^[0-9]+\.[0-9]+(\.[0-9]+)?$/.test(text)) {
+    throw new Error(`${JSON.stringify(text)} is not a glibc release, which is two or three numbers, as 2.35`);
+  }
+  const [major, minor, patch = '0'] = text.split('.');
+  return { major: BigInt(major), minor: BigInt(minor), patch: BigInt(patch) };
+}
+
+function glibcName(glibc) {
+  const name = `${glibc.major}.${glibc.minor}`;
+  return glibc.patch === 0n ? name : `${name}.${glibc.patch}`;
 }
 
 /**
@@ -5569,37 +5593,43 @@ class CartridgeInfo {
   }
 
   /**
-   * The build of `version` a host on `hostPlatform` at fabric manifest
-   * `hostFabricManifestVersion` installs, if that version holds one: for the
-   * platform, recorded at the host's manifest, with an installer package.
+   * The build of `version` a host on `hostPlatform`, whose system has the
+   * glibc `hostGlibc`, installs at fabric manifest `hostFabricManifestVersion`,
+   * if that version holds one: for the platform, recorded at the host's
+   * manifest, with an installer package, that the system runs.
    *
    * @param {string} version
    * @param {string} hostPlatform
+   * @param {string|null} hostGlibc
    * @param {number} hostFabricManifestVersion
    * @returns {Object|null}
    */
-  buildForHost(version, hostPlatform, hostFabricManifestVersion) {
+  buildForHost(version, hostPlatform, hostGlibc, hostFabricManifestVersion) {
     const versionData = this.versions[version];
     if (!versionData) return null;
     return (versionData.builds || []).find(b =>
       b.platform === hostPlatform
       && b.fabricManifestVersion === hostFabricManifestVersion
-      && primaryPackage(b) !== null) || null;
+      && primaryPackage(b) !== null
+      && model.runs(modelGlibc(b.glibc), modelGlibc(hostGlibc))) || null;
   }
 
   /**
    * Resolve which version and build a host installs: of the versions, newest
    * first (`availableVersions` is the authoritative newest-first ordering),
    * the newest holding a build for `hostPlatform`, recorded at the host's own
-   * fabric manifest version, that carries an installer package. A host admits
-   * a cartridge only at its own fabric manifest version, so it never installs
-   * a build for another one. The decision is the proved model's
+   * fabric manifest version, that carries an installer package and asks for
+   * no newer glibc than the system has. A host admits a cartridge only at its
+   * own fabric manifest version, and its system starts only what it has the
+   * glibc for, so it never installs a build it would refuse or could not
+   * start. The decision is the proved model's
    * (CapDAG.Registry.Install.resolve):
    *   - the version found IS the latest (`this.version`) → Compatible
-   *   - it is older than the latest → CompatibleOutdated
-   *   - none holds one → Incompatible, saying whether the platform has no
-   *     installable build at all or only builds for other manifests, and
-   *     naming those
+   *   - it is older than the latest → CompatibleOutdated, saying why the
+   *     latest is passed over
+   *   - none holds one → Incompatible, saying whether the newest build for the
+   *     host needs a newer glibc, or the platform has no installable build at
+   *     all, or only builds for other manifests, and naming those
    *
    * A build that records no fabric manifest is read as built for 0, a
    * version no host is built against: validation refuses such a build in a
@@ -5608,11 +5638,13 @@ class CartridgeInfo {
    * Mirrors CartridgeInfo::resolve_for_host.
    *
    * @param {string} hostPlatform - Normally `hostPlatform()`.
+   * @param {string|null} hostGlibc - The system's glibc ("2.36"); null where
+   *   it has none.
    * @param {number} hostFabricManifestVersion - The fabric manifest version
    *   the host is built against.
    * @returns {CartridgeCompatibilityResolution}
    */
-  resolveForHost(hostPlatform, hostFabricManifestVersion) {
+  resolveForHost(hostPlatform, hostGlibc, hostFabricManifestVersion) {
     if (!Number.isInteger(hostFabricManifestVersion) || hostFabricManifestVersion < 0) {
       throw new Error(`resolveForHost: hostFabricManifestVersion must be a non-negative integer, got ${hostFabricManifestVersion}`);
     }
@@ -5625,16 +5657,19 @@ class CartridgeInfo {
           platform: String(b.platform || ''),
           manifest: BigInt(Number.isInteger(b.fabricManifestVersion) ? b.fabricManifestVersion : 0),
           installable: primaryPackage(b) !== null,
+          needs: modelGlibc(b.glibc),
         })),
       }));
-    const choice = model.resolve(latest, listed, hostPlatform, BigInt(hostFabricManifestVersion));
-    const resolved = (status, version, reason) => {
-      const build = this.buildForHost(version, hostPlatform, hostFabricManifestVersion);
+    const choice = model.resolve(latest, listed, hostPlatform, BigInt(hostFabricManifestVersion), modelGlibc(hostGlibc));
+    const has = hostGlibc === null ? 'this system has no glibc' : `this system has ${hostGlibc}`;
+    const resolved = (status, version, passedOver) => {
+      const build = this.buildForHost(version, hostPlatform, hostGlibc, hostFabricManifestVersion);
       if (!build) {
         throw new Error(`BUG: the install model chose ${this.id} v${version}, which holds no installable ${hostPlatform} build for fabric manifest ${hostFabricManifestVersion}`);
       }
       return new CartridgeCompatibilityResolution({
-        status, hostPlatform, hostFabricManifestVersion, resolvedVersion: version, resolvedBuild: build, reason,
+        status, hostPlatform, hostFabricManifestVersion, resolvedVersion: version, resolvedBuild: build, passedOver,
+        reason: passedOver === null ? null : `${passedOver}; ${version} is the newest that runs here`,
       });
     };
     const nothing = (reason) => new CartridgeCompatibilityResolution({
@@ -5646,13 +5681,17 @@ class CartridgeInfo {
         return resolved(CompatStatus.COMPATIBLE, choice.version, null);
       case 'outdated':
         return resolved(CompatStatus.COMPATIBLE_OUTDATED, choice.version,
-          `Latest ${latest} has no ${hostPlatform} build for fabric manifest ${hostFabricManifestVersion}; newest for it is ${choice.version}`);
+          `${this.id} ${latest}, the newest, ` + (choice.why.kind === 'needs'
+            ? `needs glibc ${glibcName(choice.why.glibc)} and ${has}`
+            : `has no ${hostPlatform} build for fabric manifest ${hostFabricManifestVersion}`));
+      case 'needsNewer':
+        return nothing(`${this.id} ${choice.version} needs glibc ${glibcName(choice.glibc)} and ${has}, and no older version runs here`);
       case 'noPlatform':
         return nothing(`No installable ${hostPlatform} build of ${this.id} in any version`);
       case 'otherManifests':
         return nothing(`No installable ${hostPlatform} build of ${this.id} for fabric manifest ${hostFabricManifestVersion}; its builds are for manifest ${choice.manifests.join(', ')}`);
       default:
-        throw new Error(`BUG: the model's Choice has four constructors, not ${choice.kind}`);
+        throw new Error(`BUG: the model's Choice has five constructors, not ${choice.kind}`);
     }
   }
 }
@@ -6154,6 +6193,21 @@ class CartridgeRepoServer {
       }
       if (build.fabricManifestVersion === 0) {
         throw new Error(`${where} records fabric manifest 0, which names no manifest; a build is built against manifest 1 or later`);
+      }
+      if (build.platform.startsWith('linux-')) {
+        if (build.glibc === undefined) {
+          throw new Error(`${where} declares no \`glibc\`: a Linux build says the newest one it asks for`);
+        }
+        if (build.glibc === null) {
+          throw new Error(`${where} declares \`glibc\` null, which is not a glibc release`);
+        }
+        try {
+          modelGlibc(build.glibc);
+        } catch (error) {
+          throw new Error(`${where} declares \`glibc\` ${error.message}`);
+        }
+      } else if (build.glibc !== undefined) {
+        throw new Error(`${where} declares \`glibc\` ${build.glibc}, which only a Linux build asks for`);
       }
       if (build.packages === undefined) {
         throw new Error(`${where} declares no \`packages\``);

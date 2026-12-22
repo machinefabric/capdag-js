@@ -2631,7 +2631,7 @@ function test335_cartridgeRepoServerClientIntegration() {
   assert(cartridge.isSigned(), 'Cartridge should be signed');
   assert(cartridge.channel === 'release', 'Should report release channel');
   assert(cartridge.registryUrl === REGISTRY_URL, 'Should report registry URL');
-  assertEqual(cartridge.resolveForHost('darwin-arm64', 23).resolvedVersion, cartridge.version, 'Cartridge should have a darwin-arm64 build for manifest 23');
+  assertEqual(cartridge.resolveForHost('darwin-arm64', '2.41', 23).resolvedVersion, cartridge.version, 'Cartridge should have a darwin-arm64 build for manifest 23');
 
   // Client can get suggestions
   const capUrn = 'cap:in="media:document;ext=pdf";disbind;out="media:disbound-page;enc=utf8;list"';
@@ -2667,6 +2667,7 @@ function cartridgeWithVersions(id, versions) {
       builds: builds.map(([plat, fmt, name, manifest]) => ({
         platform: plat,
         fabricManifestVersion: manifest,
+        ...(plat.startsWith('linux-') ? { glibc: '2.34' } : {}),
         packages: [{
           name,
           sha256: 'deadbeef',
@@ -2705,7 +2706,7 @@ function test1849_resolveForHostCompatibleLatest() {
     ['1.1.0', [['darwin-arm64', 'pkg', 'c-1.1.0.pkg', 23]]],
   ]);
 
-  const r = cartridge.resolveForHost('linux-x86_64', 23);
+  const r = cartridge.resolveForHost('linux-x86_64', '2.41', 23);
   assertEqual(r.status, CompatStatus.COMPATIBLE, 'latest with host build is Compatible');
   assertEqual(r.resolvedVersion, '1.2.0', 'resolves to the latest version');
   assertEqual(primaryPackage(r.resolvedBuild).name, 'c-1.2.0.deb', 'resolves to native-format package');
@@ -2722,7 +2723,7 @@ function test1850_resolveForHostCompatibleOutdated() {
     ['1.1.0', [['linux-x86_64', 'deb', 'c-1.1.0.deb', 23]]],
   ]);
 
-  const r = cartridge.resolveForHost('linux-x86_64', 23);
+  const r = cartridge.resolveForHost('linux-x86_64', '2.41', 23);
   assertEqual(r.status, CompatStatus.COMPATIBLE_OUTDATED, 'latest lacks host build → CompatibleOutdated');
   assertEqual(r.resolvedVersion, '1.2.0', 'newest-with-host-build is 1.2.0, not oldest 1.1.0');
   assertEqual(primaryPackage(r.resolvedBuild).name, 'c-1.2.0.deb', 'resolves to 1.2.0 deb package');
@@ -2738,7 +2739,7 @@ function test1851_resolveForHostIncompatible() {
     ['1.1.0', [['darwin-arm64', 'pkg', 'c-1.1.0.pkg', 23]]],
   ]);
 
-  const r = cartridge.resolveForHost('windows-x86_64', 23);
+  const r = cartridge.resolveForHost('windows-x86_64', '2.41', 23);
   assertEqual(r.status, CompatStatus.INCOMPATIBLE, 'no host build → Incompatible');
   assert(r.resolvedVersion === null, 'no resolved version when Incompatible');
   assert(r.resolvedBuild === null, 'no resolved build when Incompatible');
@@ -2755,7 +2756,7 @@ function test1852_resolveForHostSkipsBuildWithNoInstaller() {
   const v2 = cartridge.versions['2.0.0'];
   v2.builds[0].packages = [];
 
-  const r = cartridge.resolveForHost('linux-x86_64', 23);
+  const r = cartridge.resolveForHost('linux-x86_64', '2.41', 23);
   // 2.0.0 is skipped (no installer); newest USABLE host build is 1.0.0.
   assertEqual(r.status, CompatStatus.COMPATIBLE_OUTDATED, '2.0.0 skipped → CompatibleOutdated to 1.0.0');
   assertEqual(r.resolvedVersion, '1.0.0', 'resolves to the older usable version');
@@ -2769,14 +2770,14 @@ function test7406_resolveForHostPassesOverABuildForAnotherFabricManifest() {
     ['1.405.1007', [['linux-x86_64', 'deb', 'pdfcartridge-1.405.1007.deb', 21], ['darwin-arm64', 'pkg', 'pdfcartridge-1.405.1007.pkg', 21]]],
   ]);
 
-  const oldHost = cartridge.resolveForHost('linux-x86_64', 21);
+  const oldHost = cartridge.resolveForHost('linux-x86_64', '2.41', 21);
   assertEqual(oldHost.status, CompatStatus.COMPATIBLE_OUTDATED, 'a host at 21 is outdated');
   assertEqual(oldHost.resolvedVersion, '1.405.1007', 'a host at 21 takes 1.405.1007');
   assertEqual(oldHost.resolvedBuild.fabricManifestVersion, 21, 'the resolved build records manifest 21');
   assertEqual(primaryPackage(oldHost.resolvedBuild).name, 'pdfcartridge-1.405.1007.deb', 'its deb is installed');
-  assertEqual(oldHost.reason, 'Latest 1.406.0 has no linux-x86_64 build for fabric manifest 21; newest for it is 1.405.1007', 'the reason names the manifest');
+  assertEqual(oldHost.reason, 'pdfcartridge 1.406.0, the newest, has no linux-x86_64 build for fabric manifest 21; 1.405.1007 is the newest that runs here', 'the reason names the manifest');
 
-  const newHost = cartridge.resolveForHost('linux-x86_64', 23);
+  const newHost = cartridge.resolveForHost('linux-x86_64', '2.41', 23);
   assertEqual(newHost.status, CompatStatus.COMPATIBLE, 'a host at 23 is current');
   assertEqual(newHost.resolvedVersion, '1.406.0', 'a host at 23 takes 1.406.0');
   assertEqual(newHost.resolvedBuild.fabricManifestVersion, 23, 'the resolved build records manifest 23');
@@ -2790,14 +2791,65 @@ function test7407_resolveForHostInstallsNothingBuiltForAnotherManifest() {
     ['1.404.1005', [['linux-x86_64', 'deb', 'pdfcartridge-1.404.1005.deb', 21]]],
   ]);
 
-  const r = cartridge.resolveForHost('linux-x86_64', 22);
+  const r = cartridge.resolveForHost('linux-x86_64', '2.41', 22);
   assertEqual(r.status, CompatStatus.INCOMPATIBLE, 'a host at 22 installs nothing');
   assert(r.resolvedVersion === null && r.resolvedBuild === null, 'nothing is resolved');
   assertEqual(r.reason, 'No installable linux-x86_64 build of pdfcartridge for fabric manifest 22; its builds are for manifest 23, 21', 'the reason names the manifests there are');
 
-  const none = cartridge.resolveForHost('windows-x86_64', 23);
+  const none = cartridge.resolveForHost('windows-x86_64', '2.41', 23);
   assertEqual(none.status, CompatStatus.INCOMPATIBLE, 'a platform with no build installs nothing');
   assertEqual(none.reason, 'No installable windows-x86_64 build of pdfcartridge in any version', 'the reason says the platform has no build');
+}
+
+// TEST7461: a host installs only a build its system has the glibc for. The newest version that needs a newer one is passed over for an older one that runs, saying what the newest needs and what the system has; when none runs, nothing is installed and the reason names the newest and its glibc; a system with that glibc takes the newest.
+function test7461_resolveForHostInstallsWhatTheSystemsGlibcRuns() {
+  const cartridge = cartridgeWithVersions('pdfcartridge', [
+    ['1.409.1021', [['linux-x86_64', 'deb', 'pdfcartridge-1.409.1021.deb', 23]]],
+    ['1.405.1007', [['linux-x86_64', 'deb', 'pdfcartridge-1.405.1007.deb', 23]]],
+  ]);
+  cartridge.versions['1.409.1021'].builds[0].glibc = '2.43';
+
+  const newest = cartridge.resolveForHost('linux-x86_64', '2.43', 23);
+  assertEqual(newest.status, CompatStatus.COMPATIBLE, 'a system with 2.43 is current');
+  assertEqual(newest.resolvedVersion, '1.409.1021', 'it takes the newest');
+  assert(newest.reason === null && newest.passedOver === null, 'nothing is passed over');
+
+  const older = cartridge.resolveForHost('linux-x86_64', '2.41', 23);
+  assertEqual(older.status, CompatStatus.COMPATIBLE_OUTDATED, 'a system with 2.41 is outdated');
+  assertEqual(older.resolvedVersion, '1.405.1007', 'it takes the older version');
+  assertEqual(primaryPackage(older.resolvedBuild).name, 'pdfcartridge-1.405.1007.deb', 'its deb is installed');
+  assertEqual(older.passedOver, 'pdfcartridge 1.409.1021, the newest, needs glibc 2.43 and this system has 2.41', 'why the newest is passed over');
+  assertEqual(older.reason, 'pdfcartridge 1.409.1021, the newest, needs glibc 2.43 and this system has 2.41; 1.405.1007 is the newest that runs here', 'the reason names both versions');
+
+  // 2.9 is older than 2.34: releases are numbers, not text.
+  for (const [glibc, has] of [['2.31', 'this system has 2.31'], ['2.9', 'this system has 2.9'], [null, 'this system has no glibc']]) {
+    const none = cartridge.resolveForHost('linux-x86_64', glibc, 23);
+    assertEqual(none.status, CompatStatus.INCOMPATIBLE, `${has}: nothing runs`);
+    assert(none.resolvedVersion === null && none.resolvedBuild === null, `${has}: nothing is resolved`);
+    assertEqual(none.reason, `pdfcartridge 1.409.1021 needs glibc 2.43 and ${has}, and no older version runs here`, 'the reason names the newest and its glibc');
+  }
+}
+
+// TEST7462: every Linux build declares the newest glibc it asks for, and no other build does: either is refused, naming the cartridge, the version, the build and its platform, and so is one that is no release.
+function test7462_aLinuxBuildDeclaresItsGlibcAndNoOtherDoes() {
+  const packages = [{ name: 'c', url: 'https://x/c', sha256: 'aa', size: 1, format: 'deb' }];
+  const server = new CartridgeRepoServer(sampleRegistry);
+  const refusal = (platform, glibc) => {
+    try {
+      server.validateVersionData('release', 'pdfcartridge', '1.2.3', versionWithBuild({ platform, fabricManifestVersion: 23, packages, ...glibc }));
+      return null;
+    } catch (error) {
+      return error.message;
+    }
+  };
+  const where = 'Cartridge pdfcartridge (release) v1.2.3: build[0]';
+  assertEqual(refusal('linux-x86_64', { glibc: '2.34' }), null, 'a Linux build that says it');
+  assertEqual(refusal('darwin-arm64', {}), null, 'a build for another system');
+  assert(refusal('linux-x86_64', {}).startsWith(`${where} (linux-x86_64) declares no \`glibc\``), 'a Linux build that does not');
+  assert(refusal('windows-x86_64', { glibc: '2.34' }).startsWith(`${where} (windows-x86_64) declares \`glibc\` 2.34`), 'another build that does');
+  for (const wrong of ['2', '2.x', '', '2.34-1', 'GLIBC_2.34', 2.34, null]) {
+    assert((refusal('linux-x86_64', { glibc: wrong }) || '').includes('is not a glibc release'), `${wrong} is no release`);
+  }
 }
 
 // TEST7408: a build that records no fabric manifest, or manifest 0, is refused, naming the cartridge, the version, the build and its platform.
@@ -2814,7 +2866,7 @@ function test7408_aBuildWithoutAFabricManifestIsRefused() {
     'Cartridge pdfcartridge (release) v1.2.3: build[0] (linux-x86_64) records fabric manifest 0, which names no manifest; a build is built against manifest 1 or later',
     'a build at manifest 0 is refused by name'
   );
-  server.validateVersionData('release', 'pdfcartridge', '1.2.3', versionWithBuild({ platform: 'linux-x86_64', fabricManifestVersion: 23, packages }));
+  server.validateVersionData('release', 'pdfcartridge', '1.2.3', versionWithBuild({ platform: 'linux-x86_64', fabricManifestVersion: 23, glibc: '2.34', packages }));
 }
 
 // The data of version 1.2.3 of a cartridge with one build, `build`.
@@ -2826,7 +2878,7 @@ function versionWithBuild(build) {
 function test7400_buildWithoutPackagesIsRefusedWhateverPackageItCarries() {
   const build = {
     platform: 'linux-x86_64',
-    fabricManifestVersion: 23,
+    fabricManifestVersion: 23, glibc: '2.34',
     package: { name: 'c-1.2.3.deb', url: 'https://x/c-1.2.3.deb', sha256: 'aa', size: 1 },
   };
   assert(primaryPackage(build) === null, 'the singular package is read by no one');
@@ -2859,7 +2911,7 @@ function test7401_buildWithEmptyPackagesIsRefused() {
 function test7402_buildWithPackagesAndPackageUsesPackages() {
   const build = {
     platform: 'linux-x86_64',
-    fabricManifestVersion: 23,
+    fabricManifestVersion: 23, glibc: '2.34',
     package: { name: 'legacy.deb', url: 'https://x/legacy.deb', sha256: 'dead', size: 1 },
     packages: [
       { name: 'c.rpm', url: 'https://x/c.rpm', sha256: 'a', size: 2, format: 'rpm' },
@@ -2875,7 +2927,7 @@ function test7402_buildWithPackagesAndPackageUsesPackages() {
 function test7403_packageWithoutFormatIsRefused() {
   const build = {
     platform: 'linux-x86_64',
-    fabricManifestVersion: 23,
+    fabricManifestVersion: 23, glibc: '2.34',
     packages: [{ name: 'c.deb', url: 'https://x/c.deb', sha256: 'a', size: 1 }],
   };
   const server = new CartridgeRepoServer(sampleRegistry);
@@ -9300,6 +9352,8 @@ async function runTests() {
   runTest('TEST7406: resolve_for_host_passes_over_a_build_for_another_fabric_manifest', test7406_resolveForHostPassesOverABuildForAnotherFabricManifest);
   runTest('TEST7407: resolve_for_host_installs_nothing_built_for_another_manifest', test7407_resolveForHostInstallsNothingBuiltForAnotherManifest);
   runTest('TEST7408: a_build_without_a_fabric_manifest_is_refused', test7408_aBuildWithoutAFabricManifestIsRefused);
+  runTest('TEST7461: resolve_for_host_installs_what_the_systems_glibc_runs', test7461_resolveForHostInstallsWhatTheSystemsGlibcRuns);
+  runTest('TEST7462: a_linux_build_declares_its_glibc_and_no_other_does', test7462_aLinuxBuildDeclaresItsGlibcAndNoOtherDoes);
 
   // manifest.rs: TEST1872-TEST1874 (registry_url_from_build_env)
   console.log('\n--- manifest.rs (registry_url_from_build_env) ---');

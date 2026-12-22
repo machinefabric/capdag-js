@@ -1,5 +1,5 @@
 {
-  "build_key": "81df3eacac5bec9119297414d5a23c450abcabb406ce7b0c469d6174c5312569",
+  "build_key": "8a2c3fea5a21150e4f9f9bb1c3b1f27263a323c978dc9316aa7e607ca016f514",
   "lean_version": "4.34.1",
   "lean_githash": "5045d0056413266e57c625dcd7c365b10e377c52",
   "bir_version": 3,
@@ -49,8 +49,10 @@
     "CapDAG/PlanRank.lean": "f7c9b7bc3eb708164be5b966429f4d1cbb5c352bcd2a581f78ca74fa7e2b4a33",
     "CapDAG/Query.lean": "d7c06a739ba7150ce1b97f10c00b01404a9c6aa9cd2d97ecc2c2438da6d97748",
     "CapDAG/Ranking.lean": "bc91e49b36aa687a2eaa72164ed4c9040e759b3a31f3a705b57932a584f8abf5",
-    "CapDAG/Registry/Install.lean": "1b6ea386b13bf65b98d1c148460979ec17e63be6afe63aa6418986ee506f6b04",
-    "CapDAG/Registry/Laws/Install.lean": "aff91ec3ac01db58c2d5e2e5cba264999a151d72ab3118c32cd2c3a91596b7a2",
+    "CapDAG/Registry/Install.lean": "f258dee99320109930d754eb7444a9fb4cb47e0d1898d0e52b482d5bf980b806",
+    "CapDAG/Registry/Laws/Install.lean": "dfee40925a4939909578118ac1d858cd868234f65f4b9ae5828784753f781cb1",
+    "CapDAG/Registry/Laws/Runs.lean": "3e3bf1c27bb62fd4187a360d17fdcbca2481ba4b1ab2086b2632c31da1cac8cb",
+    "CapDAG/Registry/Runs.lean": "b58ae83b52deb25697636242d4691374c8688f13844ef7e4d4388a2c29deaf07",
     "CapDAG/Route.lean": "480055d187d89b8e4316d9ca45c3decca01fc5ec3372313edcc2a40a32a7c907",
     "CapDAG/RouteOrder.lean": "4e54ccc7fb092d32c171a956a045b1c996292ca2e35bd0249c88b0d81265b7fd",
     "CapDAG/Run/Control.lean": "b56e932478efc0d7eae48d1e5dc2a6d1032ecbe649ee70501d8ed243dc92e852",
@@ -64,9 +66,9 @@
   "project": ".",
   "link_directives": [],
   "output_digests": {
-    "assurance.json": "dc2a343a1d1a2558a0d9664ef653402ab774411b323d0618bec1b4b7bf500892",
-    "index.d.ts": "342ed589bd140d6a0f0ff25f2c59ad2fd3f6e136748b1dfdff85aeea64e0fc7f",
-    "index.js": "afc3d2d9f6897b0c83dc34180c1a9e254ba56016acc6fcf19069128b815733cf"
+    "assurance.json": "f1c32b87a8d117c912dd095f76edf47e636cb7154c418082c34c9c76006b5630",
+    "index.d.ts": "badefac0c11a02196694406d8d6e3ca9ce7a4765eb6e2a76f1388037722ba483",
+    "index.js": "388a093dab19360bbc7ce03f3da4cc773cdd45f3d7c0c3653f1cb1165e8f1279"
   },
   "platform_products": [
     "program.wasm"
