@@ -13024,6 +13024,12 @@ const FileMediaErrorCodes = Object.freeze({
   IO: 'Io',
   /** The file's content cannot be told apart, or a definition it is held to is defective. */
   INSPECTION_FAILED: 'InspectionFailed',
+  /**
+   * The file could not be inspected: a cartridge owning one of its candidates
+   * was asked what it is and failed, so nothing was decided. `failures` holds
+   * each one as `{cartridge, reason}`, in the order the cartridges were asked.
+   */
+  NOT_INSPECTED: 'NotInspected',
   /** The file has no extension to tell its type from. */
   NO_EXTENSION: 'NoExtension',
   /** The fabric declares no file media type for the file's extension. */
@@ -13436,13 +13442,17 @@ async function readPrefix(filePath) {
 
 /**
  * Ask every cartridge whose adapter covers a candidate what the file is. A
- * cartridge that declines, or fails, claims nothing; its domain stays
- * covered, so its candidates fall.
+ * cartridge that has nothing to claim gives no answer, and claims nothing. One
+ * that fails — its answer an error, or it could not be asked at all — judged
+ * nothing, so the file is not inspected: once every owner has been asked, the
+ * failures end detection as NOT_INSPECTED, in the order the cartridges were
+ * asked, and no candidate is decided.
  * @returns {Promise<{owners: MediaUrn[], claimed: MediaUrn[]}>}
  */
 async function consult(filePath, candidates, adapters, invoker) {
   const pairs = adapters.adaptersFor(candidates.map(c => c.urn));
   const verdict = { owners: [], claimed: [] };
+  const failures = [];
   const asked = new Set();
   for (const [cartridgeId, adapterUrn] of pairs) {
     if (typeof cartridgeId !== 'string' || !(adapterUrn instanceof MediaUrn)) {
@@ -13456,7 +13466,10 @@ async function consult(filePath, candidates, adapters, invoker) {
       claims = await invoker.invokeAdapterSelection(cartridgeId, filePath);
     } catch (error) {
       if (!(error instanceof FileMediaError)) throw error;
-      console.error(`[capdag] cartridge '${cartridgeId}' could not inspect ${filePath} (adapter ${adapterUrn}): ${error.message}`);
+      const reason = error.code === FileMediaErrorCodes.INSPECTION_FAILED && typeof error.reason === 'string'
+        ? error.reason
+        : error.message;
+      failures.push({ cartridge: cartridgeId, reason });
       continue;
     }
     if (claims === null) continue;
@@ -13471,6 +13484,13 @@ async function consult(filePath, candidates, adapters, invoker) {
       }
     }
   }
+  if (failures.length > 0) {
+    const said = failures
+      .map((f, i) => `${i === 0 ? ':' : ';'} the cartridge '${f.cartridge}' failed: ${f.reason}`)
+      .join('');
+    throw new FileMediaError(FileMediaErrorCodes.NOT_INSPECTED, `${filePath} could not be inspected${said}`,
+      { path: filePath, failures });
+  }
   return verdict;
 }
 
@@ -13479,7 +13499,8 @@ async function consult(filePath, candidates, adapters, invoker) {
  * host runs. A host with no cartridges passes `new NoAdapters()` and
  * `new NoInvoker()`. Fails with a FileMediaError: NO_EXTENSION,
  * UNKNOWN_EXTENSION, FABRIC_UNAVAILABLE, NOT_FOUND, PERMISSION_DENIED, IO,
- * TWO_KINDS when two standing candidates are kinds no file is at once, or
+ * TWO_KINDS when two standing candidates are kinds no file is at once,
+ * NOT_INSPECTED when a cartridge owning a candidate failed, or
  * INSPECTION_FAILED when no candidate stands or a definition's rules are
  * defective.
  * @param {string} filePath
