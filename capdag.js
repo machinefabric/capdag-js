@@ -8625,16 +8625,17 @@ function textPlace(text, offset) {
 }
 
 /**
- * What is wrong with the quoted value the grammar gave up in, at the code unit
- * `position`, or null when it gave up outside every quoted value: the details
+ * What is wrong with the quoted values of a text the grammar refused, having
+ * given up at the code unit `position`, or null when nothing is: the details
  * of the refusal and the location of the quote that opened the value.
  *
  * Every quote in machine notation opens a quoted value, a JSON string or a cap
  * URN's quoted value, which ends at the next quote no backslash escapes. A
- * value still open where the text ends is never closed. A closed one the
- * grammar gave up in holds what a JSON string cannot: a raw control
+ * value still open where the text ends is never closed, and no reading of the
+ * text can close it, so it is named wherever the grammar gave up. A closed one
+ * the grammar gave up in holds what a JSON string cannot: a raw control
  * character, a line break the likeliest. The grammar's own error says only
- * which token it expected there, so a refusal says this instead.
+ * which token it expected where it gave up, so a refusal says this instead.
  */
 function quotedFault(text, position) {
   let opened = null;
@@ -8652,7 +8653,7 @@ function quotedFault(text, position) {
       opened = null;
     }
   }
-  if (opened === null || position < opened) return null;
+  if (opened === null) return null;
   const quote = quoteLocation(text, opened);
   return { details: `the quote opened at line ${quote.start.line}, column ${quote.start.column} is not closed`, location: quote };
 }
