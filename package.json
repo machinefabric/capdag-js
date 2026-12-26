@@ -2,9 +2,9 @@
   "author": "Bahram Joharshamshiri",
   "dependencies": {
     "@cfworker/json-schema": "4.1.1",
-    "lungo-ts": "1.132.0",
+    "lungo-ts": "1.138.192",
     "peggy": "^5.1.0",
-    "tagged-urn": "^1.181.12"
+    "tagged-urn": "^1.182.0"
   },
   "description": "JavaScript implementation of Cap URN (Capability Uniform Resource Names) with strict validation and matching",
   "engines": {
@@ -51,5 +51,5 @@
     "test": "node capdag.test.js && node machine.test.js"
   },
   "type": "module",
-  "version": "1.571.8"
+  "version": "1.572.12"
 }
