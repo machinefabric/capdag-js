@@ -1188,10 +1188,46 @@ export function choiceType() {
   );
 }
 
+/** Describes CapDAG.Registry.Serve.Source for polymorphic functions. */
+export function sourceType() {
+  return new L.Type(
+    L.inductiveExpr(40),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Serve.Source");
+      switch (v.kind) {
+        case "dev":
+          w.u32(0);
+          return;
+        case "bundle":
+          w.u32(1);
+          return;
+        case "registry":
+          w.u32(2);
+          return;
+        case "otherRegistry":
+          w.u32(3);
+          return;
+        default:
+          throw new L.MalformedError(`${String(v.kind)} is not a constructor of CapDAG.Registry.Serve.Source`);
+      }
+    },
+    (r) => {
+      const c = r.u32();
+      switch (c) {
+        case 0: return ({ kind: "dev" });
+        case 1: return ({ kind: "bundle" });
+        case 2: return ({ kind: "registry" });
+        case 3: return ({ kind: "otherRegistry" });
+        default: throw new L.MalformedError(`constructor index ${c} of CapDAG.Registry.Serve.Source`);
+      }
+    },
+  );
+}
+
 /** Describes CapDAG.Run.Control.RunPhase for polymorphic functions. */
 export function runPhaseType() {
   return new L.Type(
-    L.inductiveExpr(40),
+    L.inductiveExpr(41),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Control.RunPhase");
       switch (v.kind) {
@@ -1227,7 +1263,7 @@ export function runPhaseType() {
 /** Describes CapDAG.Run.Control.RunOutcome for polymorphic functions. */
 export function runOutcomeType() {
   return new L.Type(
-    L.inductiveExpr(41),
+    L.inductiveExpr(42),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Control.RunOutcome");
       switch (v.kind) {
@@ -1267,7 +1303,7 @@ export function runOutcomeType() {
 /** Describes CapDAG.Run.Control.RunAsk for polymorphic functions. */
 export function runAskType() {
   return new L.Type(
-    L.inductiveExpr(42),
+    L.inductiveExpr(43),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Control.RunAsk");
       switch (v.kind) {
@@ -1307,7 +1343,7 @@ export function runAskType() {
 /** Describes CapDAG.Run.Control.RunNext for polymorphic functions. */
 export function runNextType() {
   return new L.Type(
-    L.inductiveExpr(43),
+    L.inductiveExpr(44),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Control.RunNext");
       w.u32(0);
@@ -1325,7 +1361,7 @@ export function runNextType() {
 /** Describes CapDAG.Run.Step.StepState for polymorphic functions. */
 export function stepStateType() {
   return new L.Type(
-    L.inductiveExpr(44),
+    L.inductiveExpr(45),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Step.StepState");
       switch (v.kind) {
@@ -1377,7 +1413,7 @@ export function stepStateType() {
 /** Describes CapDAG.Run.Step.StepReport for polymorphic functions. */
 export function stepReportType() {
   return new L.Type(
-    L.inductiveExpr(45),
+    L.inductiveExpr(46),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Step.StepReport");
       switch (v.kind) {
@@ -1420,7 +1456,7 @@ export function stepReportType() {
 /** Describes TaggedUrn.Constraint for polymorphic functions. */
 export function constraintType() {
   return new L.Type(
-    L.inductiveExpr(46),
+    L.inductiveExpr(47),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a TaggedUrn.Constraint");
       switch (v.kind) {
@@ -1450,7 +1486,7 @@ export function constraintType() {
 /** Describes CapDAG.Bifaci.Pools.Pool for polymorphic functions. */
 export function poolType() {
   return new L.Type(
-    L.inductiveExpr(47),
+    L.inductiveExpr(48),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Pools.Pool");
       w.u32(0);
@@ -1469,7 +1505,7 @@ export function poolType() {
 /** Describes CapDAG.Detect.Rules for polymorphic functions. */
 export function rulesType() {
   return new L.Type(
-    L.inductiveExpr(48),
+    L.inductiveExpr(49),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Detect.Rules");
       switch (v.kind) {
@@ -1501,7 +1537,7 @@ export function rulesType() {
 /** Describes CapDAG.Exec.WfAsk for polymorphic functions. */
 export function wfAskType() {
   return new L.Type(
-    L.inductiveExpr(49),
+    L.inductiveExpr(50),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Exec.WfAsk");
       switch (v.kind) {
@@ -1540,7 +1576,7 @@ export function wfAskType() {
 /** Describes CapDAG.Registry.Install.Build for polymorphic functions. */
 export function buildType() {
   return new L.Type(
-    L.inductiveExpr(50),
+    L.inductiveExpr(51),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Install.Build");
       w.u32(0);
@@ -1559,7 +1595,7 @@ export function buildType() {
 /** Describes CapDAG.Run.Control.RunAct for polymorphic functions. */
 export function runActType() {
   return new L.Type(
-    L.inductiveExpr(51),
+    L.inductiveExpr(52),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Control.RunAct");
       switch (v.kind) {
@@ -1599,7 +1635,7 @@ export function runActType() {
 /** Describes TaggedUrn.Values for polymorphic functions. */
 export function valuesType() {
   return new L.Type(
-    L.inductiveExpr(52),
+    L.inductiveExpr(53),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a TaggedUrn.Values");
       switch (v.kind) {
@@ -7687,6 +7723,135 @@ export const ASSURANCE = L.parseAssurance({
       }
     },
     {
+      "name": "CapDAG.Registry.Serve.mem_order",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Registry.Serve.order"
+      ],
+      "specifications": [],
+      "statement": "∀ (copies : List CapDAG.Registry.Serve.Source) (i : Nat),\n  i ∈ CapDAG.Registry.Serve.order copies ↔ ∃ s, copies[i]? = some s ∧ s ≠ CapDAG.Registry.Serve.Source.otherRegistry",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "ddbdeb501547d58b5ac798d1b2e99c6e4810bd59a6104e715fd29c384ab2eaf6",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Laws/Serve.lean",
+        "start": {
+          "line": 26,
+          "column": 1
+        },
+        "end": {
+          "line": 41,
+          "column": 45
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Registry.Serve.order_sorted",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Registry.Serve.order"
+      ],
+      "specifications": [],
+      "statement": "∀ (copies : List CapDAG.Registry.Serve.Source),\n  List.Pairwise\n    (fun i j => ∀ (s t : CapDAG.Registry.Serve.Source), copies[i]? = some s → copies[j]? = some t → s.rank ≤ t.rank)\n    (CapDAG.Registry.Serve.order copies)",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "5182ef4794db6e51f662183783b5edc0bd0db7bec7bee6a8bcc7abc458ffe2a3",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Laws/Serve.lean",
+        "start": {
+          "line": 43,
+          "column": 1
+        },
+        "end": {
+          "line": 71,
+          "column": 56
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Registry.Serve.serves_first",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Registry.Serve.serves"
+      ],
+      "specifications": [],
+      "statement": "∀ (copies : List CapDAG.Registry.Serve.Source) (i : Nat),\n  CapDAG.Registry.Serve.serves copies = some i →\n    ∃ s,\n      copies[i]? = some s ∧\n        s ≠ CapDAG.Registry.Serve.Source.otherRegistry ∧\n          ∀ (j : Nat) (t : CapDAG.Registry.Serve.Source),\n            copies[j]? = some t → t ≠ CapDAG.Registry.Serve.Source.otherRegistry → s.rank ≤ t.rank",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "160db96536e50b65cba92b2cf4978917315ce49b1ccf4dda2b68d41781bc76c4",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Laws/Serve.lean",
+        "start": {
+          "line": 73,
+          "column": 1
+        },
+        "end": {
+          "line": 98,
+          "column": 65
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Registry.Serve.serves_none_iff",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Registry.Serve.serves"
+      ],
+      "specifications": [],
+      "statement": "∀ (copies : List CapDAG.Registry.Serve.Source),\n  CapDAG.Registry.Serve.serves copies = none ↔\n    ∀ (i : Nat) (s : CapDAG.Registry.Serve.Source), copies[i]? = some s → s = CapDAG.Registry.Serve.Source.otherRegistry",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "73170c87cf65afb83a1ba4f16af9b1c02a9632f3b533af49f15c4248b08cac99",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Laws/Serve.lean",
+        "start": {
+          "line": 100,
+          "column": 1
+        },
+        "end": {
+          "line": 113,
+          "column": 28
+        }
+      }
+    },
+    {
       "name": "CapDAG.Run.Control.admission_closes",
       "relation": "lungo.law",
       "subjects": [
@@ -12669,6 +12834,80 @@ export const ASSURANCE = L.parseAssurance({
       }
     },
     {
+      "name": "CapDAG.Registry.Serve.order",
+      "module": "CapDAG.Registry.Serve",
+      "async": false,
+      "trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false,
+        "unsafe_dependencies": [],
+        "partial_dependencies": [],
+        "extern_dependencies": [
+          "lean_nat_add",
+          "lean_nat_dec_eq",
+          "lean_nat_sub"
+        ]
+      },
+      "claims": [
+        "CapDAG.Registry.Serve.mem_order",
+        "CapDAG.Registry.Serve.order_sorted"
+      ],
+      "assumptions": [],
+      "facilities": [],
+      "roles": [],
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Serve.lean",
+        "start": {
+          "line": 45,
+          "column": 1
+        },
+        "end": {
+          "line": 48,
+          "column": 82
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Registry.Serve.serves",
+      "module": "CapDAG.Registry.Serve",
+      "async": false,
+      "trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false,
+        "unsafe_dependencies": [],
+        "partial_dependencies": [],
+        "extern_dependencies": [
+          "lean_nat_add",
+          "lean_nat_dec_eq",
+          "lean_nat_sub"
+        ]
+      },
+      "claims": [
+        "CapDAG.Registry.Serve.serves_first",
+        "CapDAG.Registry.Serve.serves_none_iff"
+      ],
+      "assumptions": [],
+      "facilities": [],
+      "roles": [],
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Serve.lean",
+        "start": {
+          "line": 50,
+          "column": 1
+        },
+        "end": {
+          "line": 52,
+          "column": 71
+        }
+      }
+    },
+    {
       "name": "CapDAG.Run.Control.admits",
       "module": "CapDAG.Run.Control",
       "async": false,
@@ -13030,6 +13269,7 @@ export const leanTypes = Object.freeze({
   "CapDAG.Grade": Object.freeze({ fingerprint: "0a2a20a14d9ecca6121343df2d8a7f2478b3e837710ed522ed385d35efdf46f2", type: gradeType }),
   "CapDAG.Registry.Install.Listed": Object.freeze({ fingerprint: "a9d1504710310141186652fb4afa7ad50aee3e130a3309bff21f40f8b137981d", type: listedType }),
   "CapDAG.Registry.Install.Choice": Object.freeze({ fingerprint: "efe94ecda994535082b1722d5b6752b7b7ced1becf55bd799d05b048f4ace2a2", type: choiceType }),
+  "CapDAG.Registry.Serve.Source": Object.freeze({ fingerprint: "6a1d25e4517f7620f465f0c121f054695ef37b72a665058ddb3d1a670eb8d3f4", type: sourceType }),
   "CapDAG.Run.Control.RunPhase": Object.freeze({ fingerprint: "9b90c7742e44d84be0eb1459ef38080f0c1d2ed5bcf1860d0c34e71a535db4f1", type: runPhaseType }),
   "CapDAG.Run.Control.RunOutcome": Object.freeze({ fingerprint: "488f30c13e7da989b6df7a79e6e894861cce0db4ca431c2460b5d3df125af273", type: runOutcomeType }),
   "CapDAG.Run.Control.RunAsk": Object.freeze({ fingerprint: "67e4380d6283cd01c5cc9ebc04c02f8ba0921b5fbb73702f73936a519c45672b", type: runAskType }),
@@ -13317,6 +13557,12 @@ export class CapdagFormal {
   }
   resolve(latest, versions, platform, manifest) {
     return this.#program.invoke("capdagFormal__call_l_CapDAG_dRegistry_dInstall_dresolve", [], [[L.STRING, latest], [L.list(listedType()), versions], [L.STRING, platform], [L.NAT, manifest]], L.value(choiceType()));
+  }
+  order(copies) {
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dRegistry_dServe_dorder", [], [[L.list(sourceType()), copies]], L.value(L.list(L.NAT)));
+  }
+  serves(copies) {
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dRegistry_dServe_dserves", [], [[L.list(sourceType()), copies]], L.value(L.option(L.NAT)));
   }
   admits(a) {
     return this.#program.invoke("capdagFormal__call_l_CapDAG_dRun_dControl_dadmits", [], [[runPhaseType(), a]], L.value(L.BOOL));

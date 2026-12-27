@@ -812,6 +812,28 @@ export type Choice =
 /** The descriptor of CapDAG.Registry.Install.Choice: how its values cross the boundary. */
 export function choiceType(): L.Type<Choice>;
 
+/** Where a copy of a cartridge came from, as one host sees it. */
+export type Source =
+  | {
+      /** Installed as a dev cartridge, or given to the host as one. */
+      readonly kind: "dev";
+    }
+  | {
+      /** Bundled with the host. */
+      readonly kind: "bundle";
+    }
+  | {
+      /** Installed from the host's own registry. */
+      readonly kind: "registry";
+    }
+  | {
+      /** Installed from a registry that is not the host's. */
+      readonly kind: "otherRegistry";
+    }
+;
+/** The descriptor of CapDAG.Registry.Serve.Source: how its values cross the boundary. */
+export function sourceType(): L.Type<Source>;
+
 /** Where a run is. */
 export type RunPhase =
   | {
@@ -1712,6 +1734,20 @@ export class CapdagFormal {
    * Lean's CapDAG.Registry.Install.resolve : String → List CapDAG.Registry.Install.Listed → String → Nat → CapDAG.Registry.Install.Choice
    */
   resolve(latest: string, versions: Array<Listed>, platform: string, manifest: bigint): Choice;
+  /**
+   * The copies a host uses, by their places in `copies`, the first to serve
+   * first.
+   *
+   * Lean's CapDAG.Registry.Serve.order : List CapDAG.Registry.Serve.Source → List Nat
+   */
+  order(copies: Array<Source>): Array<bigint>;
+  /**
+   * The copy that serves, by its place in `copies`; none when the host uses
+   * none of them.
+   *
+   * Lean's CapDAG.Registry.Serve.serves : List CapDAG.Registry.Serve.Source → Option Nat
+   */
+  serves(copies: Array<Source>): L.Option<bigint>;
   /**
    * Whether a run in this phase takes new work.
    *
