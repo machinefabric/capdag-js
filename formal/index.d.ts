@@ -1525,6 +1525,13 @@ export class CapdagFormal {
    * Lean's CapDAG.Exec.capRequires : CapDAG.Exec.WfCap → TaggedUrn.Exec.Wf → Option TaggedUrn.Exec.Wf
    */
   capRequires(c: WfCap, r_: Wf): L.Option<Wf>;
+  /**
+   * Is the cap a save cap, by its declaration: content in (`!ext`), its file out (`ext`), and
+   * nothing its input names at any other key given up?
+   *
+   * Lean's CapDAG.Exec.capSaves : CapDAG.Exec.WfCap → Bool
+   */
+  capSaves(c: WfCap): boolean;
   /** Lean's CapDAG.Exec.comparable : CapDAG.Exec.WfCap → CapDAG.Exec.WfCap → Bool */
   comparable(a: WfCap, b: WfCap): boolean;
   /**
@@ -1649,13 +1656,21 @@ export class CapdagFormal {
    */
   rankingKey(candidate: WfCap, request: WfCap): [bigint, bigint];
   /**
+   * What of a route that ends a plan answers the target: what it gives, or, when no file type is
+   * inside the target (`holdsFile` is `targetHoldsFile`'s answer, asked once for a target), the
+   * value its last cap saves. `last` is that cap and the value it takes.
+   *
+   * Lean's CapDAG.Exec.routeAnswer : Bool → TaggedUrn.Exec.Wf → TaggedUrn.Exec.Wf → Option (CapDAG.Exec.WfCap × TaggedUrn.Exec.Wf) → Option TaggedUrn.Exec.Wf
+   */
+  routeAnswer(holdsFile: boolean, target: Wf, given: Wf, last: L.Option<[WfCap, Wf]>): L.Option<Wf>;
+  /**
    * How near what a route gives ends to the target asked for (`nearness`).
    *
    * Lean's CapDAG.Exec.routeNearness : TaggedUrn.Exec.Wf → TaggedUrn.Exec.Wf → Nat × Nat
    */
   routeNearness(given: Wf, target: Wf): [bigint, bigint];
   /**
-   * The indices of the routes to `target`, each its caps and what it gives, in
+   * The indices of the routes to `target`, each its caps and what answers the target, in
    * `routeOrder`: the nearest to what was asked first, then fewer caps, then the
    * more specific caps; routes equal in all three keep the order they are given in.
    *
@@ -1694,6 +1709,12 @@ export class CapdagFormal {
    * Lean's CapDAG.Exec.splits : TaggedUrn.Exec.Wf → List TaggedUrn.Exec.Wf
    */
   splits(u: Wf): Array<Wf>;
+  /**
+   * Is some file type inside the target?
+   *
+   * Lean's CapDAG.Exec.targetHoldsFile : List TaggedUrn.Exec.Wf → TaggedUrn.Exec.Wf → Bool
+   */
+  targetHoldsFile(bookends: Array<Wf>, target: Wf): boolean;
   /**
    * Does `stated`, read complete, lie inside `output`, read complete? What a
    * handler states of an output other than the cap's main one is held to: an
