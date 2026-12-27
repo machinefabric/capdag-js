@@ -710,8 +710,16 @@ export interface PlanCost {
   readonly maxLegDepth: bigint;
   /** How near the plan's farthest output is to what was asked (`proposalNear`). */
   readonly near: [bigint, bigint];
-  /** The most caps on a path from a source to an output: what one source passes through. */
+  /**
+   * The most caps on a path from a source to an output, a whole route's joins not counted
+   * (`workCount`): what one source passes through.
+   */
   readonly reach: bigint;
+  /**
+   * Where a plan that is one route from what holds every source stands among those routes, in
+   * their order (`routeOrder`); 0 for any other.
+   */
+  readonly place: bigint;
   /** The plan combines its sources (it converged). */
   readonly combined: boolean;
 }
@@ -720,7 +728,7 @@ export function planCostType(): L.Type<PlanCost>;
 
 /**
  * Where a route stands in the order of routes before the order of paths: how near it ends to its
- * target (`nearness`), then how many caps it takes.
+ * target (`nearness`), then how many caps it is counted by (`workCount`).
  */
 export interface RouteKey {
   /** Lean's CapDAG.RouteKey.near. */
@@ -770,6 +778,49 @@ export type Grade =
 ;
 /** The descriptor of CapDAG.Grade: how its values cross the boundary. */
 export function gradeType(): L.Type<Grade>;
+
+/**
+ * A step of a planned route: a cap with what it gives here, and whether it takes and gives a
+ * sequence; or a ForEach, which runs what follows once for each item.
+ */
+export type RouteStep =
+  | {
+      /** Lean's CapDAG.Exec.RouteStep.cap. */
+      readonly kind: "cap";
+      /** The field `c` of Lean's CapDAG.Exec.RouteStep.cap. */
+      readonly c: WfCap;
+      /** The field `gives` of Lean's CapDAG.Exec.RouteStep.cap. */
+      readonly gives: Wf;
+      /** The field `takesMany` of Lean's CapDAG.Exec.RouteStep.cap. */
+      readonly takesMany: boolean;
+      /** The field `givesMany` of Lean's CapDAG.Exec.RouteStep.cap. */
+      readonly givesMany: boolean;
+    }
+  | {
+      /** Lean's CapDAG.Exec.RouteStep.forEach. */
+      readonly kind: "forEach";
+    }
+;
+/** The descriptor of CapDAG.Exec.RouteStep: how its values cross the boundary. */
+export function routeStepType(): L.Type<RouteStep>;
+
+/** What the planner makes of a step. */
+export type StepUse =
+  | {
+      /** It is no step here. */
+      readonly kind: "refused";
+    }
+  | {
+      /** It is a step, and the route may go on from it to a node it has not been at. */
+      readonly kind: "goesOn";
+    }
+  | {
+      /** It is a step only where the route ends with it. */
+      readonly kind: "last";
+    }
+;
+/** The descriptor of CapDAG.StepUse: how its values cross the boundary. */
+export function stepUseType(): L.Type<StepUse>;
 
 /** One version of a cartridge and its builds. */
 export interface Listed {
@@ -1670,13 +1721,30 @@ export class CapdagFormal {
    */
   routeNearness(given: Wf, target: Wf): [bigint, bigint];
   /**
-   * The indices of the routes to `target`, each its caps and what answers the target, in
-   * `routeOrder`: the nearest to what was asked first, then fewer caps, then the
-   * more specific caps; routes equal in all three keep the order they are given in.
+   * What the planner makes of a step after a route's `path`, which began with one value or `many`,
+   * with `here` in hand: no step (it would join one value, or the route has used its cap), a step to go
+   * on from, or a step only where the route ends with it (it keeps what is in hand at its type and
+   * count, and makes something else of the same form).
    *
-   * Lean's CapDAG.Exec.routesInOrder : TaggedUrn.Exec.Wf → List (List CapDAG.Exec.WfCap × TaggedUrn.Exec.Wf) → List Nat
+   * Lean's CapDAG.Exec.routeStepUse : Bool → List CapDAG.Exec.RouteStep → TaggedUrn.Exec.Wf → CapDAG.Exec.RouteStep → CapDAG.StepUse
    */
-  routesInOrder(target: Wf, routes: Array<[Array<WfCap>, Wf]>): Array<bigint>;
+  routeStepUse(many: boolean, path: Array<RouteStep>, here: Wf, s: RouteStep): StepUse;
+  /**
+   * How many caps a route from one value or `many` is counted by: all of them, but for the joins of a
+   * route that gives one result for the whole of each value given.
+   *
+   * Lean's CapDAG.Exec.routeWork : Bool → List CapDAG.Exec.RouteStep → Nat
+   */
+  routeWork(many: boolean, steps: Array<RouteStep>): bigint;
+  /**
+   * The indices of the routes to `target` from one value or `many`, each its steps and what answers
+   * the target, in `routeOrder`: the nearest to what was asked first; then fewer caps, a whole route's
+   * joins not counted; then one result for the whole before one for each part; then the more specific
+   * caps. Routes equal in every key keep the order they are given in.
+   *
+   * Lean's CapDAG.Exec.routesInOrder : Bool → TaggedUrn.Exec.Wf → List (List CapDAG.Exec.RouteStep × TaggedUrn.Exec.Wf) → List Nat
+   */
+  routesInOrder(many: boolean, target: Wf, routes: Array<[Array<RouteStep>, Wf]>): Array<bigint>;
   /**
    * The best candidate for a request, by the proved selection.
    *
@@ -1709,6 +1777,14 @@ export class CapdagFormal {
    * Lean's CapDAG.Exec.splits : TaggedUrn.Exec.Wf → List TaggedUrn.Exec.Wf
    */
   splits(u: Wf): Array<Wf>;
+  /**
+   * Does a step reach another node from `here`, one value or `many`: it joins no value that is `alone`
+   * (no sequence, no item of a map), and does not keep what is in hand at its type and count? What a
+   * source can become is found by these steps.
+   *
+   * Lean's CapDAG.Exec.stepReaches : Bool → Bool → TaggedUrn.Exec.Wf → CapDAG.Exec.RouteStep → Bool
+   */
+  stepReaches(many: boolean, alone: boolean, here: Wf, s: RouteStep): boolean;
   /**
    * Is some file type inside the target?
    *
