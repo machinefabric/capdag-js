@@ -822,6 +822,53 @@ export type StepUse =
 /** The descriptor of CapDAG.StepUse: how its values cross the boundary. */
 export function stepUseType(): L.Type<StepUse>;
 
+/** One installed version, as its record says. */
+export type InstalledVersion =
+  | {
+      /** Built for this fabric manifest version. */
+      readonly kind: "builtFor";
+      /** The field `manifest` of Lean's CapDAG.Registry.Held.InstalledVersion.builtFor. */
+      readonly manifest: bigint;
+    }
+  | {
+      /** Its record cannot be read, or is not one this folder may hold. */
+      readonly kind: "unreadable";
+    }
+;
+/** The descriptor of CapDAG.Registry.Held.InstalledVersion: how its values cross the boundary. */
+export function installedVersionType(): L.Type<InstalledVersion>;
+
+/**
+ * What a host makes of a cartridge's installed versions, each named by its
+ * place in the list.
+ */
+export type TakenVersion =
+  | {
+      /** This version runs. */
+      readonly kind: "runs";
+      /** The field `at_` of Lean's CapDAG.Registry.Held.TakenVersion.runs. */
+      readonly at: bigint;
+    }
+  | {
+      /** This version cannot be read, and none newer runs. */
+      readonly kind: "unreadable";
+      /** The field `at_` of Lean's CapDAG.Registry.Held.TakenVersion.unreadable. */
+      readonly at: bigint;
+    }
+  | {
+      /** Every version is for another manifest; this is the newest. */
+      readonly kind: "otherManifest";
+      /** The field `at_` of Lean's CapDAG.Registry.Held.TakenVersion.otherManifest. */
+      readonly at: bigint;
+    }
+  | {
+      /** No version is installed. */
+      readonly kind: "nothing";
+    }
+;
+/** The descriptor of CapDAG.Registry.Held.TakenVersion: how its values cross the boundary. */
+export function takenVersionType(): L.Type<TakenVersion>;
+
 /** One version of a cartridge and its builds. */
 export interface Listed {
   /** Lean's CapDAG.Registry.Install.Listed.version. */
@@ -1823,6 +1870,18 @@ export class CapdagFormal {
    * Lean's CapDAG.Exec.withinComplete : TaggedUrn.Exec.Wf → TaggedUrn.Exec.Wf → Bool
    */
   withinComplete(stated: Wf, output: Wf): boolean;
+  /**
+   * The versions, by their places, that a build for `pin` replaces.
+   *
+   * Lean's CapDAG.Registry.Held.replacedVersions : List CapDAG.Registry.Held.InstalledVersion → Nat → List Nat
+   */
+  replacedVersions(versions: Array<InstalledVersion>, pin: bigint): Array<bigint>;
+  /**
+   * What a host at fabric manifest `pin` takes of `versions`, newest first.
+   *
+   * Lean's CapDAG.Registry.Held.takeVersion : List CapDAG.Registry.Held.InstalledVersion → Nat → CapDAG.Registry.Held.TakenVersion
+   */
+  takeVersion(versions: Array<InstalledVersion>, pin: bigint): TakenVersion;
   /**
    * What a host on `platform` at fabric manifest `manifest` installs of a
    * cartridge whose latest version is `latest` and whose versions, newest

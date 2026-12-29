@@ -1,5 +1,5 @@
 {
-  "build_key": "ecf2adc8ee9952329214d1e90029ba1fcdffa9a4de9776a3143c83ba69283b3e",
+  "build_key": "6b9e199ae0f6104b1bf51697b4c65c961c30ea136c58d6a22cd05a6d166909a0",
   "lean_version": "4.34.1",
   "lean_githash": "5045d0056413266e57c625dcd7c365b10e377c52",
   "bir_version": 3,
@@ -49,7 +49,9 @@
     "CapDAG/PlanRank.lean": "b8d9338935bde57d76ecf1c346f191ce1a66dc84a5753caba828c3bea577a90f",
     "CapDAG/Query.lean": "d7c06a739ba7150ce1b97f10c00b01404a9c6aa9cd2d97ecc2c2438da6d97748",
     "CapDAG/Ranking.lean": "bc91e49b36aa687a2eaa72164ed4c9040e759b3a31f3a705b57932a584f8abf5",
+    "CapDAG/Registry/Held.lean": "cbd802e15074563c6f0e0a5cec498650e71d4e5dc1680e42af5885a887df6c21",
     "CapDAG/Registry/Install.lean": "1b6ea386b13bf65b98d1c148460979ec17e63be6afe63aa6418986ee506f6b04",
+    "CapDAG/Registry/Laws/Held.lean": "7cc9757c31f6cfc211b8a701421047665ddb58604330ee04c856233a26fe5228",
     "CapDAG/Registry/Laws/Install.lean": "aff91ec3ac01db58c2d5e2e5cba264999a151d72ab3118c32cd2c3a91596b7a2",
     "CapDAG/Registry/Laws/Serve.lean": "2a5a20172643a6d8a923a6264a0483447cb0aa30a7e161fecd3d40f2dc3e1333",
     "CapDAG/Registry/Serve.lean": "aa8bb3cb2f213c3b662fea46430d3c5cff665f53fef7c7a108c9a575445295fb",
@@ -68,12 +70,12 @@
   "project": ".",
   "link_directives": [],
   "output_digests": {
-    "assurance.json": "0dfb3fe9df7c0a02bd023334f57b31f36bb99c729120e4eecc4953ace7ebab25",
-    "index.d.ts": "4f840dc781078e08e032888f607685024129852fbb7eee249b9b73dec679b04d",
-    "index.js": "eecca63508bfec9039c40c014cc93d7172e16f33beebe287500949a6cc3d1900"
+    "assurance.json": "ba241e4567a1d269acb602b4de5dfc58bce4695199a6c5a28997677240ce32c8",
+    "index.d.ts": "d971d77c721d6781001c6158deb73940b3849418cb19874aba789b96fffc3460",
+    "index.js": "ac3a4b48cdda1165225fdfe09d8764ee0003acb7d711fe3acd6c4fbfa7f7310d"
   },
   "platform_products": [
     "program.wasm"
   ],
-  "linked_program": "b48eac443b12836940b60120cf17dd0d676f0a9339845e57521f4420c4a20531"
+  "linked_program": "cb9f3d9887f49e578b45bc360a27b6673fdfc5812222500a39badf3b553cfb3d"
 }
