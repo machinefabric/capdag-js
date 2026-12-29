@@ -51,5 +51,5 @@
     "test": "node capdag.test.js && node machine.test.js"
   },
   "type": "module",
-  "version": "1.577.21"
+  "version": "1.578.28"
 }

@@ -1196,10 +1196,93 @@ export function stepUseType() {
   );
 }
 
+/** Describes CapDAG.Offer.Way for polymorphic functions. */
+export function wayType() {
+  return new L.Type(
+    L.inductiveExpr(40),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Offer.Way");
+      w.u32(0);
+      L.list(L.NAT).encode(w, v.steps);
+      L.list(L.NAT).encode(w, v.kinds);
+      L.BOOL.encode(w, v.hosted);
+      L.BOOL.encode(w, v.closest);
+      L.BOOL.encode(w, v.merges);
+      L.list(L.NAT).encode(w, v.joins);
+      L.BOOL.encode(w, v.whole);
+      L.BOOL.encode(w, v.keeps);
+      L.BOOL.encode(w, v.passes);
+      L.BOOL.encode(w, v.oneEnd);
+    },
+    (r) => {
+      const c = r.u32();
+      if (c !== 0) throw new L.MalformedError(`constructor index ${c} of CapDAG.Offer.Way`);
+      return ({ steps: L.list(L.NAT).decode(r), kinds: L.list(L.NAT).decode(r), hosted: L.BOOL.decode(r), closest: L.BOOL.decode(r), merges: L.BOOL.decode(r), joins: L.list(L.NAT).decode(r), whole: L.BOOL.decode(r), keeps: L.BOOL.decode(r), passes: L.BOOL.decode(r), oneEnd: L.BOOL.decode(r) });
+    },
+  );
+}
+
+/** Describes CapDAG.Offer.Ways for polymorphic functions. */
+export function waysType() {
+  return new L.Type(
+    L.inductiveExpr(41),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Offer.Ways");
+      w.u32(0);
+      L.list(L.NAT).encode(w, v.first);
+      L.list(L.NAT).encode(w, v.more);
+      L.list(L.NAT).encode(w, v.leftOut);
+      L.option(L.NAT).encode(w, v.taken);
+    },
+    (r) => {
+      const c = r.u32();
+      if (c !== 0) throw new L.MalformedError(`constructor index ${c} of CapDAG.Offer.Ways`);
+      return ({ first: L.list(L.NAT).decode(r), more: L.list(L.NAT).decode(r), leftOut: L.list(L.NAT).decode(r), taken: L.option(L.NAT).decode(r) });
+    },
+  );
+}
+
+/** Describes CapDAG.Offer.Strand for polymorphic functions. */
+export function strandType() {
+  return new L.Type(
+    L.inductiveExpr(42),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Offer.Strand");
+      w.u32(0);
+      L.list(stepType()).encode(w, v.steps);
+      L.list(L.NAT).encode(w, v.ends);
+    },
+    (r) => {
+      const c = r.u32();
+      if (c !== 0) throw new L.MalformedError(`constructor index ${c} of CapDAG.Offer.Strand`);
+      return ({ steps: L.list(stepType()).decode(r), ends: L.list(L.NAT).decode(r) });
+    },
+  );
+}
+
+/** Describes CapDAG.Offer.Stands for polymorphic functions. */
+export function standsType() {
+  return new L.Type(
+    L.inductiveExpr(43),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Offer.Stands");
+      w.u32(0);
+      L.BOOL.encode(w, v.each);
+      L.NAT.encode(w, v.parts);
+      L.BOOL.encode(w, v.joined);
+    },
+    (r) => {
+      const c = r.u32();
+      if (c !== 0) throw new L.MalformedError(`constructor index ${c} of CapDAG.Offer.Stands`);
+      return ({ each: L.BOOL.decode(r), parts: L.NAT.decode(r), joined: L.BOOL.decode(r) });
+    },
+  );
+}
+
 /** Describes CapDAG.Registry.Held.InstalledVersion for polymorphic functions. */
 export function installedVersionType() {
   return new L.Type(
-    L.inductiveExpr(40),
+    L.inductiveExpr(44),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Held.InstalledVersion");
       switch (v.kind) {
@@ -1228,7 +1311,7 @@ export function installedVersionType() {
 /** Describes CapDAG.Registry.Held.TakenVersion for polymorphic functions. */
 export function takenVersionType() {
   return new L.Type(
-    L.inductiveExpr(41),
+    L.inductiveExpr(45),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Held.TakenVersion");
       switch (v.kind) {
@@ -1267,7 +1350,7 @@ export function takenVersionType() {
 /** Describes CapDAG.Registry.Install.Listed for polymorphic functions. */
 export function listedType() {
   return new L.Type(
-    L.inductiveExpr(42),
+    L.inductiveExpr(46),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Install.Listed");
       w.u32(0);
@@ -1285,7 +1368,7 @@ export function listedType() {
 /** Describes CapDAG.Registry.Install.Choice for polymorphic functions. */
 export function choiceType() {
   return new L.Type(
-    L.inductiveExpr(43),
+    L.inductiveExpr(47),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Install.Choice");
       switch (v.kind) {
@@ -1324,7 +1407,7 @@ export function choiceType() {
 /** Describes CapDAG.Registry.Serve.Source for polymorphic functions. */
 export function sourceType() {
   return new L.Type(
-    L.inductiveExpr(44),
+    L.inductiveExpr(48),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Serve.Source");
       switch (v.kind) {
@@ -1360,7 +1443,7 @@ export function sourceType() {
 /** Describes CapDAG.Run.Control.RunPhase for polymorphic functions. */
 export function runPhaseType() {
   return new L.Type(
-    L.inductiveExpr(45),
+    L.inductiveExpr(49),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Control.RunPhase");
       switch (v.kind) {
@@ -1396,7 +1479,7 @@ export function runPhaseType() {
 /** Describes CapDAG.Run.Control.RunOutcome for polymorphic functions. */
 export function runOutcomeType() {
   return new L.Type(
-    L.inductiveExpr(46),
+    L.inductiveExpr(50),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Control.RunOutcome");
       switch (v.kind) {
@@ -1436,7 +1519,7 @@ export function runOutcomeType() {
 /** Describes CapDAG.Run.Control.RunAsk for polymorphic functions. */
 export function runAskType() {
   return new L.Type(
-    L.inductiveExpr(47),
+    L.inductiveExpr(51),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Control.RunAsk");
       switch (v.kind) {
@@ -1476,7 +1559,7 @@ export function runAskType() {
 /** Describes CapDAG.Run.Control.RunNext for polymorphic functions. */
 export function runNextType() {
   return new L.Type(
-    L.inductiveExpr(48),
+    L.inductiveExpr(52),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Control.RunNext");
       w.u32(0);
@@ -1494,7 +1577,7 @@ export function runNextType() {
 /** Describes CapDAG.Run.Step.StepState for polymorphic functions. */
 export function stepStateType() {
   return new L.Type(
-    L.inductiveExpr(49),
+    L.inductiveExpr(53),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Step.StepState");
       switch (v.kind) {
@@ -1546,7 +1629,7 @@ export function stepStateType() {
 /** Describes CapDAG.Run.Step.StepReport for polymorphic functions. */
 export function stepReportType() {
   return new L.Type(
-    L.inductiveExpr(50),
+    L.inductiveExpr(54),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Step.StepReport");
       switch (v.kind) {
@@ -1589,7 +1672,7 @@ export function stepReportType() {
 /** Describes TaggedUrn.Constraint for polymorphic functions. */
 export function constraintType() {
   return new L.Type(
-    L.inductiveExpr(51),
+    L.inductiveExpr(55),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a TaggedUrn.Constraint");
       switch (v.kind) {
@@ -1619,7 +1702,7 @@ export function constraintType() {
 /** Describes CapDAG.Bifaci.Pools.Pool for polymorphic functions. */
 export function poolType() {
   return new L.Type(
-    L.inductiveExpr(52),
+    L.inductiveExpr(56),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Pools.Pool");
       w.u32(0);
@@ -1638,7 +1721,7 @@ export function poolType() {
 /** Describes CapDAG.Detect.Rules for polymorphic functions. */
 export function rulesType() {
   return new L.Type(
-    L.inductiveExpr(53),
+    L.inductiveExpr(57),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Detect.Rules");
       switch (v.kind) {
@@ -1670,7 +1753,7 @@ export function rulesType() {
 /** Describes CapDAG.Exec.WfAsk for polymorphic functions. */
 export function wfAskType() {
   return new L.Type(
-    L.inductiveExpr(54),
+    L.inductiveExpr(58),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Exec.WfAsk");
       switch (v.kind) {
@@ -1706,10 +1789,32 @@ export function wfAskType() {
   );
 }
 
+/** Describes CapDAG.Offer.Step for polymorphic functions. */
+export function stepType() {
+  return new L.Type(
+    L.inductiveExpr(59),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Offer.Step");
+      w.u32(0);
+      L.NAT.encode(w, v.cap);
+      L.NAT.encode(w, v.kind);
+      L.BOOL.encode(w, v.passes);
+      L.BOOL.encode(w, v.sameType);
+      L.list(takenType()).encode(w, v.takes);
+      L.list(givenType()).encode(w, v.gives);
+    },
+    (r) => {
+      const c = r.u32();
+      if (c !== 0) throw new L.MalformedError(`constructor index ${c} of CapDAG.Offer.Step`);
+      return ({ cap: L.NAT.decode(r), kind: L.NAT.decode(r), passes: L.BOOL.decode(r), sameType: L.BOOL.decode(r), takes: L.list(takenType()).decode(r), gives: L.list(givenType()).decode(r) });
+    },
+  );
+}
+
 /** Describes CapDAG.Registry.Install.Build for polymorphic functions. */
 export function buildType() {
   return new L.Type(
-    L.inductiveExpr(55),
+    L.inductiveExpr(60),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Install.Build");
       w.u32(0);
@@ -1728,7 +1833,7 @@ export function buildType() {
 /** Describes CapDAG.Run.Control.RunAct for polymorphic functions. */
 export function runActType() {
   return new L.Type(
-    L.inductiveExpr(56),
+    L.inductiveExpr(61),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Control.RunAct");
       switch (v.kind) {
@@ -1768,7 +1873,7 @@ export function runActType() {
 /** Describes TaggedUrn.Values for polymorphic functions. */
 export function valuesType() {
   return new L.Type(
-    L.inductiveExpr(57),
+    L.inductiveExpr(62),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a TaggedUrn.Values");
       switch (v.kind) {
@@ -1791,6 +1896,43 @@ export function valuesType() {
         case 1: return ({ kind: "noneOf", vs: L.list(L.STRING).decode(r) });
         default: throw new L.MalformedError(`constructor index ${c} of TaggedUrn.Values`);
       }
+    },
+  );
+}
+
+/** Describes CapDAG.Offer.Taken for polymorphic functions. */
+export function takenType() {
+  return new L.Type(
+    L.inductiveExpr(63),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Offer.Taken");
+      w.u32(0);
+      L.NAT.encode(w, v.node);
+      L.BOOL.encode(w, v.several);
+      L.BOOL.encode(w, v.inside);
+    },
+    (r) => {
+      const c = r.u32();
+      if (c !== 0) throw new L.MalformedError(`constructor index ${c} of CapDAG.Offer.Taken`);
+      return ({ node: L.NAT.decode(r), several: L.BOOL.decode(r), inside: L.BOOL.decode(r) });
+    },
+  );
+}
+
+/** Describes CapDAG.Offer.Given for polymorphic functions. */
+export function givenType() {
+  return new L.Type(
+    L.inductiveExpr(64),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Offer.Given");
+      w.u32(0);
+      L.NAT.encode(w, v.node);
+      L.BOOL.encode(w, v.several);
+    },
+    (r) => {
+      const c = r.u32();
+      if (c !== 0) throw new L.MalformedError(`constructor index ${c} of CapDAG.Offer.Given`);
+      return ({ node: L.NAT.decode(r), several: L.BOOL.decode(r) });
     },
   );
 }
@@ -6983,11 +7125,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 1203,
+          "line": 1228,
           "column": 1
         },
         "end": {
-          "line": 1218,
+          "line": 1243,
           "column": 54
         }
       }
@@ -7371,6 +7513,72 @@ export const ASSURANCE = L.parseAssurance({
         "end": {
           "line": 649,
           "column": 90
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Exec.readsCloser_iff",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Exec.readsCloser"
+      ],
+      "specifications": [],
+      "statement": "∀ (a b : List TaggedUrn.Exec.Wf),\n  CapDAG.Exec.readsCloser a b = true ↔\n    a.length = b.length ∧\n      (∀ (x : TaggedUrn.Exec.Wf), x ∈ a → ∃ y, y ∈ b ∧ TaggedUrn.refines x.urn y.urn) ∧\n        ∃ x, x ∈ a ∧ ∀ (y : TaggedUrn.Exec.Wf), y ∈ b → TaggedUrn.Exec.equivalent x y = false",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "3a9e69fde66665e2d42be8fe9f81a30d379f3d849c7dd43a876ecbe89c7d22f0",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Exec.lean",
+        "start": {
+          "line": 1205,
+          "column": 1
+        },
+        "end": {
+          "line": 1210,
+          "column": 85
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Exec.readsCloser_irrefl",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Exec.readsCloser"
+      ],
+      "specifications": [],
+      "statement": "∀ (a : List TaggedUrn.Exec.Wf), CapDAG.Exec.readsCloser a a = false",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "88ff68a5943ed77c4ed16de08ea6a3fbfaaf20adccef3fe10b5c6b2e313ed03b",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Exec.lean",
+        "start": {
+          "line": 1212,
+          "column": 1
+        },
+        "end": {
+          "line": 1221,
+          "column": 49
         }
       }
     },
@@ -7995,6 +8203,452 @@ export const ASSURANCE = L.parseAssurance({
         "end": {
           "line": 222,
           "column": 42
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Offer.arrange_first_beside_whole",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Offer.arrange"
+      ],
+      "specifications": [],
+      "statement": "∀ (one : Bool) (ways : List CapDAG.Offer.Way) (i : Nat),\n  i ∈ (CapDAG.Offer.arrange one ways).first →\n    (∃ j,\n        j ∈ (CapDAG.Offer.arrange one ways).first ∧\n          ∀ (w : CapDAG.Offer.Way), (j, w) ∈ CapDAG.Offer.numbered 0 ways → w.whole = true) →\n      ∃ v, (i, v) ∈ CapDAG.Offer.numbered 0 ways ∧ (v.whole = true ∨ v.steps.length = 1)",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "7e8a70bf59a115052544c42af6b7db0e2668e49c5da33bea8797fcff71c63262",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Offer/Laws/Ways.lean",
+        "start": {
+          "line": 141,
+          "column": 1
+        },
+        "end": {
+          "line": 155,
+          "column": 57
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Offer.arrange_first_ne_nil",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Offer.arrange"
+      ],
+      "specifications": [],
+      "statement": "∀ (one : Bool) (ways : List CapDAG.Offer.Way),\n  List.filter (fun x => x.snd.hosted) (CapDAG.Offer.numbered 0 ways) ≠ [] → (CapDAG.Offer.arrange one ways).first ≠ []",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "d8a26e159c38d0fc82e68e18b98f3ae43cbe4e697594b78fe706dea0b2009880",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Offer/Laws/Ways.lean",
+        "start": {
+          "line": 115,
+          "column": 1
+        },
+        "end": {
+          "line": 120,
+          "column": 24
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Offer.arrange_first_passes",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Offer.arrange"
+      ],
+      "specifications": [],
+      "statement": "∀ (one : Bool) (ways : List CapDAG.Offer.Way) (i : Nat),\n  i ∈ (CapDAG.Offer.arrange one ways).first →\n    ∃ w,\n      (i, w) ∈ CapDAG.Offer.numbered 0 ways ∧\n        (w.passes = true →\n          ∀ (j : Nat) (u : CapDAG.Offer.Way), (j, u) ∈ CapDAG.Offer.numbered 0 ways → u.hosted = true → u.passes = true)",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "cd9143b40f184545b889d5af0840b00abddac49861ceffe2028b81cacad2b219",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Offer/Laws/Ways.lean",
+        "start": {
+          "line": 192,
+          "column": 1
+        },
+        "end": {
+          "line": 209,
+          "column": 114
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Offer.arrange_first_same_work",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Offer.arrange"
+      ],
+      "specifications": [],
+      "statement": "∀ (one : Bool) (ways : List CapDAG.Offer.Way) (i j : Nat),\n  i ∈ (CapDAG.Offer.arrange one ways).first →\n    j ∈ (CapDAG.Offer.arrange one ways).first →\n      ∃ v w, (i, v) ∈ CapDAG.Offer.numbered 0 ways ∧ (j, w) ∈ CapDAG.Offer.numbered 0 ways ∧ v.work = w.work",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "7698ddd09b7489ab173f301360cbad8108947fafd96a701fa429aad965b4533a",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Offer/Laws/Ways.lean",
+        "start": {
+          "line": 130,
+          "column": 1
+        },
+        "end": {
+          "line": 139,
+          "column": 64
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Offer.arrange_more_not_first",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Offer.arrange"
+      ],
+      "specifications": [],
+      "statement": "∀ (one : Bool) (ways : List CapDAG.Offer.Way) (i : Nat),\n  i ∈ (CapDAG.Offer.arrange one ways).more → ¬i ∈ (CapDAG.Offer.arrange one ways).first",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "e8a221b72cebf0dce0964e6aa335e75985fa6f8c6522ef5f536cc8617e58bda2",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Offer/Laws/Ways.lean",
+        "start": {
+          "line": 184,
+          "column": 1
+        },
+        "end": {
+          "line": 190,
+          "column": 61
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Offer.arrange_more_passes_last",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Offer.arrange"
+      ],
+      "specifications": [],
+      "statement": "∀ (one : Bool) (ways : List CapDAG.Offer.Way),\n  ∃ making passing,\n    (CapDAG.Offer.arrange one ways).more = making ++ passing ∧\n      (∀ (i : Nat), i ∈ making → ∃ w, (i, w) ∈ CapDAG.Offer.numbered 0 ways ∧ w.passes = false) ∧\n        ∀ (i : Nat), i ∈ passing → ∃ w, (i, w) ∈ CapDAG.Offer.numbered 0 ways ∧ w.passes = true",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "cda524672dbd26ccda65b76b2d966a11ae20ebfc59cf94423cb6fefb80711353",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Offer/Laws/Ways.lean",
+        "start": {
+          "line": 211,
+          "column": 1
+        },
+        "end": {
+          "line": 221,
+          "column": 87
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Offer.arrange_offered_iff",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Offer.arrange"
+      ],
+      "specifications": [],
+      "statement": "∀ (one : Bool) (ways : List CapDAG.Offer.Way) (i : Nat),\n  i ∈ (CapDAG.Offer.arrange one ways).first ∨ i ∈ (CapDAG.Offer.arrange one ways).more ↔\n    ∃ w, (i, w) ∈ CapDAG.Offer.numbered 0 ways ∧ w.hosted = true",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "76be06adaca9f7073086f3bc57d99dce5400c6817a339e627a7c3bdb506fcfef",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Offer/Laws/Ways.lean",
+        "start": {
+          "line": 166,
+          "column": 1
+        },
+        "end": {
+          "line": 182,
+          "column": 101
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Offer.arrange_taken",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Offer.arrange"
+      ],
+      "specifications": [],
+      "statement": "∀ (one : Bool) (ways : List CapDAG.Offer.Way) (i : Nat),\n  (CapDAG.Offer.arrange one ways).taken = some i →\n    ∃ w, List.filter (fun x => x.snd.hosted) (CapDAG.Offer.numbered 0 ways) = [(i, w)] ∧ w.passes = false",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "f7fcbb6a2120a561cecbd0546f1d2464936c4c62eeaed1e0f219061514b02e26",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Offer/Laws/Ways.lean",
+        "start": {
+          "line": 223,
+          "column": 1
+        },
+        "end": {
+          "line": 238,
+          "column": 14
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Offer.describe_steps",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Offer.describe"
+      ],
+      "specifications": [],
+      "statement": "∀ (many hosted closest : Bool) (strands : List CapDAG.Offer.Strand),\n  (CapDAG.Offer.describe many hosted closest strands).steps =\n      List.flatMap (fun s => List.map CapDAG.Offer.Step.cap s.steps) strands ∧\n    ∀ (c : Nat),\n      c ∈ (CapDAG.Offer.describe many hosted closest strands).joins →\n        c ∈ (CapDAG.Offer.describe many hosted closest strands).steps",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "a625272f934e597396e843dd639f44d596b580f5e6337e5c380a7cdd67b47ef7",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Offer/Laws/Flow.lean",
+        "start": {
+          "line": 48,
+          "column": 1
+        },
+        "end": {
+          "line": 59,
+          "column": 12
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Offer.describe_whole",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Offer.describe"
+      ],
+      "specifications": [],
+      "statement": "∀ (many hosted closest : Bool) (strands : List CapDAG.Offer.Strand),\n  (CapDAG.Offer.describe many hosted closest strands).whole = true ↔\n    ∀ (s : CapDAG.Offer.Stands), s ∈ CapDAG.Offer.results many strands → s.joined = true ∧ s.each = true ∧ s.parts = 0",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "77b96da88e1986ac8a7945b0203b96e1a3eb672846f8f8bd4ac5229501339f7c",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Offer/Laws/Flow.lean",
+        "start": {
+          "line": 61,
+          "column": 1
+        },
+        "end": {
+          "line": 67,
+          "column": 63
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Offer.results_given",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Offer.results"
+      ],
+      "specifications": [],
+      "statement": "∀ (many : Bool) (ends : List Nat),\n  CapDAG.Offer.results many [{ steps := [], ends := ends }] = List.map (fun x => CapDAG.Offer.Stands.given) ends",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "7d8a470258ff9cdcf437206caefec021f31fe4cad7a73a8564997e2625ad4e76",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Offer/Laws/Flow.lean",
+        "start": {
+          "line": 75,
+          "column": 1
+        },
+        "end": {
+          "line": 79,
+          "column": 56
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Offer.results_length",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Offer.results"
+      ],
+      "specifications": [],
+      "statement": "∀ (many : Bool) (strands : List CapDAG.Offer.Strand),\n  (CapDAG.Offer.results many strands).length = (List.map (fun s => s.ends.length) strands).sum",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "11c7e9e7f391eba83381080b985679bd4392eb6515b7645c2efd5a222378cd15",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Offer/Laws/Flow.lean",
+        "start": {
+          "line": 69,
+          "column": 1
+        },
+        "end": {
+          "line": 73,
+          "column": 54
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Offer.sharedEnd_ends",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Offer.sharedEnd"
+      ],
+      "specifications": [],
+      "statement": "∀ {ways : List CapDAG.Offer.Way} {e : Nat},\n  CapDAG.Offer.sharedEnd ways = some e →\n    ∀ (w : CapDAG.Offer.Way), w ∈ ways → w.oneEnd = true ∧ 1 < w.steps.length ∧ w.steps.getLast? = some e",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "35889b4f399c81c74176dfa919c73c8482c905d931742f33467fd6e684838749",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Offer/Laws/Ways.lean",
+        "start": {
+          "line": 240,
+          "column": 1
+        },
+        "end": {
+          "line": 256,
+          "column": 18
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Offer.worded_ne_nil",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Offer.worded"
+      ],
+      "specifications": [],
+      "statement": "∀ (shared : Option Nat) {steps : List Nat}, steps ≠ [] → CapDAG.Offer.worded shared steps ≠ []",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "7ea431f719e878c4ad855a817c52f572a9f6295878006f4c98035ce86cd8ce40",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Offer/Laws/Ways.lean",
+        "start": {
+          "line": 258,
+          "column": 1
+        },
+        "end": {
+          "line": 271,
+          "column": 14
         }
       }
     },
@@ -12771,11 +13425,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Exec.lean",
         "start": {
-          "line": 1198,
+          "line": 1223,
           "column": 1
         },
         "end": {
-          "line": 1201,
+          "line": 1226,
           "column": 30
         }
       }
@@ -13180,6 +13834,46 @@ export const ASSURANCE = L.parseAssurance({
         "end": {
           "line": 645,
           "column": 50
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Exec.readsCloser",
+      "module": "CapDAG.Exec",
+      "async": false,
+      "trust": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false,
+        "unsafe_dependencies": [],
+        "partial_dependencies": [],
+        "extern_dependencies": [
+          "lean_nat_add",
+          "lean_nat_dec_eq",
+          "lean_string_dec_eq",
+          "lean_string_dec_lt"
+        ]
+      },
+      "claims": [
+        "CapDAG.Exec.readsCloser_iff",
+        "CapDAG.Exec.readsCloser_irrefl"
+      ],
+      "assumptions": [],
+      "facilities": [],
+      "roles": [],
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Exec.lean",
+        "start": {
+          "line": 1198,
+          "column": 1
+        },
+        "end": {
+          "line": 1203,
+          "column": 69
         }
       }
     },
@@ -13728,6 +14422,206 @@ export const ASSURANCE = L.parseAssurance({
         "end": {
           "line": 217,
           "column": 49
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Offer.arrange",
+      "module": "CapDAG.Offer.Ways",
+      "async": false,
+      "trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false,
+        "unsafe_dependencies": [],
+        "partial_dependencies": [],
+        "extern_dependencies": [
+          "lean_array_mk",
+          "lean_array_pop",
+          "lean_array_to_list",
+          "lean_nat_add",
+          "lean_nat_dec_eq",
+          "lean_nat_dec_le",
+          "lean_nat_dec_lt"
+        ]
+      },
+      "claims": [
+        "CapDAG.Offer.arrange_first_beside_whole",
+        "CapDAG.Offer.arrange_first_ne_nil",
+        "CapDAG.Offer.arrange_first_passes",
+        "CapDAG.Offer.arrange_first_same_work",
+        "CapDAG.Offer.arrange_more_not_first",
+        "CapDAG.Offer.arrange_more_passes_last",
+        "CapDAG.Offer.arrange_offered_iff",
+        "CapDAG.Offer.arrange_taken"
+      ],
+      "assumptions": [],
+      "facilities": [],
+      "roles": [],
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Offer/Ways.lean",
+        "start": {
+          "line": 147,
+          "column": 1
+        },
+        "end": {
+          "line": 155,
+          "column": 33
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Offer.describe",
+      "module": "CapDAG.Offer.Flow",
+      "async": false,
+      "trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false,
+        "unsafe_dependencies": [],
+        "partial_dependencies": [],
+        "extern_dependencies": [
+          "lean_array_push",
+          "lean_array_to_list",
+          "lean_mk_empty_array_with_capacity",
+          "lean_nat_add",
+          "lean_nat_dec_eq",
+          "lean_nat_dec_le",
+          "lean_nat_sub"
+        ]
+      },
+      "claims": [
+        "CapDAG.Offer.describe_steps",
+        "CapDAG.Offer.describe_whole"
+      ],
+      "assumptions": [],
+      "facilities": [],
+      "roles": [],
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Offer/Flow.lean",
+        "start": {
+          "line": 187,
+          "column": 1
+        },
+        "end": {
+          "line": 199,
+          "column": 39
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Offer.results",
+      "module": "CapDAG.Offer.Flow",
+      "async": false,
+      "trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false,
+        "unsafe_dependencies": [],
+        "partial_dependencies": [],
+        "extern_dependencies": [
+          "lean_array_push",
+          "lean_array_to_list",
+          "lean_mk_empty_array_with_capacity",
+          "lean_nat_add",
+          "lean_nat_dec_eq",
+          "lean_nat_dec_le",
+          "lean_nat_sub"
+        ]
+      },
+      "claims": [
+        "CapDAG.Offer.results_given",
+        "CapDAG.Offer.results_length"
+      ],
+      "assumptions": [],
+      "facilities": [],
+      "roles": [],
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Offer/Flow.lean",
+        "start": {
+          "line": 172,
+          "column": 1
+        },
+        "end": {
+          "line": 174,
+          "column": 40
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Offer.sharedEnd",
+      "module": "CapDAG.Offer.Ways",
+      "async": false,
+      "trust": {
+        "axioms": [],
+        "depends_on_sorry": false,
+        "unsafe_dependencies": [],
+        "partial_dependencies": [],
+        "extern_dependencies": [
+          "lean_nat_add",
+          "lean_nat_dec_eq",
+          "lean_nat_dec_lt"
+        ]
+      },
+      "claims": [
+        "CapDAG.Offer.sharedEnd_ends"
+      ],
+      "assumptions": [],
+      "facilities": [],
+      "roles": [],
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Offer/Ways.lean",
+        "start": {
+          "line": 157,
+          "column": 1
+        },
+        "end": {
+          "line": 166,
+          "column": 20
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Offer.worded",
+      "module": "CapDAG.Offer.Ways",
+      "async": false,
+      "trust": {
+        "axioms": [],
+        "depends_on_sorry": false,
+        "unsafe_dependencies": [],
+        "partial_dependencies": [],
+        "extern_dependencies": [
+          "lean_array_mk",
+          "lean_array_pop",
+          "lean_array_to_list",
+          "lean_nat_add",
+          "lean_nat_dec_eq",
+          "lean_nat_dec_lt"
+        ]
+      },
+      "claims": [
+        "CapDAG.Offer.worded_ne_nil"
+      ],
+      "assumptions": [],
+      "facilities": [],
+      "roles": [],
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Offer/Ways.lean",
+        "start": {
+          "line": 168,
+          "column": 1
+        },
+        "end": {
+          "line": 172,
+          "column": 102
         }
       }
     },
@@ -14286,6 +15180,10 @@ export const leanTypes = Object.freeze({
   "CapDAG.Grade": Object.freeze({ fingerprint: "0a2a20a14d9ecca6121343df2d8a7f2478b3e837710ed522ed385d35efdf46f2", type: gradeType }),
   "CapDAG.Exec.RouteStep": Object.freeze({ fingerprint: "81cfd8916b53fdfd23d8c16b7859994f906ee90255b12c96d77e477279bac79a", type: routeStepType }),
   "CapDAG.StepUse": Object.freeze({ fingerprint: "8a68a2c560218f45a335e539572153db66b2deb4602c6d5ace84bc88d2037d25", type: stepUseType }),
+  "CapDAG.Offer.Way": Object.freeze({ fingerprint: "ca0cc703427d860ab59d58a51b478415ce4d31482f9e3314c2f39c7e2f4395bf", type: wayType }),
+  "CapDAG.Offer.Ways": Object.freeze({ fingerprint: "0eeba1fc57d740ce5fae2f8b083746bcfe57b6d39912dd98c7088237d0470ed0", type: waysType }),
+  "CapDAG.Offer.Strand": Object.freeze({ fingerprint: "0596f6dab56a71ca98ca649ed5b737cd398da6fc23018363c9cf143c6a79478b", type: strandType }),
+  "CapDAG.Offer.Stands": Object.freeze({ fingerprint: "0da5c328d50e679e97930b32c3013fbf1d74654631b5ea967c997bfa20a29fcc", type: standsType }),
   "CapDAG.Registry.Held.InstalledVersion": Object.freeze({ fingerprint: "bbe859bea390aac464ba91924fc043a531cdff028c73df1ad6c9431ea442964d", type: installedVersionType }),
   "CapDAG.Registry.Held.TakenVersion": Object.freeze({ fingerprint: "0caad42faacb882f5f21d80c62197e65ab2586e9e1c457dc08cc3e07c2f6d07f", type: takenVersionType }),
   "CapDAG.Registry.Install.Listed": Object.freeze({ fingerprint: "a9d1504710310141186652fb4afa7ad50aee3e130a3309bff21f40f8b137981d", type: listedType }),
@@ -14301,9 +15199,12 @@ export const leanTypes = Object.freeze({
   "CapDAG.Bifaci.Pools.Pool": Object.freeze({ fingerprint: "60bca9d670886c7830c76779ad692b4fbb6e4e30c0ce6b3e9d5a91a9b5b7b1e6", type: poolType }),
   "CapDAG.Detect.Rules": Object.freeze({ fingerprint: "b29b984315894498d060c0db21d0688a1c4494edb9982b616acb8b1d9f2d41b4", type: rulesType }),
   "CapDAG.Exec.WfAsk": Object.freeze({ fingerprint: "8631d4d1890834ec355cd337fcd38b53192373da2064b1da8d4ed4db1f720cd5", type: wfAskType }),
+  "CapDAG.Offer.Step": Object.freeze({ fingerprint: "920ac00d1e7d9614ba930e74d1353a97747f22e36950a2d6b2a9310a73b94f45", type: stepType }),
   "CapDAG.Registry.Install.Build": Object.freeze({ fingerprint: "2ee272be940bda8cd38085fb09279af33eca7baa110bcd6e776b24cf30140fe1", type: buildType }),
   "CapDAG.Run.Control.RunAct": Object.freeze({ fingerprint: "f48722d20571ec5842888991bdef26addc3a210e2b8eb68384575008b80b216c", type: runActType }),
   "TaggedUrn.Values": Object.freeze({ fingerprint: "d39e9210a7238d1db8ec7497149536d75384770f7494bb031e64d4e3c61925f6", type: valuesType }),
+  "CapDAG.Offer.Taken": Object.freeze({ fingerprint: "6ebc1654ec79f17148895545c01c556e5eedaecac8cda1fc76a40f132eef7a63", type: takenType }),
+  "CapDAG.Offer.Given": Object.freeze({ fingerprint: "6d5bf0433e119a7a4951d23b4d48f774d8330eccfd20dcf21864eea7af28abee", type: givenType }),
 });
 
 /** The Lean program capdagFormal. */
@@ -14555,6 +15456,9 @@ export class CapdagFormal {
   rankingKey(candidate, request) {
     return this.#program.invoke("capdagFormal__call_l_CapDAG_dExec_drankingKey", [], [[wfCapType(), candidate], [wfCapType(), request]], L.value(L.pair(L.NAT, L.NAT)));
   }
+  readsCloser(a, b) {
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dExec_dreadsCloser", [], [[L.list(wfType()), a], [L.list(wfType()), b]], L.value(L.BOOL));
+  }
   routeAnswer(holdsFile, target, given, last) {
     return this.#program.invoke("capdagFormal__call_l_CapDAG_dExec_drouteAnswer", [], [[L.BOOL, holdsFile], [wfType(), target], [wfType(), given], [L.option(L.pair(wfCapType(), wfType())), last]], L.value(L.option(wfType())));
   }
@@ -14593,6 +15497,21 @@ export class CapdagFormal {
   }
   withinComplete(stated, output) {
     return this.#program.invoke("capdagFormal__call_l_CapDAG_dExec_dwithinComplete", [], [[wfType(), stated], [wfType(), output]], L.value(L.BOOL));
+  }
+  arrange(one, ways) {
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dOffer_darrange", [], [[L.BOOL, one], [L.list(wayType()), ways]], L.value(waysType()));
+  }
+  describe(many, hosted, closest, strands) {
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dOffer_ddescribe", [], [[L.BOOL, many], [L.BOOL, hosted], [L.BOOL, closest], [L.list(strandType()), strands]], L.value(wayType()));
+  }
+  results(many, strands) {
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dOffer_dresults", [], [[L.BOOL, many], [L.list(strandType()), strands]], L.value(L.list(standsType())));
+  }
+  sharedEnd(a) {
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dOffer_dsharedEnd", [], [[L.list(wayType()), a]], L.value(L.option(L.NAT)));
+  }
+  worded(shared, steps) {
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dOffer_dworded", [], [[L.option(L.NAT), shared], [L.list(L.NAT), steps]], L.value(L.list(L.NAT)));
   }
   replacedVersions(versions, pin) {
     return this.#program.invoke("capdagFormal__call_l_CapDAG_dRegistry_dHeld_dreplacedVersions", [], [[L.list(installedVersionType()), versions], [L.NAT, pin]], L.value(L.list(L.NAT)));

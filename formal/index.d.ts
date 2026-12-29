@@ -822,6 +822,86 @@ export type StepUse =
 /** The descriptor of CapDAG.StepUse: how its values cross the boundary. */
 export function stepUseType(): L.Type<StepUse>;
 
+/**
+ * A way to make what is asked, as the planner found it. Capabilities are numbered: the
+ * same number, the same capability.
+ */
+export interface Way {
+  /** Its steps' capabilities, in order. */
+  readonly steps: Array<bigint>;
+  /**
+   * The same steps, each by the abstract capability it is a case of, or by itself when it
+   * is a case of none.
+   */
+  readonly kinds: Array<bigint>;
+  /** Whether every cartridge it needs is on this machine or has a build for it. */
+  readonly hosted: boolean;
+  /** Whether no other way reads the inputs more closely than it does. */
+  readonly closest: boolean;
+  /** Whether a step of it that takes several values is given one. */
+  readonly merges: boolean;
+  /**
+   * Its joins: those of its steps that make one value of the parts an earlier step gave,
+   * inside what it takes.
+   */
+  readonly joins: Array<bigint>;
+  /** Whether it gives one result for the whole of each input, by a join. */
+  readonly whole: boolean;
+  /**
+   * Whether its last step gives back what it was given at its type and count, and so makes
+   * something else of the same form, as a summary of a text.
+   */
+  readonly keeps: boolean;
+  /**
+   * Whether a step of it passes on what it is given, all of it or some, and makes nothing of
+   * it.
+   */
+  readonly passes: boolean;
+  /** Whether one step ends it, and that step makes something. */
+  readonly oneEnd: boolean;
+}
+/** The descriptor of CapDAG.Offer.Way: how its values cross the boundary. */
+export function wayType(): L.Type<Way>;
+
+/** Where each way is put, by its place in the planner's order. */
+export interface Ways {
+  /** Lean's CapDAG.Offer.Ways.first. */
+  readonly first: Array<bigint>;
+  /** Lean's CapDAG.Offer.Ways.more. */
+  readonly more: Array<bigint>;
+  /** Lean's CapDAG.Offer.Ways.leftOut. */
+  readonly leftOut: Array<bigint>;
+  /** The way settled on with nobody asked, when there is one. */
+  readonly taken: L.Option<bigint>;
+}
+/** The descriptor of CapDAG.Offer.Ways: how its values cross the boundary. */
+export function waysType(): L.Type<Ways>;
+
+/** One connected piece of a machine: its steps in order, and the points its results are at. */
+export interface Strand {
+  /** Lean's CapDAG.Offer.Strand.steps. */
+  readonly steps: Array<Step>;
+  /** Lean's CapDAG.Offer.Strand.ends. */
+  readonly ends: Array<bigint>;
+}
+/** The descriptor of CapDAG.Offer.Strand: how its values cross the boundary. */
+export function strandType(): L.Type<Strand>;
+
+/** What stands at a point of a strand. */
+export interface Stands {
+  /** One for each input, not one made of all of them. */
+  readonly each: boolean;
+  /**
+   * How deep it is in parts: how many sequences steps gave, one inside another, it is one
+   * item of or holds.
+   */
+  readonly parts: bigint;
+  /** Whether a join of parts led to it. */
+  readonly joined: boolean;
+}
+/** The descriptor of CapDAG.Offer.Stands: how its values cross the boundary. */
+export function standsType(): L.Type<Stands>;
+
 /** One installed version, as its record says. */
 export type InstalledVersion =
   | {
@@ -1173,6 +1253,27 @@ export type WfAsk =
 /** The descriptor of CapDAG.Exec.WfAsk: how its values cross the boundary. */
 export function wfAskType(): L.Type<WfAsk>;
 
+/** A step of a strand. */
+export interface Step {
+  /** Its capability's number. */
+  readonly cap: bigint;
+  /** The number of the abstract capability it is a case of, or its own. */
+  readonly kind: bigint;
+  /** Whether its output is its input as it is, and so it makes nothing of it. */
+  readonly passes: boolean;
+  /**
+   * Whether what it gives is of the very type it takes: true only of one that takes one
+   * thing and gives one.
+   */
+  readonly sameType: boolean;
+  /** Lean's CapDAG.Offer.Step.takes. */
+  readonly takes: Array<Taken>;
+  /** Lean's CapDAG.Offer.Step.gives. */
+  readonly gives: Array<Given>;
+}
+/** The descriptor of CapDAG.Offer.Step: how its values cross the boundary. */
+export function stepType(): L.Type<Step>;
+
 /**
  * One build of a version, as the host reads it: its platform, the fabric
  * manifest version it was built against, and whether it carries what this
@@ -1232,6 +1333,31 @@ export type Values =
 ;
 /** The descriptor of TaggedUrn.Values: how its values cross the boundary. */
 export function valuesType(): L.Type<Values>;
+
+/**
+ * What a step takes: the point it is at, whether the argument it feeds takes several values,
+ * and whether an output of the step is inside what that argument takes.
+ */
+export interface Taken {
+  /** Lean's CapDAG.Offer.Taken.node. */
+  readonly node: bigint;
+  /** Lean's CapDAG.Offer.Taken.several. */
+  readonly several: boolean;
+  /** Lean's CapDAG.Offer.Taken.inside. */
+  readonly inside: boolean;
+}
+/** The descriptor of CapDAG.Offer.Taken: how its values cross the boundary. */
+export function takenType(): L.Type<Taken>;
+
+/** What a step gives: the point it goes to, and whether it is several values. */
+export interface Given {
+  /** Lean's CapDAG.Offer.Given.node. */
+  readonly node: bigint;
+  /** Lean's CapDAG.Offer.Given.several. */
+  readonly several: boolean;
+}
+/** The descriptor of CapDAG.Offer.Given: how its values cross the boundary. */
+export function givenType(): L.Type<Given>;
 
 /** The layout fingerprint and descriptor of each type, by Lean name, for modules using them. */
 export const leanTypes: {
@@ -1776,6 +1902,14 @@ export class CapdagFormal {
    */
   rankingKey(candidate: WfCap, request: WfCap): [bigint, bigint];
   /**
+   * Whether a way that reads the inputs as `a` reads them more closely than one that reads them as
+   * `b`: everything it reads is inside something the other reads, and something it reads is nothing
+   * the other does (`CapDAG.Offer`).
+   *
+   * Lean's CapDAG.Exec.readsCloser : List TaggedUrn.Exec.Wf → List TaggedUrn.Exec.Wf → Bool
+   */
+  readsCloser(a: Array<Wf>, b: Array<Wf>): boolean;
+  /**
    * What of a route that ends a plan answers the target: what it gives, or, when no file type is
    * inside the target (`holdsFile` is `targetHoldsFile`'s answer, asked once for a target), the
    * value its last cap saves. `last` is that cap and the value it takes.
@@ -1870,6 +2004,38 @@ export class CapdagFormal {
    * Lean's CapDAG.Exec.withinComplete : TaggedUrn.Exec.Wf → TaggedUrn.Exec.Wf → Bool
    */
   withinComplete(stated: Wf, output: Wf): boolean;
+  /**
+   * Where each way is put.
+   *
+   * Lean's CapDAG.Offer.arrange : Bool → List CapDAG.Offer.Way → CapDAG.Offer.Ways
+   */
+  arrange(one: boolean, ways: Array<Way>): Ways;
+  /**
+   * The way a machine is. `hosted`: every cartridge it needs is here or has a build for this
+   * machine; `closest`: no other way reads the inputs more closely.
+   *
+   * Lean's CapDAG.Offer.describe : Bool → Bool → Bool → List CapDAG.Offer.Strand → CapDAG.Offer.Way
+   */
+  describe(many: boolean, hosted: boolean, closest: boolean, strands: Array<Strand>): Way;
+  /**
+   * What a machine gives: what stands at each of its results, in order.
+   *
+   * Lean's CapDAG.Offer.results : Bool → List CapDAG.Offer.Strand → List CapDAG.Offer.Stands
+   */
+  results(many: boolean, strands: Array<Strand>): Array<Stands>;
+  /**
+   * The step every one of these ways ends with, when each has another before it, and ends with
+   * it alone.
+   *
+   * Lean's CapDAG.Offer.sharedEnd : List CapDAG.Offer.Way → Option Nat
+   */
+  sharedEnd(a: Array<Way>): L.Option<bigint>;
+  /**
+   * The steps a way is said by: without the shared last step, never none of them.
+   *
+   * Lean's CapDAG.Offer.worded : Option Nat → List Nat → List Nat
+   */
+  worded(shared: L.Option<bigint>, steps: Array<bigint>): Array<bigint>;
   /**
    * The versions, by their places, that a build for `pin` replaces.
    *
