@@ -361,6 +361,60 @@ export type Patience =
 /** The descriptor of CapDAG.Bifaci.Pools.Patience: how its values cross the boundary. */
 export function patienceType(): L.Type<Patience>;
 
+/** Where a cartridge of a host stands with the switch, in attach order. */
+export type Standing =
+  | {
+      /** Attached, and not asked yet. */
+      readonly kind: "unasked";
+    }
+  | {
+      /** Asked, and its check has not ended. */
+      readonly kind: "asked";
+    }
+  | {
+      /** Its check passed. */
+      readonly kind: "passed";
+    }
+  | {
+      /** It, or its host for it, answered otherwise. */
+      readonly kind: "failed";
+    }
+  | {
+      /** Nothing answered its check in time. */
+      readonly kind: "silent";
+    }
+  | {
+      /** The host itself does not attach it: there is nothing to check. */
+      readonly kind: "refused";
+    }
+;
+/** The descriptor of CapDAG.Bifaci.Ready.Standing: how its values cross the boundary. */
+export function standingType(): L.Type<Standing>;
+
+/** What a switch does next about a host. */
+export type Next =
+  | {
+      /** Check the cartridges at these places, side by side. */
+      readonly kind: "check";
+      /** The field `places` of Lean's CapDAG.Bifaci.Ready.Next.check. */
+      readonly places: Array<bigint>;
+    }
+  | {
+      /** Wait for a check to end, or for the patience to be spent. */
+      readonly kind: "wait";
+    }
+  | {
+      /** Lean's CapDAG.Bifaci.Ready.Next.ready. */
+      readonly kind: "ready";
+    }
+  | {
+      /** The host answered no check at all: it is not ready. */
+      readonly kind: "unanswered";
+    }
+;
+/** The descriptor of CapDAG.Bifaci.Ready.Next: how its values cross the boundary. */
+export function nextType(): L.Type<Next>;
+
 /**
  * A flow so far: the streams open, each with the chunks it has carried; the
  * streams ended; and whether the flow is over.
@@ -1638,6 +1692,13 @@ export class CapdagFormal {
    * Lean's CapDAG.Bifaci.Pools.patience : Option Nat → Nat → CapDAG.Bifaci.Pools.Patience
    */
   patience(unavailableFor: L.Option<bigint>, grace: bigint): Patience;
+  /**
+   * What a switch does next about a host whose cartridges stand so; `spent` is
+   * whether the host's patience has passed since its first check.
+   *
+   * Lean's CapDAG.Bifaci.Ready.next : Bool → List CapDAG.Bifaci.Ready.Standing → CapDAG.Bifaci.Ready.Next
+   */
+  readyNext(spent: boolean, host_: Array<Standing>): Next;
   /** Lean's CapDAG.Bifaci.Request.Emission.start : CapDAG.Bifaci.Request.Emission */
   emissionStart(): Emission;
   /**
@@ -2095,7 +2156,7 @@ export class CapdagFormal {
    *
    * Lean's CapDAG.Run.Control.next : CapDAG.Run.Control.RunPhase → CapDAG.Run.Control.RunAsk → CapDAG.Run.Control.RunNext
    */
-  next(a: RunPhase, a2: RunAsk): RunNext;
+  controlNext(a: RunPhase, a2: RunAsk): RunNext;
   /**
    * How a run ended, from the phase it ended in and what its steps did.
    * `failed`: a failure ended it. `tolerated`: a step's policy tolerated a
