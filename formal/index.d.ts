@@ -202,6 +202,31 @@ export type Accepted =
 /** The descriptor of CapDAG.Bifaci.Flow.Accepted: how its values cross the boundary. */
 export function acceptedType(): L.Type<Accepted>;
 
+/**
+ * The greeting of a host's cartridges, each by its name, as it stands. It is
+ * also what the marker holds.
+ */
+export interface Greeting {
+  /** To be greeted, side by side with others. */
+  readonly waiting: Array<string>;
+  /** Suspects of an earlier crash, to be greeted one at a time. */
+  readonly alone: Array<string>;
+  /** Started, and not heard from yet. */
+  readonly greeting: Array<string>;
+}
+/** The descriptor of CapDAG.Bifaci.Greet.Greeting: how its values cross the boundary. */
+export function greetingType(): L.Type<Greeting>;
+
+/** What a process makes of the marker of one that died. */
+export interface Recovery {
+  /** The cartridge that took it down. */
+  readonly quarantine: L.Option<string>;
+  /** Those to be greeted alone from now on. */
+  readonly suspects: Array<string>;
+}
+/** The descriptor of CapDAG.Bifaci.Greet.Recovery: how its values cross the boundary. */
+export function recoveryType(): L.Type<Recovery>;
+
 /** How much a hold keeps: its frames, and their payload bytes. */
 export interface Held {
   /** Lean's CapDAG.Bifaci.Hold.Held.frames. */
@@ -1566,6 +1591,30 @@ export class CapdagFormal {
    * Lean's CapDAG.Bifaci.Flow.gapDeadline : Nat
    */
   gapDeadline(): bigint;
+  /**
+   * `name` was heard from: it greeted the host, or failed to. Either way it did
+   * not take the host down.
+   *
+   * Lean's CapDAG.Bifaci.Greet.Greeting.heard : CapDAG.Bifaci.Greet.Greeting → String → CapDAG.Bifaci.Greet.Greeting
+   */
+  heard(g: Greeting, name: string): Greeting;
+  /** Lean's CapDAG.Bifaci.Greet.Greeting.recover : CapDAG.Bifaci.Greet.Greeting → CapDAG.Bifaci.Greet.Recovery */
+  recover(g: Greeting): Recovery;
+  /**
+   * Start those that may be started now, `limit` being how many are greeted at a
+   * time: the ones that wait while there are any, and then, when nothing is
+   * being greeted, one suspect.
+   *
+   * Lean's CapDAG.Bifaci.Greet.Greeting.start : Nat → CapDAG.Bifaci.Greet.Greeting → CapDAG.Bifaci.Greet.Greeting
+   */
+  greetingStart(limit: bigint, g: Greeting): Greeting;
+  /**
+   * The greeting of the cartridges a scan `found`, given the `suspects` of an
+   * earlier crash. A suspect that is no longer found is forgotten.
+   *
+   * Lean's CapDAG.Bifaci.Greet.ofFound : List String → List String → CapDAG.Bifaci.Greet.Greeting
+   */
+  ofFound(found: Array<string>, suspects: Array<string>): Greeting;
   /**
    * A hold before its REQ is kept.
    *
