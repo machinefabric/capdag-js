@@ -227,6 +227,67 @@ export interface Recovery {
 /** The descriptor of CapDAG.Bifaci.Greet.Recovery: how its values cross the boundary. */
 export function recoveryType(): L.Type<Recovery>;
 
+/** What a host that lives on knows of the cartridges installed. */
+export interface Installed {
+  /** Lean's CapDAG.Bifaci.Greet.Installed.asked. */
+  readonly asked: Array<Asked>;
+  /** How many greetings there were. */
+  readonly count: bigint;
+  /** The cartridges some version of which has answered: its last answer. */
+  readonly answers: Array<string>;
+  /** How many answers came that somebody waits to be told of. */
+  readonly news: bigint;
+}
+/** The descriptor of CapDAG.Bifaci.Greet.Installed: how its values cross the boundary. */
+export function installedType(): L.Type<Installed>;
+
+/** An installed cartridge a host has to do with. */
+export interface Asked {
+  /** Lean's CapDAG.Bifaci.Greet.Asked.found. */
+  readonly found: Found;
+  /** Which of the host's greetings this is: one place may be greeted again. */
+  readonly nth: bigint;
+  /** Lean's CapDAG.Bifaci.Greet.Asked.stage. */
+  readonly stage: Stage;
+  /** Somebody was told that it is still being greeted. */
+  readonly owed: boolean;
+}
+/** The descriptor of CapDAG.Bifaci.Greet.Asked: how its values cross the boundary. */
+export function askedType(): L.Type<Asked>;
+
+/** What a host goes by of an installed cartridge. */
+export type GoesBy =
+  | {
+      /** What it answered, which is the last answer of its cartridge. */
+      readonly kind: "itsAnswer";
+    }
+  | {
+      /**
+       * It is still being greeted, and the last answer of its cartridge stands
+       * until then.
+       */
+      readonly kind: "theLastAnswer";
+    }
+  | {
+      /** It is still being greeted, and nothing was heard of its cartridge yet. */
+      readonly kind: "nothingYet";
+    }
+;
+/** The descriptor of CapDAG.Bifaci.Greet.GoesBy: how its values cross the boundary. */
+export function goesByType(): L.Type<GoesBy>;
+
+/** A cartridge a look found, that has to be started to say what it can do. */
+export interface Found {
+  /** The directory of the version installed. */
+  readonly place: string;
+  /** The cartridge it is a version of. */
+  readonly cartridge: string;
+  /** Its files as they are, in words that differ when they do. */
+  readonly files: string;
+}
+/** The descriptor of CapDAG.Bifaci.Greet.Found: how its values cross the boundary. */
+export function foundType(): L.Type<Found>;
+
 /** How much a hold keeps: its frames, and their payload bytes. */
 export interface Held {
   /** Lean's CapDAG.Bifaci.Hold.Held.frames. */
@@ -1274,6 +1335,28 @@ export type Constraint =
 /** The descriptor of TaggedUrn.Constraint: how its values cross the boundary. */
 export function constraintType(): L.Type<Constraint>;
 
+/** How far the greeting of an installed cartridge is. */
+export type Stage =
+  | {
+      /** It is to be started. */
+      readonly kind: "waits";
+    }
+  | {
+      /** Started, and not heard from yet. */
+      readonly kind: "started";
+    }
+  | {
+      /** Started, and silent for longer than the host's patience. */
+      readonly kind: "silent";
+    }
+  | {
+      /** It greeted the host, or failed to. */
+      readonly kind: "answered";
+    }
+;
+/** The descriptor of CapDAG.Bifaci.Greet.Stage: how its values cross the boundary. */
+export function stageType(): L.Type<Stage>;
+
 /** A pool: its limit (`0`: none) and how many requests hold a slot in it. */
 export interface Pool {
   /** Lean's CapDAG.Bifaci.Pools.Pool.name. */
@@ -1608,6 +1691,48 @@ export class CapdagFormal {
    * Lean's CapDAG.Bifaci.Greet.Greeting.start : Nat → CapDAG.Bifaci.Greet.Greeting → CapDAG.Bifaci.Greet.Greeting
    */
   greetingStart(limit: bigint, g: Greeting): Greeting;
+  /**
+   * The `nth` greeting ended, with an answer or a failure. One that is awaited no
+   * longer changes nothing.
+   *
+   * Lean's CapDAG.Bifaci.Greet.Installed.answered : Nat → Nat → CapDAG.Bifaci.Greet.Installed → CapDAG.Bifaci.Greet.Installed
+   */
+  answered(together: bigint, nth: bigint, h: Installed): Installed;
+  /**
+   * The cartridge whose answer the `nth` greeting still is to bring, if any.
+   *
+   * Lean's CapDAG.Bifaci.Greet.Installed.awaited : Nat → CapDAG.Bifaci.Greet.Installed → Option CapDAG.Bifaci.Greet.Asked
+   */
+  awaited(nth: bigint, h: Installed): L.Option<Asked>;
+  /** Lean's CapDAG.Bifaci.Greet.Installed.goesBy : CapDAG.Bifaci.Greet.Installed → CapDAG.Bifaci.Greet.Asked → CapDAG.Bifaci.Greet.GoesBy */
+  goesBy(h: Installed, a: Asked): GoesBy;
+  /**
+   * The `nth` greeting has gone on for longer than the host's patience.
+   *
+   * Lean's CapDAG.Bifaci.Greet.Installed.late : Nat → Nat → CapDAG.Bifaci.Greet.Installed → CapDAG.Bifaci.Greet.Installed
+   */
+  late(together: bigint, nth: bigint, h: Installed): Installed;
+  /**
+   * A look found these, and no others.
+   *
+   * Lean's CapDAG.Bifaci.Greet.Installed.look : Nat → Bool → List CapDAG.Bifaci.Greet.Found → CapDAG.Bifaci.Greet.Installed → CapDAG.Bifaci.Greet.Installed
+   */
+  look(together: bigint, anew: boolean, found: Array<Found>, h: Installed): Installed;
+  /** Lean's CapDAG.Bifaci.Greet.Installed.nothing : CapDAG.Bifaci.Greet.Installed */
+  nothing(): Installed;
+  /**
+   * Those that are to be running now, each started for its greeting: a host stops
+   * any other it had started, and starts those of these it had not.
+   *
+   * Lean's CapDAG.Bifaci.Greet.Installed.running : CapDAG.Bifaci.Greet.Installed → List CapDAG.Bifaci.Greet.Asked
+   */
+  running(h: Installed): Array<Asked>;
+  /**
+   * Somebody was told how the installed cartridges stand.
+   *
+   * Lean's CapDAG.Bifaci.Greet.Installed.told : CapDAG.Bifaci.Greet.Installed → CapDAG.Bifaci.Greet.Installed
+   */
+  told(h: Installed): Installed;
   /**
    * The greeting of the cartridges a scan `found`, given the `suspects` of an
    * earlier crash. A suspect that is no longer found is forgotten.
