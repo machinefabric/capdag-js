@@ -213,6 +213,8 @@ export interface Greeting {
   readonly alone: Array<string>;
   /** Started, and not heard from yet. */
   readonly greeting: Array<string>;
+  /** Started, and silent for longer than the host's patience. */
+  readonly silent: Array<string>;
 }
 /** The descriptor of CapDAG.Bifaci.Greet.Greeting: how its values cross the boundary. */
 export function greetingType(): L.Type<Greeting>;
@@ -1681,12 +1683,19 @@ export class CapdagFormal {
    * Lean's CapDAG.Bifaci.Greet.Greeting.heard : CapDAG.Bifaci.Greet.Greeting → String → CapDAG.Bifaci.Greet.Greeting
    */
   heard(g: Greeting, name: string): Greeting;
+  /**
+   * `name` has been greeted for longer than the host's patience.
+   *
+   * Lean's CapDAG.Bifaci.Greet.Greeting.late : CapDAG.Bifaci.Greet.Greeting → String → CapDAG.Bifaci.Greet.Greeting
+   */
+  greetingLate(g: Greeting, name: string): Greeting;
   /** Lean's CapDAG.Bifaci.Greet.Greeting.recover : CapDAG.Bifaci.Greet.Greeting → CapDAG.Bifaci.Greet.Recovery */
   recover(g: Greeting): Recovery;
   /**
    * Start those that may be started now, `limit` being how many are greeted at a
-   * time: the ones that wait while there are any, and then, when nothing is
-   * being greeted, one suspect.
+   * time, the silent ones not counted: the ones that wait while there are any,
+   * and then, when none that was started is still to be heard from, one
+   * suspect.
    *
    * Lean's CapDAG.Bifaci.Greet.Greeting.start : Nat → CapDAG.Bifaci.Greet.Greeting → CapDAG.Bifaci.Greet.Greeting
    */
@@ -1711,7 +1720,7 @@ export class CapdagFormal {
    *
    * Lean's CapDAG.Bifaci.Greet.Installed.late : Nat → Nat → CapDAG.Bifaci.Greet.Installed → CapDAG.Bifaci.Greet.Installed
    */
-  late(together: bigint, nth: bigint, h: Installed): Installed;
+  installedLate(together: bigint, nth: bigint, h: Installed): Installed;
   /**
    * A look found these, and no others.
    *
