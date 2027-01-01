@@ -12,10 +12,48 @@ async function programModule() {
   return response.arrayBuffer();
 }
 
+/** Describes CapDAG.Bifaci.Announce.HostView for polymorphic functions. */
+export function hostViewType() {
+  return new L.Type(
+    L.inductiveExpr(0),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Announce.HostView");
+      w.u32(0);
+      L.list(L.STRING).encode(w, v.attached);
+      L.BOOL.encode(w, v.unreadable);
+      L.BOOL.encode(w, v.heard);
+      L.list(hostQuestionType()).encode(w, v.asked);
+    },
+    (r) => {
+      const c = r.u32();
+      if (c !== 0) throw new L.MalformedError(`constructor index ${c} of CapDAG.Bifaci.Announce.HostView`);
+      return ({ attached: L.list(L.STRING).decode(r), unreadable: L.BOOL.decode(r), heard: L.BOOL.decode(r), asked: L.list(hostQuestionType()).decode(r) });
+    },
+  );
+}
+
+/** Describes CapDAG.Bifaci.Announce.HostStep for polymorphic functions. */
+export function hostStepType() {
+  return new L.Type(
+    L.inductiveExpr(1),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Announce.HostStep");
+      w.u32(0);
+      hostViewType().encode(w, v.view);
+      L.option(L.STRING).encode(w, v.ask);
+    },
+    (r) => {
+      const c = r.u32();
+      if (c !== 0) throw new L.MalformedError(`constructor index ${c} of CapDAG.Bifaci.Announce.HostStep`);
+      return ({ view: hostViewType().decode(r), ask: L.option(L.STRING).decode(r) });
+    },
+  );
+}
+
 /** Describes CapDAG.Bifaci.Credit.Gate for polymorphic functions. */
 export function gateType() {
   return new L.Type(
-    L.inductiveExpr(0),
+    L.inductiveExpr(2),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Credit.Gate");
       w.u32(0);
@@ -33,7 +71,7 @@ export function gateType() {
 /** Describes CapDAG.Bifaci.Credit.Acquire for polymorphic functions. */
 export function acquireType() {
   return new L.Type(
-    L.inductiveExpr(1),
+    L.inductiveExpr(3),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Credit.Acquire");
       switch (v.kind) {
@@ -67,7 +105,7 @@ export function acquireType() {
 /** Describes CapDAG.Bifaci.Credit.Window for polymorphic functions. */
 export function windowType() {
   return new L.Type(
-    L.inductiveExpr(2),
+    L.inductiveExpr(4),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Credit.Window");
       w.u32(0);
@@ -86,7 +124,7 @@ export function windowType() {
 /** Describes CapDAG.Bifaci.Credit.Arrival for polymorphic functions. */
 export function creditArrivalType() {
   return new L.Type(
-    L.inductiveExpr(3),
+    L.inductiveExpr(5),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Credit.Arrival");
       switch (v.kind) {
@@ -115,7 +153,7 @@ export function creditArrivalType() {
 /** Describes CapDAG.Bifaci.Credit.Granted for polymorphic functions. */
 export function grantedType() {
   return new L.Type(
-    L.inductiveExpr(4),
+    L.inductiveExpr(6),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Credit.Granted");
       w.u32(0);
@@ -133,7 +171,7 @@ export function grantedType() {
 /** Describes CapDAG.Bifaci.Flow.FrameType for polymorphic functions. */
 export function frameTypeType() {
   return new L.Type(
-    L.inductiveExpr(5),
+    L.inductiveExpr(7),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Flow.FrameType");
       switch (v.kind) {
@@ -213,7 +251,7 @@ export function frameTypeType() {
 /** Describes CapDAG.Bifaci.Flow.Reorder for polymorphic functions. */
 export function reorderType() {
   return new L.Type(
-    L.inductiveExpr(6),
+    L.inductiveExpr(8),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Flow.Reorder");
       w.u32(0);
@@ -232,7 +270,7 @@ export function reorderType() {
 /** Describes CapDAG.Bifaci.Flow.Accepted for polymorphic functions. */
 export function acceptedType() {
   return new L.Type(
-    L.inductiveExpr(7),
+    L.inductiveExpr(9),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Flow.Accepted");
       switch (v.kind) {
@@ -280,7 +318,7 @@ export function acceptedType() {
 /** Describes CapDAG.Bifaci.Hold.Held for polymorphic functions. */
 export function heldType() {
   return new L.Type(
-    L.inductiveExpr(8),
+    L.inductiveExpr(10),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Hold.Held");
       w.u32(0);
@@ -298,7 +336,7 @@ export function heldType() {
 /** Describes CapDAG.Bifaci.Hold.Bound for polymorphic functions. */
 export function boundType() {
   return new L.Type(
-    L.inductiveExpr(9),
+    L.inductiveExpr(11),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Hold.Bound");
       w.u32(0);
@@ -316,7 +354,7 @@ export function boundType() {
 /** Describes CapDAG.Bifaci.Hold.Arrival for polymorphic functions. */
 export function holdArrivalType() {
   return new L.Type(
-    L.inductiveExpr(10),
+    L.inductiveExpr(12),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Hold.Arrival");
       switch (v.kind) {
@@ -349,7 +387,7 @@ export function holdArrivalType() {
 /** Describes CapDAG.Bifaci.Hold.Bringing for polymorphic functions. */
 export function bringingType() {
   return new L.Type(
-    L.inductiveExpr(11),
+    L.inductiveExpr(13),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Hold.Bringing");
       switch (v.kind) {
@@ -381,7 +419,7 @@ export function bringingType() {
 /** Describes CapDAG.Bifaci.Hold.Fate for polymorphic functions. */
 export function fateType() {
   return new L.Type(
-    L.inductiveExpr(12),
+    L.inductiveExpr(14),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Hold.Fate");
       switch (v.kind) {
@@ -409,7 +447,7 @@ export function fateType() {
 /** Describes CapDAG.Bifaci.Hold.Unrouted for polymorphic functions. */
 export function unroutedType() {
   return new L.Type(
-    L.inductiveExpr(13),
+    L.inductiveExpr(15),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Hold.Unrouted");
       switch (v.kind) {
@@ -434,10 +472,105 @@ export function unroutedType() {
   );
 }
 
+/** Describes CapDAG.Bifaci.Hosted.Hosted for polymorphic functions. */
+export function hostedType() {
+  return new L.Type(
+    L.inductiveExpr(16),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Hosted.Hosted");
+      w.u32(0);
+      hostedPlaceType().encode(w, v.place);
+      hostedProcessType().encode(w, v.process);
+      L.NAT.encode(w, v.serving);
+    },
+    (r) => {
+      const c = r.u32();
+      if (c !== 0) throw new L.MalformedError(`constructor index ${c} of CapDAG.Bifaci.Hosted.Hosted`);
+      return ({ place: hostedPlaceType().decode(r), process: hostedProcessType().decode(r), serving: L.NAT.decode(r) });
+    },
+  );
+}
+
+/** Describes CapDAG.Bifaci.Hosted.HostedEvent for polymorphic functions. */
+export function hostedEventType() {
+  return new L.Type(
+    L.inductiveExpr(17),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Hosted.HostedEvent");
+      switch (v.kind) {
+        case "call":
+          w.u32(0);
+          return;
+        case "ended":
+          w.u32(1);
+          return;
+        case "started":
+          w.u32(2);
+          L.NAT.encode(w, v.kept);
+          return;
+        case "startFailed":
+          w.u32(3);
+          return;
+        case "died":
+          w.u32(4);
+          return;
+        case "attach":
+          w.u32(5);
+          return;
+        case "refuse":
+          w.u32(6);
+          L.BOOL.encode(w, v.atOnce);
+          return;
+        case "retire":
+          w.u32(7);
+          return;
+        case "expired":
+          w.u32(8);
+          return;
+        default:
+          throw new L.MalformedError(`${String(v.kind)} is not a constructor of CapDAG.Bifaci.Hosted.HostedEvent`);
+      }
+    },
+    (r) => {
+      const c = r.u32();
+      switch (c) {
+        case 0: return ({ kind: "call" });
+        case 1: return ({ kind: "ended" });
+        case 2: return ({ kind: "started", kept: L.NAT.decode(r) });
+        case 3: return ({ kind: "startFailed" });
+        case 4: return ({ kind: "died" });
+        case 5: return ({ kind: "attach" });
+        case 6: return ({ kind: "refuse", atOnce: L.BOOL.decode(r) });
+        case 7: return ({ kind: "retire" });
+        case 8: return ({ kind: "expired" });
+        default: throw new L.MalformedError(`constructor index ${c} of CapDAG.Bifaci.Hosted.HostedEvent`);
+      }
+    },
+  );
+}
+
+/** Describes CapDAG.Bifaci.Hosted.HostedTurn for polymorphic functions. */
+export function hostedTurnType() {
+  return new L.Type(
+    L.inductiveExpr(18),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Hosted.HostedTurn");
+      w.u32(0);
+      hostedType().encode(w, v.next);
+      hostedActType().encode(w, v.act);
+    },
+    (r) => {
+      const c = r.u32();
+      if (c !== 0) throw new L.MalformedError(`constructor index ${c} of CapDAG.Bifaci.Hosted.HostedTurn`);
+      return ({ next: hostedType().decode(r), act: hostedActType().decode(r) });
+    },
+  );
+}
+
 /** Describes CapDAG.Bifaci.Pools.State for polymorphic functions. */
 export function stateType() {
   return new L.Type(
-    L.inductiveExpr(14),
+    L.inductiveExpr(19),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Pools.State");
       w.u32(0);
@@ -456,7 +589,7 @@ export function stateType() {
 /** Describes CapDAG.Bifaci.Pools.Waiter for polymorphic functions. */
 export function waiterType() {
   return new L.Type(
-    L.inductiveExpr(15),
+    L.inductiveExpr(20),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Pools.Waiter");
       w.u32(0);
@@ -474,7 +607,7 @@ export function waiterType() {
 /** Describes CapDAG.Bifaci.Pools.Arrival for polymorphic functions. */
 export function poolsArrivalType() {
   return new L.Type(
-    L.inductiveExpr(16),
+    L.inductiveExpr(21),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Pools.Arrival");
       switch (v.kind) {
@@ -511,7 +644,7 @@ export function poolsArrivalType() {
 /** Describes CapDAG.Bifaci.Pools.Patience for polymorphic functions. */
 export function patienceType() {
   return new L.Type(
-    L.inductiveExpr(17),
+    L.inductiveExpr(22),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Pools.Patience");
       switch (v.kind) {
@@ -544,7 +677,7 @@ export function patienceType() {
 /** Describes CapDAG.Bifaci.Request.Emission for polymorphic functions. */
 export function emissionType() {
   return new L.Type(
-    L.inductiveExpr(18),
+    L.inductiveExpr(23),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Request.Emission");
       w.u32(0);
@@ -563,7 +696,7 @@ export function emissionType() {
 /** Describes CapDAG.Bifaci.Request.Emitted for polymorphic functions. */
 export function emittedType() {
   return new L.Type(
-    L.inductiveExpr(19),
+    L.inductiveExpr(24),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Request.Emitted");
       switch (v.kind) {
@@ -612,7 +745,7 @@ export function emittedType() {
 /** Describes CapDAG.Bifaci.Request.Violation for polymorphic functions. */
 export function violationType() {
   return new L.Type(
-    L.inductiveExpr(20),
+    L.inductiveExpr(25),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Request.Violation");
       switch (v.kind) {
@@ -665,7 +798,7 @@ export function violationType() {
 /** Describes CapDAG.Bifaci.Request.Phase for polymorphic functions. */
 export function phaseType() {
   return new L.Type(
-    L.inductiveExpr(21),
+    L.inductiveExpr(26),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Request.Phase");
       switch (v.kind) {
@@ -693,7 +826,7 @@ export function phaseType() {
 /** Describes CapDAG.Bifaci.Request.Disposition for polymorphic functions. */
 export function dispositionType() {
   return new L.Type(
-    L.inductiveExpr(22),
+    L.inductiveExpr(27),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Request.Disposition");
       switch (v.kind) {
@@ -725,7 +858,7 @@ export function dispositionType() {
 /** Describes CapDAG.Bifaci.Request.Terminal for polymorphic functions. */
 export function terminalType() {
   return new L.Type(
-    L.inductiveExpr(23),
+    L.inductiveExpr(28),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Request.Terminal");
       switch (v.kind) {
@@ -761,7 +894,7 @@ export function terminalType() {
 /** Describes CapDAG.Bifaci.Request.Write for polymorphic functions. */
 export function writeType() {
   return new L.Type(
-    L.inductiveExpr(24),
+    L.inductiveExpr(29),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Request.Write");
       switch (v.kind) {
@@ -793,7 +926,7 @@ export class Wf extends L.Opaque {}
 /** Describes TaggedUrn.Exec.Wf for polymorphic functions. */
 export function wfType() {
   return new L.Type(
-    L.inductiveExpr(25),
+    L.inductiveExpr(30),
     (w, v) => {
       if (!(v instanceof Wf)) throw new L.MalformedError("not a TaggedUrn.Exec.Wf");
       L.OPAQUE.encode(w, v);
@@ -805,7 +938,7 @@ export function wfType() {
 /** Describes CapDAG.Detect.AdapterChoice for polymorphic functions. */
 export function adapterChoiceType() {
   return new L.Type(
-    L.inductiveExpr(26),
+    L.inductiveExpr(31),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Detect.AdapterChoice");
       switch (v.kind) {
@@ -840,7 +973,7 @@ export function adapterChoiceType() {
 /** Describes Ordering for polymorphic functions. */
 export function orderingType() {
   return new L.Type(
-    L.inductiveExpr(27),
+    L.inductiveExpr(32),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a Ordering");
       switch (v.kind) {
@@ -872,7 +1005,7 @@ export function orderingType() {
 /** Describes CapDAG.Detect.Candidate for polymorphic functions. */
 export function candidateType() {
   return new L.Type(
-    L.inductiveExpr(28),
+    L.inductiveExpr(33),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Detect.Candidate");
       w.u32(0);
@@ -890,7 +1023,7 @@ export function candidateType() {
 /** Describes CapDAG.Exec.WfCap for polymorphic functions. */
 export function wfCapType() {
   return new L.Type(
-    L.inductiveExpr(29),
+    L.inductiveExpr(34),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Exec.WfCap");
       w.u32(0);
@@ -910,7 +1043,7 @@ export function wfCapType() {
 /** Describes CapDAG.Illegal for polymorphic functions. */
 export function illegalType() {
   return new L.Type(
-    L.inductiveExpr(30),
+    L.inductiveExpr(35),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Illegal");
       switch (v.kind) {
@@ -938,7 +1071,7 @@ export function illegalType() {
 /** Describes CapDAG.Effect for polymorphic functions. */
 export function effectType() {
   return new L.Type(
-    L.inductiveExpr(31),
+    L.inductiveExpr(36),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Effect");
       switch (v.kind) {
@@ -974,7 +1107,7 @@ export function effectType() {
 /** Describes CapDAG.RankPolicy for polymorphic functions. */
 export function rankPolicyType() {
   return new L.Type(
-    L.inductiveExpr(32),
+    L.inductiveExpr(37),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.RankPolicy");
       switch (v.kind) {
@@ -1006,7 +1139,7 @@ export function rankPolicyType() {
 /** Describes CapDAG.Reading for polymorphic functions. */
 export function readingType() {
   return new L.Type(
-    L.inductiveExpr(33),
+    L.inductiveExpr(38),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Reading");
       switch (v.kind) {
@@ -1038,7 +1171,7 @@ export function readingType() {
 /** Describes CapDAG.PlanCost for polymorphic functions. */
 export function planCostType() {
   return new L.Type(
-    L.inductiveExpr(34),
+    L.inductiveExpr(39),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.PlanCost");
       w.u32(0);
@@ -1061,7 +1194,7 @@ export function planCostType() {
 /** Describes CapDAG.RouteKey for polymorphic functions. */
 export function routeKeyType() {
   return new L.Type(
-    L.inductiveExpr(35),
+    L.inductiveExpr(40),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.RouteKey");
       w.u32(0);
@@ -1079,7 +1212,7 @@ export function routeKeyType() {
 /** Describes CapDAG.Exec.WfQuery for polymorphic functions. */
 export function wfQueryType() {
   return new L.Type(
-    L.inductiveExpr(36),
+    L.inductiveExpr(41),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Exec.WfQuery");
       w.u32(0);
@@ -1099,7 +1232,7 @@ export function wfQueryType() {
 /** Describes CapDAG.Grade for polymorphic functions. */
 export function gradeType() {
   return new L.Type(
-    L.inductiveExpr(37),
+    L.inductiveExpr(42),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Grade");
       switch (v.kind) {
@@ -1135,7 +1268,7 @@ export function gradeType() {
 /** Describes CapDAG.Exec.RouteStep for polymorphic functions. */
 export function routeStepType() {
   return new L.Type(
-    L.inductiveExpr(38),
+    L.inductiveExpr(43),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Exec.RouteStep");
       switch (v.kind) {
@@ -1167,7 +1300,7 @@ export function routeStepType() {
 /** Describes CapDAG.StepUse for polymorphic functions. */
 export function stepUseType() {
   return new L.Type(
-    L.inductiveExpr(39),
+    L.inductiveExpr(44),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.StepUse");
       switch (v.kind) {
@@ -1199,7 +1332,7 @@ export function stepUseType() {
 /** Describes CapDAG.Offer.Way for polymorphic functions. */
 export function wayType() {
   return new L.Type(
-    L.inductiveExpr(40),
+    L.inductiveExpr(45),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Offer.Way");
       w.u32(0);
@@ -1225,7 +1358,7 @@ export function wayType() {
 /** Describes CapDAG.Offer.Ways for polymorphic functions. */
 export function waysType() {
   return new L.Type(
-    L.inductiveExpr(41),
+    L.inductiveExpr(46),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Offer.Ways");
       w.u32(0);
@@ -1245,7 +1378,7 @@ export function waysType() {
 /** Describes CapDAG.Offer.Strand for polymorphic functions. */
 export function strandType() {
   return new L.Type(
-    L.inductiveExpr(42),
+    L.inductiveExpr(47),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Offer.Strand");
       w.u32(0);
@@ -1263,7 +1396,7 @@ export function strandType() {
 /** Describes CapDAG.Offer.Stands for polymorphic functions. */
 export function standsType() {
   return new L.Type(
-    L.inductiveExpr(43),
+    L.inductiveExpr(48),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Offer.Stands");
       w.u32(0);
@@ -1282,7 +1415,7 @@ export function standsType() {
 /** Describes CapDAG.Registry.Held.InstalledVersion for polymorphic functions. */
 export function installedVersionType() {
   return new L.Type(
-    L.inductiveExpr(44),
+    L.inductiveExpr(49),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Held.InstalledVersion");
       switch (v.kind) {
@@ -1311,7 +1444,7 @@ export function installedVersionType() {
 /** Describes CapDAG.Registry.Held.TakenVersion for polymorphic functions. */
 export function takenVersionType() {
   return new L.Type(
-    L.inductiveExpr(45),
+    L.inductiveExpr(50),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Held.TakenVersion");
       switch (v.kind) {
@@ -1350,7 +1483,7 @@ export function takenVersionType() {
 /** Describes CapDAG.Registry.Install.Listed for polymorphic functions. */
 export function listedType() {
   return new L.Type(
-    L.inductiveExpr(46),
+    L.inductiveExpr(51),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Install.Listed");
       w.u32(0);
@@ -1368,7 +1501,7 @@ export function listedType() {
 /** Describes CapDAG.Registry.Install.Choice for polymorphic functions. */
 export function choiceType() {
   return new L.Type(
-    L.inductiveExpr(47),
+    L.inductiveExpr(52),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Install.Choice");
       switch (v.kind) {
@@ -1407,7 +1540,7 @@ export function choiceType() {
 /** Describes CapDAG.Registry.Serve.Source for polymorphic functions. */
 export function sourceType() {
   return new L.Type(
-    L.inductiveExpr(48),
+    L.inductiveExpr(53),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Serve.Source");
       switch (v.kind) {
@@ -1440,10 +1573,121 @@ export function sourceType() {
   );
 }
 
+/** Describes CapDAG.Registry.Standing.RegistryAnswer for polymorphic functions. */
+export function registryAnswerType() {
+  return new L.Type(
+    L.inductiveExpr(54),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Standing.RegistryAnswer");
+      switch (v.kind) {
+        case "listed":
+          w.u32(0);
+          return;
+        case "notListed":
+          w.u32(1);
+          return;
+        case "noAnswer":
+          w.u32(2);
+          return;
+        default:
+          throw new L.MalformedError(`${String(v.kind)} is not a constructor of CapDAG.Registry.Standing.RegistryAnswer`);
+      }
+    },
+    (r) => {
+      const c = r.u32();
+      switch (c) {
+        case 0: return ({ kind: "listed" });
+        case 1: return ({ kind: "notListed" });
+        case 2: return ({ kind: "noAnswer" });
+        default: throw new L.MalformedError(`constructor index ${c} of CapDAG.Registry.Standing.RegistryAnswer`);
+      }
+    },
+  );
+}
+
+/** Describes CapDAG.Registry.Standing.CartridgeFacts for polymorphic functions. */
+export function cartridgeFactsType() {
+  return new L.Type(
+    L.inductiveExpr(55),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Standing.CartridgeFacts");
+      w.u32(0);
+      L.BOOL.encode(w, v.copy);
+      L.BOOL.encode(w, v.faulty);
+      L.BOOL.encode(w, v.quarantined);
+      L.BOOL.encode(w, v.disabled);
+      cartridgeVoucherType().encode(w, v.voucher);
+      cartridgeGreetingType().encode(w, v.greeting);
+    },
+    (r) => {
+      const c = r.u32();
+      if (c !== 0) throw new L.MalformedError(`constructor index ${c} of CapDAG.Registry.Standing.CartridgeFacts`);
+      return ({ copy: L.BOOL.decode(r), faulty: L.BOOL.decode(r), quarantined: L.BOOL.decode(r), disabled: L.BOOL.decode(r), voucher: cartridgeVoucherType().decode(r), greeting: cartridgeGreetingType().decode(r) });
+    },
+  );
+}
+
+/** Describes CapDAG.Registry.Standing.StandingDecision for polymorphic functions. */
+export function standingDecisionType() {
+  return new L.Type(
+    L.inductiveExpr(56),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Standing.StandingDecision");
+      switch (v.kind) {
+        case "stands":
+          w.u32(0);
+          standingType().encode(w, v.standing);
+          return;
+        case "greet":
+          w.u32(1);
+          return;
+        default:
+          throw new L.MalformedError(`${String(v.kind)} is not a constructor of CapDAG.Registry.Standing.StandingDecision`);
+      }
+    },
+    (r) => {
+      const c = r.u32();
+      switch (c) {
+        case 0: return ({ kind: "stands", standing: standingType().decode(r) });
+        case 1: return ({ kind: "greet" });
+        default: throw new L.MalformedError(`constructor index ${c} of CapDAG.Registry.Standing.StandingDecision`);
+      }
+    },
+  );
+}
+
+/** Describes CapDAG.Registry.Standing.RegistryListing for polymorphic functions. */
+export function registryListingType() {
+  return new L.Type(
+    L.inductiveExpr(57),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Standing.RegistryListing");
+      switch (v.kind) {
+        case "listed":
+          w.u32(0);
+          return;
+        case "notListed":
+          w.u32(1);
+          return;
+        default:
+          throw new L.MalformedError(`${String(v.kind)} is not a constructor of CapDAG.Registry.Standing.RegistryListing`);
+      }
+    },
+    (r) => {
+      const c = r.u32();
+      switch (c) {
+        case 0: return ({ kind: "listed" });
+        case 1: return ({ kind: "notListed" });
+        default: throw new L.MalformedError(`constructor index ${c} of CapDAG.Registry.Standing.RegistryListing`);
+      }
+    },
+  );
+}
+
 /** Describes CapDAG.Run.Control.RunPhase for polymorphic functions. */
 export function runPhaseType() {
   return new L.Type(
-    L.inductiveExpr(49),
+    L.inductiveExpr(58),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Control.RunPhase");
       switch (v.kind) {
@@ -1479,7 +1723,7 @@ export function runPhaseType() {
 /** Describes CapDAG.Run.Control.RunOutcome for polymorphic functions. */
 export function runOutcomeType() {
   return new L.Type(
-    L.inductiveExpr(50),
+    L.inductiveExpr(59),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Control.RunOutcome");
       switch (v.kind) {
@@ -1519,7 +1763,7 @@ export function runOutcomeType() {
 /** Describes CapDAG.Run.Control.RunAsk for polymorphic functions. */
 export function runAskType() {
   return new L.Type(
-    L.inductiveExpr(51),
+    L.inductiveExpr(60),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Control.RunAsk");
       switch (v.kind) {
@@ -1559,7 +1803,7 @@ export function runAskType() {
 /** Describes CapDAG.Run.Control.RunNext for polymorphic functions. */
 export function runNextType() {
   return new L.Type(
-    L.inductiveExpr(52),
+    L.inductiveExpr(61),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Control.RunNext");
       w.u32(0);
@@ -1577,7 +1821,7 @@ export function runNextType() {
 /** Describes CapDAG.Run.Step.StepState for polymorphic functions. */
 export function stepStateType() {
   return new L.Type(
-    L.inductiveExpr(53),
+    L.inductiveExpr(62),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Step.StepState");
       switch (v.kind) {
@@ -1629,7 +1873,7 @@ export function stepStateType() {
 /** Describes CapDAG.Run.Step.StepReport for polymorphic functions. */
 export function stepReportType() {
   return new L.Type(
-    L.inductiveExpr(54),
+    L.inductiveExpr(63),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Step.StepReport");
       switch (v.kind) {
@@ -1672,7 +1916,7 @@ export function stepReportType() {
 /** Describes TaggedUrn.Constraint for polymorphic functions. */
 export function constraintType() {
   return new L.Type(
-    L.inductiveExpr(55),
+    L.inductiveExpr(64),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a TaggedUrn.Constraint");
       switch (v.kind) {
@@ -1699,10 +1943,152 @@ export function constraintType() {
   );
 }
 
+/** Describes CapDAG.Bifaci.Announce.HostQuestion for polymorphic functions. */
+export function hostQuestionType() {
+  return new L.Type(
+    L.inductiveExpr(65),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Announce.HostQuestion");
+      w.u32(0);
+      L.STRING.encode(w, v.cartridge);
+      L.BOOL.encode(w, v.opened);
+    },
+    (r) => {
+      const c = r.u32();
+      if (c !== 0) throw new L.MalformedError(`constructor index ${c} of CapDAG.Bifaci.Announce.HostQuestion`);
+      return ({ cartridge: L.STRING.decode(r), opened: L.BOOL.decode(r) });
+    },
+  );
+}
+
+/** Describes CapDAG.Bifaci.Hosted.HostedPlace for polymorphic functions. */
+export function hostedPlaceType() {
+  return new L.Type(
+    L.inductiveExpr(66),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Hosted.HostedPlace");
+      switch (v.kind) {
+        case "attached":
+          w.u32(0);
+          return;
+        case "refused":
+          w.u32(1);
+          return;
+        case "retired":
+          w.u32(2);
+          return;
+        default:
+          throw new L.MalformedError(`${String(v.kind)} is not a constructor of CapDAG.Bifaci.Hosted.HostedPlace`);
+      }
+    },
+    (r) => {
+      const c = r.u32();
+      switch (c) {
+        case 0: return ({ kind: "attached" });
+        case 1: return ({ kind: "refused" });
+        case 2: return ({ kind: "retired" });
+        default: throw new L.MalformedError(`constructor index ${c} of CapDAG.Bifaci.Hosted.HostedPlace`);
+      }
+    },
+  );
+}
+
+/** Describes CapDAG.Bifaci.Hosted.HostedProcess for polymorphic functions. */
+export function hostedProcessType() {
+  return new L.Type(
+    L.inductiveExpr(67),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Hosted.HostedProcess");
+      switch (v.kind) {
+        case "stopped":
+          w.u32(0);
+          return;
+        case "starting":
+          w.u32(1);
+          return;
+        case "running":
+          w.u32(2);
+          return;
+        default:
+          throw new L.MalformedError(`${String(v.kind)} is not a constructor of CapDAG.Bifaci.Hosted.HostedProcess`);
+      }
+    },
+    (r) => {
+      const c = r.u32();
+      switch (c) {
+        case 0: return ({ kind: "stopped" });
+        case 1: return ({ kind: "starting" });
+        case 2: return ({ kind: "running" });
+        default: throw new L.MalformedError(`constructor index ${c} of CapDAG.Bifaci.Hosted.HostedProcess`);
+      }
+    },
+  );
+}
+
+/** Describes CapDAG.Bifaci.Hosted.HostedAct for polymorphic functions. */
+export function hostedActType() {
+  return new L.Type(
+    L.inductiveExpr(68),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Hosted.HostedAct");
+      switch (v.kind) {
+        case "nothing":
+          w.u32(0);
+          return;
+        case "deliver":
+          w.u32(1);
+          return;
+        case "start":
+          w.u32(2);
+          return;
+        case "keep":
+          w.u32(3);
+          return;
+        case "refuseCall":
+          w.u32(4);
+          return;
+        case "deliverKept":
+          w.u32(5);
+          return;
+        case "refuseKept":
+          w.u32(6);
+          return;
+        case "stopAndRefuseKept":
+          w.u32(7);
+          return;
+        case "stop":
+          w.u32(8);
+          return;
+        case "drain":
+          w.u32(9);
+          return;
+        default:
+          throw new L.MalformedError(`${String(v.kind)} is not a constructor of CapDAG.Bifaci.Hosted.HostedAct`);
+      }
+    },
+    (r) => {
+      const c = r.u32();
+      switch (c) {
+        case 0: return ({ kind: "nothing" });
+        case 1: return ({ kind: "deliver" });
+        case 2: return ({ kind: "start" });
+        case 3: return ({ kind: "keep" });
+        case 4: return ({ kind: "refuseCall" });
+        case 5: return ({ kind: "deliverKept" });
+        case 6: return ({ kind: "refuseKept" });
+        case 7: return ({ kind: "stopAndRefuseKept" });
+        case 8: return ({ kind: "stop" });
+        case 9: return ({ kind: "drain" });
+        default: throw new L.MalformedError(`constructor index ${c} of CapDAG.Bifaci.Hosted.HostedAct`);
+      }
+    },
+  );
+}
+
 /** Describes CapDAG.Bifaci.Pools.Pool for polymorphic functions. */
 export function poolType() {
   return new L.Type(
-    L.inductiveExpr(56),
+    L.inductiveExpr(69),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Bifaci.Pools.Pool");
       w.u32(0);
@@ -1721,7 +2107,7 @@ export function poolType() {
 /** Describes CapDAG.Detect.Rules for polymorphic functions. */
 export function rulesType() {
   return new L.Type(
-    L.inductiveExpr(57),
+    L.inductiveExpr(70),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Detect.Rules");
       switch (v.kind) {
@@ -1753,7 +2139,7 @@ export function rulesType() {
 /** Describes CapDAG.Exec.WfAsk for polymorphic functions. */
 export function wfAskType() {
   return new L.Type(
-    L.inductiveExpr(58),
+    L.inductiveExpr(71),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Exec.WfAsk");
       switch (v.kind) {
@@ -1792,7 +2178,7 @@ export function wfAskType() {
 /** Describes CapDAG.Offer.Step for polymorphic functions. */
 export function stepType() {
   return new L.Type(
-    L.inductiveExpr(59),
+    L.inductiveExpr(72),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Offer.Step");
       w.u32(0);
@@ -1814,7 +2200,7 @@ export function stepType() {
 /** Describes CapDAG.Registry.Install.Build for polymorphic functions. */
 export function buildType() {
   return new L.Type(
-    L.inductiveExpr(60),
+    L.inductiveExpr(73),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Install.Build");
       w.u32(0);
@@ -1830,10 +2216,104 @@ export function buildType() {
   );
 }
 
+/** Describes CapDAG.Registry.Standing.CartridgeVoucher for polymorphic functions. */
+export function cartridgeVoucherType() {
+  return new L.Type(
+    L.inductiveExpr(74),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Standing.CartridgeVoucher");
+      switch (v.kind) {
+        case "nobody":
+          w.u32(0);
+          return;
+        case "registry":
+          w.u32(1);
+          L.option(registryListingType()).encode(w, v.held);
+          return;
+        default:
+          throw new L.MalformedError(`${String(v.kind)} is not a constructor of CapDAG.Registry.Standing.CartridgeVoucher`);
+      }
+    },
+    (r) => {
+      const c = r.u32();
+      switch (c) {
+        case 0: return ({ kind: "nobody" });
+        case 1: return ({ kind: "registry", held: L.option(registryListingType()).decode(r) });
+        default: throw new L.MalformedError(`constructor index ${c} of CapDAG.Registry.Standing.CartridgeVoucher`);
+      }
+    },
+  );
+}
+
+/** Describes CapDAG.Registry.Standing.CartridgeGreeting for polymorphic functions. */
+export function cartridgeGreetingType() {
+  return new L.Type(
+    L.inductiveExpr(75),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Standing.CartridgeGreeting");
+      switch (v.kind) {
+        case "notYet":
+          w.u32(0);
+          return;
+        case "greeted":
+          w.u32(1);
+          return;
+        case "failed":
+          w.u32(2);
+          return;
+        default:
+          throw new L.MalformedError(`${String(v.kind)} is not a constructor of CapDAG.Registry.Standing.CartridgeGreeting`);
+      }
+    },
+    (r) => {
+      const c = r.u32();
+      switch (c) {
+        case 0: return ({ kind: "notYet" });
+        case 1: return ({ kind: "greeted" });
+        case 2: return ({ kind: "failed" });
+        default: throw new L.MalformedError(`constructor index ${c} of CapDAG.Registry.Standing.CartridgeGreeting`);
+      }
+    },
+  );
+}
+
+/** Describes CapDAG.Registry.Standing.Standing for polymorphic functions. */
+export function standingType() {
+  return new L.Type(
+    L.inductiveExpr(76),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Standing.Standing");
+      switch (v.kind) {
+        case "attached":
+          w.u32(0);
+          return;
+        case "heldBack":
+          w.u32(1);
+          return;
+        case "refused":
+          w.u32(2);
+          refusedForType().encode(w, v.why);
+          return;
+        default:
+          throw new L.MalformedError(`${String(v.kind)} is not a constructor of CapDAG.Registry.Standing.Standing`);
+      }
+    },
+    (r) => {
+      const c = r.u32();
+      switch (c) {
+        case 0: return ({ kind: "attached" });
+        case 1: return ({ kind: "heldBack" });
+        case 2: return ({ kind: "refused", why: refusedForType().decode(r) });
+        default: throw new L.MalformedError(`constructor index ${c} of CapDAG.Registry.Standing.Standing`);
+      }
+    },
+  );
+}
+
 /** Describes CapDAG.Run.Control.RunAct for polymorphic functions. */
 export function runActType() {
   return new L.Type(
-    L.inductiveExpr(61),
+    L.inductiveExpr(77),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Control.RunAct");
       switch (v.kind) {
@@ -1873,7 +2353,7 @@ export function runActType() {
 /** Describes TaggedUrn.Values for polymorphic functions. */
 export function valuesType() {
   return new L.Type(
-    L.inductiveExpr(62),
+    L.inductiveExpr(78),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a TaggedUrn.Values");
       switch (v.kind) {
@@ -1903,7 +2383,7 @@ export function valuesType() {
 /** Describes CapDAG.Offer.Taken for polymorphic functions. */
 export function takenType() {
   return new L.Type(
-    L.inductiveExpr(63),
+    L.inductiveExpr(79),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Offer.Taken");
       w.u32(0);
@@ -1922,7 +2402,7 @@ export function takenType() {
 /** Describes CapDAG.Offer.Given for polymorphic functions. */
 export function givenType() {
   return new L.Type(
-    L.inductiveExpr(64),
+    L.inductiveExpr(80),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Offer.Given");
       w.u32(0);
@@ -1933,6 +2413,50 @@ export function givenType() {
       const c = r.u32();
       if (c !== 0) throw new L.MalformedError(`constructor index ${c} of CapDAG.Offer.Given`);
       return ({ node: L.NAT.decode(r), several: L.BOOL.decode(r) });
+    },
+  );
+}
+
+/** Describes CapDAG.Registry.Standing.RefusedFor for polymorphic functions. */
+export function refusedForType() {
+  return new L.Type(
+    L.inductiveExpr(81),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Standing.RefusedFor");
+      switch (v.kind) {
+        case "copy":
+          w.u32(0);
+          return;
+        case "faulty":
+          w.u32(1);
+          return;
+        case "quarantined":
+          w.u32(2);
+          return;
+        case "disabled":
+          w.u32(3);
+          return;
+        case "notListed":
+          w.u32(4);
+          return;
+        case "noGreeting":
+          w.u32(5);
+          return;
+        default:
+          throw new L.MalformedError(`${String(v.kind)} is not a constructor of CapDAG.Registry.Standing.RefusedFor`);
+      }
+    },
+    (r) => {
+      const c = r.u32();
+      switch (c) {
+        case 0: return ({ kind: "copy" });
+        case 1: return ({ kind: "faulty" });
+        case 2: return ({ kind: "quarantined" });
+        case 3: return ({ kind: "disabled" });
+        case 4: return ({ kind: "notListed" });
+        case 5: return ({ kind: "noGreeting" });
+        default: throw new L.MalformedError(`constructor index ${c} of CapDAG.Registry.Standing.RefusedFor`);
+      }
     },
   );
 }
@@ -3138,6 +3662,506 @@ export const ASSURANCE = L.parseAssurance({
   "facilities": [],
   "assumptions": [],
   "claims": [
+    {
+      "name": "CapDAG.Bifaci.Announce.answer_judges_no_cartridge",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Announce.HostView.hostAnswered"
+      ],
+      "specifications": [],
+      "statement": "∀ (v : CapDAG.Bifaci.Announce.HostView) (c : String) (answered : Bool),\n  (v.hostAnswered c answered).view.attached = v.attached",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "a96dbf15034f158957e6049b0a7e5ae1a9c70bbd9e8084cadddc018696410c1c",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Announce.lean",
+        "start": {
+          "line": 62,
+          "column": 1
+        },
+        "end": {
+          "line": 72,
+          "column": 8
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Announce.every_one_is_asked",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Announce.HostView.hostTick"
+      ],
+      "specifications": [],
+      "statement": "∀ (v : CapDAG.Bifaci.Announce.HostView),\n  v.unheard = true → ∀ (c : String), v.unasked = some c → v.hostTick.view.toAsk < v.toAsk",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "44cd4b0b6b45109b50ceae3f81f0c5db86420dd8706cf674b0a33ad37d5e9d8c",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Announce.lean",
+        "start": {
+          "line": 151,
+          "column": 1
+        },
+        "end": {
+          "line": 167,
+          "column": 15
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Announce.heard_is_not_asked",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Announce.HostView.hostAnnounced"
+      ],
+      "specifications": [],
+      "statement": "∀ (v : CapDAG.Bifaci.Announce.HostView) (attached : List String), v.heard = true → (v.hostAnnounced attached).ask = none",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "7e736a253b9919c80ef615733391d7c5003c6710b6460e563f51946005502041",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Announce.lean",
+        "start": {
+          "line": 94,
+          "column": 1
+        },
+        "end": {
+          "line": 101,
+          "column": 49
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Announce.heard_stays",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Announce.HostView.hostAnnounced"
+      ],
+      "specifications": [],
+      "statement": "∀ (v : CapDAG.Bifaci.Announce.HostView) (attached : List String), (v.hostAnnounced attached).view.heard = v.heard",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "4ed7ce127a0c92691eef35dc7a5c8268faa566afe446d0a1b3dace3506eacf11",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Announce.lean",
+        "start": {
+          "line": 39,
+          "column": 1
+        },
+        "end": {
+          "line": 44,
+          "column": 39
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Announce.initial_routes_nothing",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Announce.HostView.hostOpened"
+      ],
+      "specifications": [],
+      "statement": "CapDAG.Bifaci.Announce.HostView.hostOpened.hostReady = true ∧\n  CapDAG.Bifaci.Announce.HostView.hostOpened.hostRoutes = [] ∧\n    CapDAG.Bifaci.Announce.HostView.hostOpened.hostTick.ask = none",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "1eedb50551a09f2dd766f13c1e4ba5386e1c0f097adcd47d00a99ed35f416084",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Announce.lean",
+        "start": {
+          "line": 10,
+          "column": 1
+        },
+        "end": {
+          "line": 13,
+          "column": 134
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Announce.last_word_stands",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Announce.HostView.hostAnnounced"
+      ],
+      "specifications": [],
+      "statement": "∀ (v : CapDAG.Bifaci.Announce.HostView) (attached : List String),\n  (v.hostAnnounced attached).view.attached = attached ∧ (v.hostAnnounced attached).view.unreadable = false",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "ca3bcda49768def22862acabdb856261e90b7d83358430b4c5fb3ae6538eaf3b",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Announce.lean",
+        "start": {
+          "line": 31,
+          "column": 1
+        },
+        "end": {
+          "line": 37,
+          "column": 71
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Announce.malformed_routes_nothing",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Announce.HostView.hostMalformed"
+      ],
+      "specifications": [],
+      "statement": "∀ (v : CapDAG.Bifaci.Announce.HostView), v.hostMalformed.hostRoutes = []",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "1b4955012029b698e7acfdd3bcdd52e976d28dfb3dff1d9ebb7b9331ded8265d",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Announce.lean",
+        "start": {
+          "line": 194,
+          "column": 1
+        },
+        "end": {
+          "line": 197,
+          "column": 73
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Announce.never_given_up",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Announce.HostView.hostTick"
+      ],
+      "specifications": [],
+      "statement": "∀ (v : CapDAG.Bifaci.Announce.HostView), v.unheard = true → v.waiting = true ∨ v.hostTick.ask.isSome = true",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "96da583f9219760b13506ceec2de23ce376ded7c1e7d93d9bc969c396093e1cb",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Announce.lean",
+        "start": {
+          "line": 169,
+          "column": 1
+        },
+        "end": {
+          "line": 186,
+          "column": 63
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Announce.not_ready_iff",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Announce.HostView.hostReady"
+      ],
+      "specifications": [],
+      "statement": "∀ (v : CapDAG.Bifaci.Announce.HostView), v.hostReady = false ↔ v.unreadable = true ∨ v.unheard = true",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "d752735ed745fd5a3d3a748c2397a6bf80735b8b72f8fc402b0b8707ddc675c2",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Announce.lean",
+        "start": {
+          "line": 188,
+          "column": 1
+        },
+        "end": {
+          "line": 192,
+          "column": 77
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Announce.nothing_attached_is_ready",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Announce.HostView.hostAnnounced"
+      ],
+      "specifications": [],
+      "statement": "∀ (v : CapDAG.Bifaci.Announce.HostView), (v.hostAnnounced []).view.hostReady = true ∧ (v.hostAnnounced []).ask = none",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "0e3f60f758428c5f4401370f75194881be640499de955746136f3da3edc4b9f1",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Announce.lean",
+        "start": {
+          "line": 85,
+          "column": 1
+        },
+        "end": {
+          "line": 92,
+          "column": 51
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Announce.one_answer_is_enough",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Announce.HostView.hostAnswered"
+      ],
+      "specifications": [],
+      "statement": "∀ (v : CapDAG.Bifaci.Announce.HostView) (c : String),\n  v.unreadable = false →\n    (∃ q, q ∈ v.asked ∧ q.cartridge = c ∧ q.opened = true) →\n      (v.hostAnswered c true).view.hostReady = true ∧ (v.hostAnswered c true).view.hostRoutes = v.attached",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "ec1a695eaab78733709004ff38a24b51b552cd89fb86c9802686d46c2431e9f0",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Announce.lean",
+        "start": {
+          "line": 74,
+          "column": 1
+        },
+        "end": {
+          "line": 83,
+          "column": 80
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Announce.proves_iff",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Announce.provesHost"
+      ],
+      "specifications": [],
+      "statement": "∀ (code : String),\n  CapDAG.Bifaci.Announce.provesHost code = true ↔\n    code ∈ [\"CARTRIDGE_UNAVAILABLE\", \"CARTRIDGE_REFUSED\", \"CARTRIDGE_DIED\", \"CARTRIDGE_UNHEALTHY\", \"OOM_KILLED\"]",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "35ad98553e23ab859d575b01fef955f4c1e1b942a3d6bf4af34b87d4bef8c3b0",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Announce.lean",
+        "start": {
+          "line": 199,
+          "column": 1
+        },
+        "end": {
+          "line": 204,
+          "column": 30
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Announce.routes_last_word",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Announce.HostView.hostRoutes"
+      ],
+      "specifications": [],
+      "statement": "∀ (v : CapDAG.Bifaci.Announce.HostView) (attached : List String),\n  v.heard = true → (v.hostAnnounced attached).view.hostRoutes = attached",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "85a3f163cb0af606baec5a5361e1def8e24ef61a51a3e79c75686c25d19cf6af",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Announce.lean",
+        "start": {
+          "line": 46,
+          "column": 1
+        },
+        "end": {
+          "line": 52,
+          "column": 62
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Announce.routes_only_attached",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Announce.HostView.hostRoutes"
+      ],
+      "specifications": [],
+      "statement": "∀ (v : CapDAG.Bifaci.Announce.HostView) (c : String), c ∈ v.hostRoutes → c ∈ v.attached ∧ v.hostReady = true",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "8f2d09d322c9580a3ecc6767de89083e5f88cc434454944a9273660e48a3310b",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Announce.lean",
+        "start": {
+          "line": 54,
+          "column": 1
+        },
+        "end": {
+          "line": 60,
+          "column": 12
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Announce.silent_asked_all",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Announce.HostView.hostSilent"
+      ],
+      "specifications": [],
+      "statement": "∀ (v : CapDAG.Bifaci.Announce.HostView),\n  v.hostSilent = true → v.unheard = true ∧ v.waiting = false ∧ ∀ (c : String), c ∈ v.attached → v.wasAsked c = true",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "091449a987b53cd95c10011c4174d69e11efee39dcbb1eb8569a13d05ac666a2",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Announce.lean",
+        "start": {
+          "line": 206,
+          "column": 1
+        },
+        "end": {
+          "line": 216,
+          "column": 19
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Announce.tick_asks_the_next",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Announce.HostView.hostTick"
+      ],
+      "specifications": [],
+      "statement": "∀ (v : CapDAG.Bifaci.Announce.HostView),\n  v.unheard = true →\n    ∀ (c : String),\n      v.unasked = some c →\n        v.hostTick.ask = some c ∧ v.hostTick.view.asked = v.asked ++ [{ cartridge := c, opened := true }]",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "dfc768a53420beebebea32dded4057a00dc76999c835f445757c1bfdcccefb04",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Announce.lean",
+        "start": {
+          "line": 116,
+          "column": 1
+        },
+        "end": {
+          "line": 121,
+          "column": 51
+        }
+      }
+    },
     {
       "name": "CapDAG.Bifaci.Credit.Gate.opened_spec",
       "relation": "lungo.law",
@@ -4551,6 +5575,354 @@ export const ASSURANCE = L.parseAssurance({
         "end": {
           "line": 25,
           "column": 27
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Hosted.attach_disturbs_nothing",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Hosted.Hosted.hostedOn"
+      ],
+      "specifications": [],
+      "statement": "∀ (h : CapDAG.Bifaci.Hosted.Hosted),\n  h.hostedOn CapDAG.Bifaci.Hosted.HostedEvent.attach =\n    { next := { place := CapDAG.Bifaci.Hosted.HostedPlace.attached, process := h.process, serving := h.serving },\n      act := CapDAG.Bifaci.Hosted.HostedAct.nothing }",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "c80286503cd8b3e15d40c4f32dcabffb0b4cf8d1651057ceb1efcfc857fc0441",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Hosted.lean",
+        "start": {
+          "line": 46,
+          "column": 1
+        },
+        "end": {
+          "line": 49,
+          "column": 74
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Hosted.delivers_only_when_usable",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Hosted.Hosted.hostedOn"
+      ],
+      "specifications": [],
+      "statement": "∀ (h : CapDAG.Bifaci.Hosted.Hosted) (e : CapDAG.Bifaci.Hosted.HostedEvent),\n  (h.hostedOn e).act = CapDAG.Bifaci.Hosted.HostedAct.deliver ∨\n      (h.hostedOn e).act = CapDAG.Bifaci.Hosted.HostedAct.deliverKept →\n    h.place = CapDAG.Bifaci.Hosted.HostedPlace.attached ∧\n      (h.hostedOn e).next.process = CapDAG.Bifaci.Hosted.HostedProcess.running",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "bca851cc9112f21b5fcc4a5ae015777572651d82f4bd846bb510d68d8244c578",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Hosted.lean",
+        "start": {
+          "line": 20,
+          "column": 1
+        },
+        "end": {
+          "line": 27,
+          "column": 30
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Hosted.kept_calls_are_answered",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Hosted.Hosted.hostedOn"
+      ],
+      "specifications": [],
+      "statement": "∀ (h : CapDAG.Bifaci.Hosted.Hosted) (e : CapDAG.Bifaci.Hosted.HostedEvent),\n  h.process = CapDAG.Bifaci.Hosted.HostedProcess.starting →\n    (h.hostedOn e).next.process ≠ CapDAG.Bifaci.Hosted.HostedProcess.starting →\n      (h.hostedOn e).act = CapDAG.Bifaci.Hosted.HostedAct.deliverKept ∨\n        (h.hostedOn e).act = CapDAG.Bifaci.Hosted.HostedAct.refuseKept ∨\n          (h.hostedOn e).act = CapDAG.Bifaci.Hosted.HostedAct.stopAndRefuseKept",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "11acb2c68fa62ce0df6d6d7554fe88470dc9370d583ce8f7e6bb4c406882981f",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Hosted.lean",
+        "start": {
+          "line": 59,
+          "column": 1
+        },
+        "end": {
+          "line": 65,
+          "column": 89
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Hosted.late_start_brings_nothing_back",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Hosted.Hosted.hostedOn"
+      ],
+      "specifications": [],
+      "statement": "∀ (h : CapDAG.Bifaci.Hosted.Hosted) (kept : Nat),\n  h.place ≠ CapDAG.Bifaci.Hosted.HostedPlace.attached →\n    h.process = CapDAG.Bifaci.Hosted.HostedProcess.starting →\n      h.hostedOn (CapDAG.Bifaci.Hosted.HostedEvent.started kept) =\n        { next := { place := h.place, process := CapDAG.Bifaci.Hosted.HostedProcess.stopped, serving := h.serving },\n          act := CapDAG.Bifaci.Hosted.HostedAct.stopAndRefuseKept }",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "45ee800c70f5624a38014b9d23d47d5959269606fe97083ea4a6a989e9a61ecd",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Hosted.lean",
+        "start": {
+          "line": 29,
+          "column": 1
+        },
+        "end": {
+          "line": 36,
+          "column": 63
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Hosted.leaves_after_its_calls",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Hosted.Hosted.hostedOn"
+      ],
+      "specifications": [],
+      "statement": "∀ (h : CapDAG.Bifaci.Hosted.Hosted),\n  h.process = CapDAG.Bifaci.Hosted.HostedProcess.running →\n    0 < h.serving →\n      (h.hostedOn CapDAG.Bifaci.Hosted.HostedEvent.retire).act = CapDAG.Bifaci.Hosted.HostedAct.drain ∧\n        (h.hostedOn (CapDAG.Bifaci.Hosted.HostedEvent.refuse false)).act = CapDAG.Bifaci.Hosted.HostedAct.drain ∧\n          (h.hostedOn (CapDAG.Bifaci.Hosted.HostedEvent.refuse true)).act = CapDAG.Bifaci.Hosted.HostedAct.stop",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "70c2925ae6f74e341ce0096c20e812a88c838543bc6e752823bcb994dbb9896b",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Hosted.lean",
+        "start": {
+          "line": 73,
+          "column": 1
+        },
+        "end": {
+          "line": 80,
+          "column": 43
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Hosted.looked_at_again_starts",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Hosted.Hosted.hostedOn"
+      ],
+      "specifications": [],
+      "statement": "∀ (h : CapDAG.Bifaci.Hosted.Hosted),\n  h.process = CapDAG.Bifaci.Hosted.HostedProcess.stopped →\n    ((h.hostedOn CapDAG.Bifaci.Hosted.HostedEvent.attach).next.hostedOn CapDAG.Bifaci.Hosted.HostedEvent.call).act =\n      CapDAG.Bifaci.Hosted.HostedAct.start",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "c123112a55b0af47f88e8b34d984415c05800f5e372e89e0dab99872a9cac7fa",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Hosted.lean",
+        "start": {
+          "line": 90,
+          "column": 1
+        },
+        "end": {
+          "line": 95,
+          "column": 29
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Hosted.never_two_processes",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Hosted.Hosted.hostedOn"
+      ],
+      "specifications": [],
+      "statement": "∀ (h : CapDAG.Bifaci.Hosted.Hosted) (e : CapDAG.Bifaci.Hosted.HostedEvent),\n  (h.hostedOn e).act = CapDAG.Bifaci.Hosted.HostedAct.start →\n    h.process = CapDAG.Bifaci.Hosted.HostedProcess.stopped ∧\n      h.place = CapDAG.Bifaci.Hosted.HostedPlace.attached ∧\n        (h.hostedOn e).next.process = CapDAG.Bifaci.Hosted.HostedProcess.starting",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "52b79317950c20bc0f4fd8f8b38d0c4fe8775b20445af9072e2c4e1bb27d612a",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Hosted.lean",
+        "start": {
+          "line": 51,
+          "column": 1
+        },
+        "end": {
+          "line": 57,
+          "column": 30
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Hosted.only_attach_attaches",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Hosted.Hosted.hostedOn"
+      ],
+      "specifications": [],
+      "statement": "∀ (h : CapDAG.Bifaci.Hosted.Hosted) (e : CapDAG.Bifaci.Hosted.HostedEvent),\n  h.place ≠ CapDAG.Bifaci.Hosted.HostedPlace.attached →\n    (h.hostedOn e).next.place = CapDAG.Bifaci.Hosted.HostedPlace.attached → e = CapDAG.Bifaci.Hosted.HostedEvent.attach",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "c221cbcf316319ec880bcc1a6b1e84ae841ac14f1a78bd2ad26055dcac0030f5",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Hosted.lean",
+        "start": {
+          "line": 38,
+          "column": 1
+        },
+        "end": {
+          "line": 44,
+          "column": 32
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Hosted.refused_takes_no_call",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Hosted.Hosted.hostedOn"
+      ],
+      "specifications": [],
+      "statement": "∀ (h : CapDAG.Bifaci.Hosted.Hosted),\n  h.place ≠ CapDAG.Bifaci.Hosted.HostedPlace.attached →\n    h.hostedOn CapDAG.Bifaci.Hosted.HostedEvent.call = { next := h, act := CapDAG.Bifaci.Hosted.HostedAct.refuseCall }",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "dd7c94c9138930614250ecb5a39f0fd9cb60d4d3433f494a63e01872d3127c52",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Hosted.lean",
+        "start": {
+          "line": 67,
+          "column": 1
+        },
+        "end": {
+          "line": 71,
+          "column": 45
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Hosted.stops_with_its_last_call",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Hosted.Hosted.hostedOn"
+      ],
+      "specifications": [],
+      "statement": "∀ (h : CapDAG.Bifaci.Hosted.Hosted),\n  h.process = CapDAG.Bifaci.Hosted.HostedProcess.running →\n    h.place ≠ CapDAG.Bifaci.Hosted.HostedPlace.attached →\n      h.serving ≤ 1 →\n        (h.hostedOn CapDAG.Bifaci.Hosted.HostedEvent.ended).act = CapDAG.Bifaci.Hosted.HostedAct.stop ∧\n          (h.hostedOn CapDAG.Bifaci.Hosted.HostedEvent.ended).next.process = CapDAG.Bifaci.Hosted.HostedProcess.stopped",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "3b787fe3e6f53f0077ce7123097468828b4986b30647c8886290e54804e4dcb3",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Hosted.lean",
+        "start": {
+          "line": 82,
+          "column": 1
+        },
+        "end": {
+          "line": 88,
+          "column": 29
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Hosted.taken_is_idle",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Hosted.Hosted.hostedTaken"
+      ],
+      "specifications": [],
+      "statement": "∀ (attached : Bool),\n  (CapDAG.Bifaci.Hosted.Hosted.hostedTaken attached).process = CapDAG.Bifaci.Hosted.HostedProcess.stopped ∧\n    (CapDAG.Bifaci.Hosted.Hosted.hostedTaken attached).serving = 0 ∧\n      ((CapDAG.Bifaci.Hosted.Hosted.hostedTaken attached).place = CapDAG.Bifaci.Hosted.HostedPlace.attached ↔\n        attached = true)",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "c12f88b48add85e228f2b430daa94976a1b9e0402a3b0e2cfcce5dd1eb8939e0",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Hosted.lean",
+        "start": {
+          "line": 12,
+          "column": 1
+        },
+        "end": {
+          "line": 18,
+          "column": 47
         }
       }
     },
@@ -9207,6 +10579,283 @@ export const ASSURANCE = L.parseAssurance({
       }
     },
     {
+      "name": "CapDAG.Registry.Standing.an_old_answer_still_lists",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Registry.Standing.listingOf"
+      ],
+      "specifications": [],
+      "statement": "∀ (since : Bool), CapDAG.Registry.Standing.listingOf true since = CapDAG.Registry.Standing.RegistryAnswer.listed",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "01ca91f57934b42ed271f1c48031971f2e13b9f813a5f8e26daee055d9de9a66",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Laws/Standing.lean",
+        "start": {
+          "line": 54,
+          "column": 1
+        },
+        "end": {
+          "line": 57,
+          "column": 89
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Registry.Standing.attached_iff",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Registry.Standing.standingOf"
+      ],
+      "specifications": [],
+      "statement": "∀ (facts : CapDAG.Registry.Standing.CartridgeFacts),\n  CapDAG.Registry.Standing.standingOf facts =\n      CapDAG.Registry.Standing.StandingDecision.stands CapDAG.Registry.Standing.Standing.attached ↔\n    facts.copy = false ∧\n      facts.faulty = false ∧\n        facts.quarantined = false ∧\n          facts.disabled = false ∧\n            (facts.voucher = CapDAG.Registry.Standing.CartridgeVoucher.nobody ∨\n                facts.voucher =\n                  CapDAG.Registry.Standing.CartridgeVoucher.registry\n                    (some CapDAG.Registry.Standing.RegistryListing.listed)) ∧\n              facts.greeting = CapDAG.Registry.Standing.CartridgeGreeting.greeted",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "b0ed07caeebf32c3c2da8537ceace53359a51f6e0acf256fce9d4e56e4ce6287",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Laws/Standing.lean",
+        "start": {
+          "line": 18,
+          "column": 1
+        },
+        "end": {
+          "line": 27,
+          "column": 81
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Registry.Standing.gone_only_by_a_later_answer",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Registry.Standing.listingOf"
+      ],
+      "specifications": [],
+      "statement": "∀ (lists since : Bool),\n  CapDAG.Registry.Standing.listingOf lists since = CapDAG.Registry.Standing.RegistryAnswer.notListed ↔\n    lists = false ∧ since = true",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "f6edc0bb06e9be473ad126881ba5af27553f464c803fef777e785842f7fe28b2",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Laws/Standing.lean",
+        "start": {
+          "line": 48,
+          "column": 1
+        },
+        "end": {
+          "line": 52,
+          "column": 51
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Registry.Standing.greeted_is_decided",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Registry.Standing.standingOf"
+      ],
+      "specifications": [],
+      "statement": "∀ (facts : CapDAG.Registry.Standing.CartridgeFacts),\n  facts.greeting ≠ CapDAG.Registry.Standing.CartridgeGreeting.notYet →\n    ∃ s, CapDAG.Registry.Standing.standingOf facts = CapDAG.Registry.Standing.StandingDecision.stands s",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "318e63263d863939dc70e41838d075427f9786db2abd3f23b31790d50f871174",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Laws/Standing.lean",
+        "start": {
+          "line": 10,
+          "column": 1
+        },
+        "end": {
+          "line": 16,
+          "column": 85
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Registry.Standing.greeted_only_when_wanted",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Registry.Standing.standingOf"
+      ],
+      "specifications": [],
+      "statement": "∀ (facts : CapDAG.Registry.Standing.CartridgeFacts),\n  CapDAG.Registry.Standing.standingOf facts = CapDAG.Registry.Standing.StandingDecision.greet →\n    facts.copy = false ∧\n      facts.faulty = false ∧\n        facts.quarantined = false ∧\n          facts.disabled = false ∧\n            facts.voucher ≠ CapDAG.Registry.Standing.CartridgeVoucher.registry none ∧\n              facts.voucher ≠\n                  CapDAG.Registry.Standing.CartridgeVoucher.registry\n                    (some CapDAG.Registry.Standing.RegistryListing.notListed) ∧\n                CapDAG.Registry.Standing.standingOf\n                    { copy := facts.copy, faulty := facts.faulty, quarantined := facts.quarantined,\n                      disabled := facts.disabled, voucher := facts.voucher,\n                      greeting := CapDAG.Registry.Standing.CartridgeGreeting.greeted } =\n                  CapDAG.Registry.Standing.StandingDecision.stands CapDAG.Registry.Standing.Standing.attached",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "c465305beb0b2bda8ac488ed24bb2d876a21dfab27c78750f2402677c9428187",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Laws/Standing.lean",
+        "start": {
+          "line": 37,
+          "column": 1
+        },
+        "end": {
+          "line": 46,
+          "column": 85
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Registry.Standing.held_back_awaits_registry",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Registry.Standing.standingOf"
+      ],
+      "specifications": [],
+      "statement": "∀ (facts : CapDAG.Registry.Standing.CartridgeFacts),\n  CapDAG.Registry.Standing.standingOf facts =\n      CapDAG.Registry.Standing.StandingDecision.stands CapDAG.Registry.Standing.Standing.heldBack →\n    facts.voucher = CapDAG.Registry.Standing.CartridgeVoucher.registry none",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "a956b07809f1b2cbfd7fda6e600ddc03de90ef42b4ff2a97c12737f26379a60c",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Laws/Standing.lean",
+        "start": {
+          "line": 29,
+          "column": 1
+        },
+        "end": {
+          "line": 35,
+          "column": 85
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Registry.Standing.mem_twinsOf_iff",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Registry.Standing.twinsOf"
+      ],
+      "specifications": [],
+      "statement": "∀ (identities : List String) (i : Nat),\n  i ∈ CapDAG.Registry.Standing.twinsOf identities ↔\n    ∃ identity, identities[i]? = some identity ∧ 1 < List.count identity identities",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "9a06b77372bb13c87c6be7ba874fc421f5f920bad08c7b396cdbc0e541e611a5",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Laws/Standing.lean",
+        "start": {
+          "line": 71,
+          "column": 1
+        },
+        "end": {
+          "line": 81,
+          "column": 70
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Registry.Standing.no_answer_keeps",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Registry.Standing.verdictAfter"
+      ],
+      "specifications": [],
+      "statement": "∀ (held : Option CapDAG.Registry.Standing.RegistryListing),\n  CapDAG.Registry.Standing.verdictAfter held CapDAG.Registry.Standing.RegistryAnswer.noAnswer = held",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "19057e9e13abf70d829ce616b55d224369024a89f2d2be682c5ff023cc854c7f",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Laws/Standing.lean",
+        "start": {
+          "line": 59,
+          "column": 1
+        },
+        "end": {
+          "line": 61,
+          "column": 100
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Registry.Standing.no_answer_never_detaches",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Registry.Standing.verdictAfter"
+      ],
+      "specifications": [],
+      "statement": "∀ (facts : CapDAG.Registry.Standing.CartridgeFacts) (held : Option CapDAG.Registry.Standing.RegistryListing),\n  facts.voucher = CapDAG.Registry.Standing.CartridgeVoucher.registry held →\n    CapDAG.Registry.Standing.standingOf facts =\n        CapDAG.Registry.Standing.StandingDecision.stands CapDAG.Registry.Standing.Standing.attached →\n      CapDAG.Registry.Standing.standingOf\n          { copy := facts.copy, faulty := facts.faulty, quarantined := facts.quarantined, disabled := facts.disabled,\n            voucher :=\n              CapDAG.Registry.Standing.CartridgeVoucher.registry\n                (CapDAG.Registry.Standing.verdictAfter held CapDAG.Registry.Standing.RegistryAnswer.noAnswer),\n            greeting := facts.greeting } =\n        CapDAG.Registry.Standing.StandingDecision.stands CapDAG.Registry.Standing.Standing.attached",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "1b17c8420a8a11eae0c547930f45411f759e5389b645aab7db18fbbb162140dd",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Laws/Standing.lean",
+        "start": {
+          "line": 63,
+          "column": 1
+        },
+        "end": {
+          "line": 69,
+          "column": 10
+        }
+      }
+    },
+    {
       "name": "CapDAG.Run.Control.admission_closes",
       "relation": "lungo.law",
       "subjects": [
@@ -10922,6 +12571,293 @@ export const ASSURANCE = L.parseAssurance({
   "roles": [],
   "exports": [
     {
+      "name": "CapDAG.Bifaci.Announce.HostView.hostAnnounced",
+      "module": "CapDAG.Bifaci.Announce",
+      "async": false,
+      "trust": {
+        "axioms": [],
+        "depends_on_sorry": false,
+        "unsafe_dependencies": [],
+        "partial_dependencies": [],
+        "extern_dependencies": [
+          "lean_string_dec_eq"
+        ]
+      },
+      "claims": [
+        "CapDAG.Bifaci.Announce.heard_is_not_asked",
+        "CapDAG.Bifaci.Announce.heard_stays",
+        "CapDAG.Bifaci.Announce.last_word_stands",
+        "CapDAG.Bifaci.Announce.nothing_attached_is_ready"
+      ],
+      "assumptions": [],
+      "facilities": [],
+      "roles": [],
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Announce.lean",
+        "start": {
+          "line": 92,
+          "column": 1
+        },
+        "end": {
+          "line": 97,
+          "column": 71
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Announce.HostView.hostAnswered",
+      "module": "CapDAG.Bifaci.Announce",
+      "async": false,
+      "trust": {
+        "axioms": [],
+        "depends_on_sorry": false,
+        "unsafe_dependencies": [],
+        "partial_dependencies": [],
+        "extern_dependencies": [
+          "lean_string_dec_eq"
+        ]
+      },
+      "claims": [
+        "CapDAG.Bifaci.Announce.answer_judges_no_cartridge",
+        "CapDAG.Bifaci.Announce.one_answer_is_enough"
+      ],
+      "assumptions": [],
+      "facilities": [],
+      "roles": [],
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Announce.lean",
+        "start": {
+          "line": 102,
+          "column": 1
+        },
+        "end": {
+          "line": 109,
+          "column": 17
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Announce.HostView.hostMalformed",
+      "module": "CapDAG.Bifaci.Announce",
+      "async": false,
+      "trust": {
+        "axioms": [],
+        "depends_on_sorry": false,
+        "unsafe_dependencies": [],
+        "partial_dependencies": [],
+        "extern_dependencies": []
+      },
+      "claims": [
+        "CapDAG.Bifaci.Announce.malformed_routes_nothing"
+      ],
+      "assumptions": [],
+      "facilities": [],
+      "roles": [],
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Announce.lean",
+        "start": {
+          "line": 99,
+          "column": 1
+        },
+        "end": {
+          "line": 100,
+          "column": 99
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Announce.HostView.hostOpened",
+      "module": "CapDAG.Bifaci.Announce",
+      "async": false,
+      "trust": {
+        "axioms": [],
+        "depends_on_sorry": false,
+        "unsafe_dependencies": [],
+        "partial_dependencies": [],
+        "extern_dependencies": []
+      },
+      "claims": [
+        "CapDAG.Bifaci.Announce.initial_routes_nothing"
+      ],
+      "assumptions": [],
+      "facilities": [],
+      "roles": [],
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Announce.lean",
+        "start": {
+          "line": 54,
+          "column": 1
+        },
+        "end": {
+          "line": 55,
+          "column": 61
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Announce.HostView.hostReady",
+      "module": "CapDAG.Bifaci.Announce",
+      "async": false,
+      "trust": {
+        "axioms": [],
+        "depends_on_sorry": false,
+        "unsafe_dependencies": [],
+        "partial_dependencies": [],
+        "extern_dependencies": []
+      },
+      "claims": [
+        "CapDAG.Bifaci.Announce.not_ready_iff"
+      ],
+      "assumptions": [],
+      "facilities": [],
+      "roles": [],
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Announce.lean",
+        "start": {
+          "line": 118,
+          "column": 1
+        },
+        "end": {
+          "line": 119,
+          "column": 97
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Announce.HostView.hostRoutes",
+      "module": "CapDAG.Bifaci.Announce",
+      "async": false,
+      "trust": {
+        "axioms": [],
+        "depends_on_sorry": false,
+        "unsafe_dependencies": [],
+        "partial_dependencies": [],
+        "extern_dependencies": []
+      },
+      "claims": [
+        "CapDAG.Bifaci.Announce.routes_last_word",
+        "CapDAG.Bifaci.Announce.routes_only_attached"
+      ],
+      "assumptions": [],
+      "facilities": [],
+      "roles": [],
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Announce.lean",
+        "start": {
+          "line": 121,
+          "column": 1
+        },
+        "end": {
+          "line": 122,
+          "column": 95
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Announce.HostView.hostSilent",
+      "module": "CapDAG.Bifaci.Announce",
+      "async": false,
+      "trust": {
+        "axioms": [],
+        "depends_on_sorry": false,
+        "unsafe_dependencies": [],
+        "partial_dependencies": [],
+        "extern_dependencies": [
+          "lean_string_dec_eq"
+        ]
+      },
+      "claims": [
+        "CapDAG.Bifaci.Announce.silent_asked_all"
+      ],
+      "assumptions": [],
+      "facilities": [],
+      "roles": [],
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Announce.lean",
+        "start": {
+          "line": 124,
+          "column": 1
+        },
+        "end": {
+          "line": 126,
+          "column": 93
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Announce.HostView.hostTick",
+      "module": "CapDAG.Bifaci.Announce",
+      "async": false,
+      "trust": {
+        "axioms": [],
+        "depends_on_sorry": false,
+        "unsafe_dependencies": [],
+        "partial_dependencies": [],
+        "extern_dependencies": [
+          "lean_string_dec_eq"
+        ]
+      },
+      "claims": [
+        "CapDAG.Bifaci.Announce.every_one_is_asked",
+        "CapDAG.Bifaci.Announce.never_given_up",
+        "CapDAG.Bifaci.Announce.tick_asks_the_next"
+      ],
+      "assumptions": [],
+      "facilities": [],
+      "roles": [],
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Announce.lean",
+        "start": {
+          "line": 111,
+          "column": 1
+        },
+        "end": {
+          "line": 116,
+          "column": 85
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Announce.provesHost",
+      "module": "CapDAG.Bifaci.Announce",
+      "async": false,
+      "trust": {
+        "axioms": [],
+        "depends_on_sorry": false,
+        "unsafe_dependencies": [],
+        "partial_dependencies": [],
+        "extern_dependencies": [
+          "lean_string_dec_eq"
+        ]
+      },
+      "claims": [
+        "CapDAG.Bifaci.Announce.proves_iff"
+      ],
+      "assumptions": [],
+      "facilities": [],
+      "roles": [],
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Announce.lean",
+        "start": {
+          "line": 63,
+          "column": 1
+        },
+        "end": {
+          "line": 68,
+          "column": 61
+        }
+      }
+    },
+    {
       "name": "CapDAG.Bifaci.Credit.Gate.acquire",
       "module": "CapDAG.Bifaci.Credit",
       "async": false,
@@ -11716,6 +13652,81 @@ export const ASSURANCE = L.parseAssurance({
         "end": {
           "line": 43,
           "column": 53
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Hosted.Hosted.hostedOn",
+      "module": "CapDAG.Bifaci.Hosted",
+      "async": false,
+      "trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false,
+        "unsafe_dependencies": [],
+        "partial_dependencies": [],
+        "extern_dependencies": [
+          "lean_nat_add",
+          "lean_nat_dec_eq",
+          "lean_nat_sub"
+        ]
+      },
+      "claims": [
+        "CapDAG.Bifaci.Hosted.attach_disturbs_nothing",
+        "CapDAG.Bifaci.Hosted.delivers_only_when_usable",
+        "CapDAG.Bifaci.Hosted.kept_calls_are_answered",
+        "CapDAG.Bifaci.Hosted.late_start_brings_nothing_back",
+        "CapDAG.Bifaci.Hosted.leaves_after_its_calls",
+        "CapDAG.Bifaci.Hosted.looked_at_again_starts",
+        "CapDAG.Bifaci.Hosted.never_two_processes",
+        "CapDAG.Bifaci.Hosted.only_attach_attaches",
+        "CapDAG.Bifaci.Hosted.refused_takes_no_call",
+        "CapDAG.Bifaci.Hosted.stops_with_its_last_call"
+      ],
+      "assumptions": [],
+      "facilities": [],
+      "roles": [],
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Hosted.lean",
+        "start": {
+          "line": 112,
+          "column": 1
+        },
+        "end": {
+          "line": 148,
+          "column": 25
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Hosted.Hosted.hostedTaken",
+      "module": "CapDAG.Bifaci.Hosted",
+      "async": false,
+      "trust": {
+        "axioms": [],
+        "depends_on_sorry": false,
+        "unsafe_dependencies": [],
+        "partial_dependencies": [],
+        "extern_dependencies": []
+      },
+      "claims": [
+        "CapDAG.Bifaci.Hosted.taken_is_idle"
+      ],
+      "assumptions": [],
+      "facilities": [],
+      "roles": [],
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Hosted.lean",
+        "start": {
+          "line": 101,
+          "column": 1
+        },
+        "end": {
+          "line": 102,
+          "column": 109
         }
       }
     },
@@ -14819,6 +16830,141 @@ export const ASSURANCE = L.parseAssurance({
       }
     },
     {
+      "name": "CapDAG.Registry.Standing.listingOf",
+      "module": "CapDAG.Registry.Standing",
+      "async": false,
+      "trust": {
+        "axioms": [],
+        "depends_on_sorry": false,
+        "unsafe_dependencies": [],
+        "partial_dependencies": [],
+        "extern_dependencies": []
+      },
+      "claims": [
+        "CapDAG.Registry.Standing.an_old_answer_still_lists",
+        "CapDAG.Registry.Standing.gone_only_by_a_later_answer"
+      ],
+      "assumptions": [],
+      "facilities": [],
+      "roles": [],
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Standing.lean",
+        "start": {
+          "line": 50,
+          "column": 1
+        },
+        "end": {
+          "line": 53,
+          "column": 69
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Registry.Standing.standingOf",
+      "module": "CapDAG.Registry.Standing",
+      "async": false,
+      "trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false,
+        "unsafe_dependencies": [],
+        "partial_dependencies": [],
+        "extern_dependencies": []
+      },
+      "claims": [
+        "CapDAG.Registry.Standing.attached_iff",
+        "CapDAG.Registry.Standing.greeted_is_decided",
+        "CapDAG.Registry.Standing.greeted_only_when_wanted",
+        "CapDAG.Registry.Standing.held_back_awaits_registry"
+      ],
+      "assumptions": [],
+      "facilities": [],
+      "roles": [],
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Standing.lean",
+        "start": {
+          "line": 122,
+          "column": 1
+        },
+        "end": {
+          "line": 135,
+          "column": 50
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Registry.Standing.twinsOf",
+      "module": "CapDAG.Registry.Standing",
+      "async": false,
+      "trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false,
+        "unsafe_dependencies": [],
+        "partial_dependencies": [],
+        "extern_dependencies": [
+          "lean_nat_add",
+          "lean_nat_dec_eq",
+          "lean_nat_dec_le",
+          "lean_nat_sub",
+          "lean_string_dec_eq"
+        ]
+      },
+      "claims": [
+        "CapDAG.Registry.Standing.mem_twinsOf_iff"
+      ],
+      "assumptions": [],
+      "facilities": [],
+      "roles": [],
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Standing.lean",
+        "start": {
+          "line": 137,
+          "column": 1
+        },
+        "end": {
+          "line": 141,
+          "column": 79
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Registry.Standing.verdictAfter",
+      "module": "CapDAG.Registry.Standing",
+      "async": false,
+      "trust": {
+        "axioms": [],
+        "depends_on_sorry": false,
+        "unsafe_dependencies": [],
+        "partial_dependencies": [],
+        "extern_dependencies": []
+      },
+      "claims": [
+        "CapDAG.Registry.Standing.no_answer_keeps",
+        "CapDAG.Registry.Standing.no_answer_never_detaches"
+      ],
+      "assumptions": [],
+      "facilities": [],
+      "roles": [],
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Standing.lean",
+        "start": {
+          "line": 55,
+          "column": 1
+        },
+        "end": {
+          "line": 59,
+          "column": 22
+        }
+      }
+    },
+    {
       "name": "CapDAG.Run.Control.admits",
       "module": "CapDAG.Run.Control",
       "async": false,
@@ -15140,6 +17286,8 @@ export const ASSURANCE = L.parseAssurance({
 
 /** The layout fingerprint and descriptor of each type, by Lean name, for modules using them. */
 export const leanTypes = Object.freeze({
+  "CapDAG.Bifaci.Announce.HostView": Object.freeze({ fingerprint: "5f41685fd19011292bc9d6e0b1f4f0d45cfd2f8274af1ff2753dcec03ffced1c", type: hostViewType }),
+  "CapDAG.Bifaci.Announce.HostStep": Object.freeze({ fingerprint: "be0b364ec37dc10e1f275940af4365bd54c663a563ae6ff5ae8ffa1e54e24c28", type: hostStepType }),
   "CapDAG.Bifaci.Credit.Gate": Object.freeze({ fingerprint: "b10dc9a4cff1977f4f6a2c415147f497f98740255d0158fb2b3a2a99d4d1b135", type: gateType }),
   "CapDAG.Bifaci.Credit.Acquire": Object.freeze({ fingerprint: "0dabbf62c4dad8c3f81811acc80f5c789d25191897bb2621de51b5f94e54a4c9", type: acquireType }),
   "CapDAG.Bifaci.Credit.Window": Object.freeze({ fingerprint: "28df89763b22214ef57dfd7f1a3c0da786ff78af9768fe453cd451870749b6fe", type: windowType }),
@@ -15154,6 +17302,9 @@ export const leanTypes = Object.freeze({
   "CapDAG.Bifaci.Hold.Bringing": Object.freeze({ fingerprint: "a03f6afdaa8a14d52fc26417c3ccfb4b6b333f9776458b9c514ad9ea8d568b58", type: bringingType }),
   "CapDAG.Bifaci.Hold.Fate": Object.freeze({ fingerprint: "287c07cbaf9f8303f377b195946980d3b6c6879385c95441c47b8abc31b26450", type: fateType }),
   "CapDAG.Bifaci.Hold.Unrouted": Object.freeze({ fingerprint: "3769228223b290d5716c50d0efda2d055a5dfc7236a0e9e58ea35852704fbe0f", type: unroutedType }),
+  "CapDAG.Bifaci.Hosted.Hosted": Object.freeze({ fingerprint: "d477fea29784e09279af5309fdcc4ecf05a8f12ea90c897c3d982249f010d371", type: hostedType }),
+  "CapDAG.Bifaci.Hosted.HostedEvent": Object.freeze({ fingerprint: "031a2e008f46df00c4a94785534eafabe27aff7e22f9f6bd1f17cd722131005c", type: hostedEventType }),
+  "CapDAG.Bifaci.Hosted.HostedTurn": Object.freeze({ fingerprint: "26b3f2b181fb5440656e25fda490eea98f094a66a0921ed6fbf80937304e0b12", type: hostedTurnType }),
   "CapDAG.Bifaci.Pools.State": Object.freeze({ fingerprint: "20f7299c188d09234cda39e9cc356242e2b5bc56a09cf819d12d7f50fa24989b", type: stateType }),
   "CapDAG.Bifaci.Pools.Waiter": Object.freeze({ fingerprint: "48d81c7e41df114e88751bb5c1f4a84c16bac3ad28d8eacba141d45f92c79da0", type: waiterType }),
   "CapDAG.Bifaci.Pools.Arrival": Object.freeze({ fingerprint: "6bee196c56c330c4ef348f4dd5a68558b2d19105592969cc64a0e7150bd22451", type: poolsArrivalType }),
@@ -15189,6 +17340,10 @@ export const leanTypes = Object.freeze({
   "CapDAG.Registry.Install.Listed": Object.freeze({ fingerprint: "a9d1504710310141186652fb4afa7ad50aee3e130a3309bff21f40f8b137981d", type: listedType }),
   "CapDAG.Registry.Install.Choice": Object.freeze({ fingerprint: "efe94ecda994535082b1722d5b6752b7b7ced1becf55bd799d05b048f4ace2a2", type: choiceType }),
   "CapDAG.Registry.Serve.Source": Object.freeze({ fingerprint: "6a1d25e4517f7620f465f0c121f054695ef37b72a665058ddb3d1a670eb8d3f4", type: sourceType }),
+  "CapDAG.Registry.Standing.RegistryAnswer": Object.freeze({ fingerprint: "20d728670421eb5c1765086f0acf48e629431ce2585e8495d058ef16228f3f32", type: registryAnswerType }),
+  "CapDAG.Registry.Standing.CartridgeFacts": Object.freeze({ fingerprint: "8d8da1078848d654a15db310380b1bc518a6c99aae471dd6bd03bfed7d5aba9d", type: cartridgeFactsType }),
+  "CapDAG.Registry.Standing.StandingDecision": Object.freeze({ fingerprint: "2a1d6ae34c668664b16f1ccbff6475376aa81663c1e4e23352e9be982b49a129", type: standingDecisionType }),
+  "CapDAG.Registry.Standing.RegistryListing": Object.freeze({ fingerprint: "0cb47407e71d3b5a9f3090aefecad75f88241263973a3fcab4efdf22de5ed43c", type: registryListingType }),
   "CapDAG.Run.Control.RunPhase": Object.freeze({ fingerprint: "9b90c7742e44d84be0eb1459ef38080f0c1d2ed5bcf1860d0c34e71a535db4f1", type: runPhaseType }),
   "CapDAG.Run.Control.RunOutcome": Object.freeze({ fingerprint: "488f30c13e7da989b6df7a79e6e894861cce0db4ca431c2460b5d3df125af273", type: runOutcomeType }),
   "CapDAG.Run.Control.RunAsk": Object.freeze({ fingerprint: "67e4380d6283cd01c5cc9ebc04c02f8ba0921b5fbb73702f73936a519c45672b", type: runAskType }),
@@ -15196,15 +17351,23 @@ export const leanTypes = Object.freeze({
   "CapDAG.Run.Step.StepState": Object.freeze({ fingerprint: "29605211a3fdc3a760359c75d5cb65673e50c5813e851ed461dd9b955dbdfcfa", type: stepStateType }),
   "CapDAG.Run.Step.StepReport": Object.freeze({ fingerprint: "72ac48415e459328353488d886a31a3874490648ec761e7e8b14a08f7644ac29", type: stepReportType }),
   "TaggedUrn.Constraint": Object.freeze({ fingerprint: "b65d5193904316a2793952f589e3aac63bfc80f801ab20f2693643fcf9894159", type: constraintType }),
+  "CapDAG.Bifaci.Announce.HostQuestion": Object.freeze({ fingerprint: "4db59df29b2161254f6951d5fa52a569d8be6ecd079d51aaa4d7e2f164638fa9", type: hostQuestionType }),
+  "CapDAG.Bifaci.Hosted.HostedPlace": Object.freeze({ fingerprint: "8f47b15e108e670c824dbfc74d9461df721f5d1366c4041edd3b5f0fe22de023", type: hostedPlaceType }),
+  "CapDAG.Bifaci.Hosted.HostedProcess": Object.freeze({ fingerprint: "fc7e4584cf44c02db6bd9ad4e6c80feadbcf551a80f437cbdb6d700e5a2ac60f", type: hostedProcessType }),
+  "CapDAG.Bifaci.Hosted.HostedAct": Object.freeze({ fingerprint: "971f1cc8ca46e17a58cde8316c8945053bec22a37d9356bbc5e2db36777a09e1", type: hostedActType }),
   "CapDAG.Bifaci.Pools.Pool": Object.freeze({ fingerprint: "60bca9d670886c7830c76779ad692b4fbb6e4e30c0ce6b3e9d5a91a9b5b7b1e6", type: poolType }),
   "CapDAG.Detect.Rules": Object.freeze({ fingerprint: "b29b984315894498d060c0db21d0688a1c4494edb9982b616acb8b1d9f2d41b4", type: rulesType }),
   "CapDAG.Exec.WfAsk": Object.freeze({ fingerprint: "8631d4d1890834ec355cd337fcd38b53192373da2064b1da8d4ed4db1f720cd5", type: wfAskType }),
   "CapDAG.Offer.Step": Object.freeze({ fingerprint: "920ac00d1e7d9614ba930e74d1353a97747f22e36950a2d6b2a9310a73b94f45", type: stepType }),
   "CapDAG.Registry.Install.Build": Object.freeze({ fingerprint: "2ee272be940bda8cd38085fb09279af33eca7baa110bcd6e776b24cf30140fe1", type: buildType }),
+  "CapDAG.Registry.Standing.CartridgeVoucher": Object.freeze({ fingerprint: "82cc025c265b0d9c5f289408b443ae173bba99d7c21f38a92ff1fd3591654711", type: cartridgeVoucherType }),
+  "CapDAG.Registry.Standing.CartridgeGreeting": Object.freeze({ fingerprint: "296f3b788a0019463401fd0c25ad827c334eeb3cd9016371a9c123c5416c09f0", type: cartridgeGreetingType }),
+  "CapDAG.Registry.Standing.Standing": Object.freeze({ fingerprint: "0f38ff9d65960a28a7aff4c5660b919045de6fb3ffd6d2bae291450b2300cbce", type: standingType }),
   "CapDAG.Run.Control.RunAct": Object.freeze({ fingerprint: "f48722d20571ec5842888991bdef26addc3a210e2b8eb68384575008b80b216c", type: runActType }),
   "TaggedUrn.Values": Object.freeze({ fingerprint: "d39e9210a7238d1db8ec7497149536d75384770f7494bb031e64d4e3c61925f6", type: valuesType }),
   "CapDAG.Offer.Taken": Object.freeze({ fingerprint: "6ebc1654ec79f17148895545c01c556e5eedaecac8cda1fc76a40f132eef7a63", type: takenType }),
   "CapDAG.Offer.Given": Object.freeze({ fingerprint: "6d5bf0433e119a7a4951d23b4d48f774d8330eccfd20dcf21864eea7af28abee", type: givenType }),
+  "CapDAG.Registry.Standing.RefusedFor": Object.freeze({ fingerprint: "91a09ee40115cb1635e96b7871a0fe92c843b3878a68b769c1f2bbbc14713aff", type: refusedForType }),
 });
 
 /** The Lean program capdagFormal. */
@@ -15212,6 +17375,33 @@ export class CapdagFormal {
   #program;
   constructor(program) {
     this.#program = program;
+  }
+  hostAnnounced(v_, attached) {
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dBifaci_dAnnounce_dHostView_dhostAnnounced", [], [[hostViewType(), v_], [L.list(L.STRING), attached]], L.value(hostStepType()));
+  }
+  hostAnswered(v_, cartridge, answered) {
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dBifaci_dAnnounce_dHostView_dhostAnswered", [], [[hostViewType(), v_], [L.STRING, cartridge], [L.BOOL, answered]], L.value(hostStepType()));
+  }
+  hostMalformed(v_) {
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dBifaci_dAnnounce_dHostView_dhostMalformed", [], [[hostViewType(), v_]], L.value(hostViewType()));
+  }
+  hostOpened() {
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dBifaci_dAnnounce_dHostView_dhostOpened", [], [], L.value(hostViewType()));
+  }
+  hostReady(v_) {
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dBifaci_dAnnounce_dHostView_dhostReady", [], [[hostViewType(), v_]], L.value(L.BOOL));
+  }
+  hostRoutes(v_) {
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dBifaci_dAnnounce_dHostView_dhostRoutes", [], [[hostViewType(), v_]], L.value(L.list(L.STRING)));
+  }
+  hostSilent(v_) {
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dBifaci_dAnnounce_dHostView_dhostSilent", [], [[hostViewType(), v_]], L.value(L.BOOL));
+  }
+  hostTick(v_) {
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dBifaci_dAnnounce_dHostView_dhostTick", [], [[hostViewType(), v_]], L.value(hostStepType()));
+  }
+  provesHost(code) {
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dBifaci_dAnnounce_dprovesHost", [], [[L.STRING, code]], L.value(L.BOOL));
   }
   acquire(g, n) {
     return this.#program.invoke("capdagFormal__call_l_CapDAG_dBifaci_dCredit_dGate_dacquire", [], [[gateType(), g], [L.NAT, n]], L.value(acquireType()));
@@ -15284,6 +17474,12 @@ export class CapdagFormal {
   }
   whenUnrouted(canProvide, replayed) {
     return this.#program.invoke("capdagFormal__call_l_CapDAG_dBifaci_dHold_dwhenUnrouted", [], [[L.BOOL, canProvide], [L.BOOL, replayed]], L.value(unroutedType()));
+  }
+  hostedOn(h, a) {
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dBifaci_dHosted_dHosted_dhostedOn", [], [[hostedType(), h], [hostedEventType(), a]], L.value(hostedTurnType()));
+  }
+  hostedTaken(attached) {
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dBifaci_dHosted_dHosted_dhostedTaken", [], [[L.BOOL, attached]], L.value(hostedType()));
   }
   admit(s, ticket) {
     return this.#program.invoke("capdagFormal__call_l_CapDAG_dBifaci_dPools_dState_dadmit", [], [[stateType(), s], [L.NAT, ticket]], L.value(L.option(stateType())));
@@ -15527,6 +17723,18 @@ export class CapdagFormal {
   }
   serves(copies) {
     return this.#program.invoke("capdagFormal__call_l_CapDAG_dRegistry_dServe_dserves", [], [[L.list(sourceType()), copies]], L.value(L.option(L.NAT)));
+  }
+  listingOf(lists, since) {
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dRegistry_dStanding_dlistingOf", [], [[L.BOOL, lists], [L.BOOL, since]], L.value(registryAnswerType()));
+  }
+  standingOf(facts) {
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dRegistry_dStanding_dstandingOf", [], [[cartridgeFactsType(), facts]], L.value(standingDecisionType()));
+  }
+  twinsOf(identities) {
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dRegistry_dStanding_dtwinsOf", [], [[L.list(L.STRING), identities]], L.value(L.list(L.NAT)));
+  }
+  verdictAfter(held, a) {
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dRegistry_dStanding_dverdictAfter", [], [[L.option(registryListingType()), held], [registryAnswerType(), a]], L.value(L.option(registryListingType())));
   }
   admits(a) {
     return this.#program.invoke("capdagFormal__call_l_CapDAG_dRun_dControl_dadmits", [], [[runPhaseType(), a]], L.value(L.BOOL));
