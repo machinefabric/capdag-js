@@ -1577,10 +1577,44 @@ export function sourceType() {
   );
 }
 
+/** Describes CapDAG.Registry.Standing.Standing for polymorphic functions. */
+export function standingType() {
+  return new L.Type(
+    L.inductiveExpr(54),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Standing.Standing");
+      switch (v.kind) {
+        case "attached":
+          w.u32(0);
+          return;
+        case "heldBack":
+          w.u32(1);
+          heldForType().encode(w, v.awaits);
+          return;
+        case "refused":
+          w.u32(2);
+          refusedForType().encode(w, v.why);
+          return;
+        default:
+          throw new L.MalformedError(`${String(v.kind)} is not a constructor of CapDAG.Registry.Standing.Standing`);
+      }
+    },
+    (r) => {
+      const c = r.u32();
+      switch (c) {
+        case 0: return ({ kind: "attached" });
+        case 1: return ({ kind: "heldBack", awaits: heldForType().decode(r) });
+        case 2: return ({ kind: "refused", why: refusedForType().decode(r) });
+        default: throw new L.MalformedError(`constructor index ${c} of CapDAG.Registry.Standing.Standing`);
+      }
+    },
+  );
+}
+
 /** Describes CapDAG.Registry.Standing.RegistryAnswer for polymorphic functions. */
 export function registryAnswerType() {
   return new L.Type(
-    L.inductiveExpr(54),
+    L.inductiveExpr(55),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Standing.RegistryAnswer");
       switch (v.kind) {
@@ -1612,7 +1646,7 @@ export function registryAnswerType() {
 /** Describes CapDAG.Registry.Standing.CartridgeFacts for polymorphic functions. */
 export function cartridgeFactsType() {
   return new L.Type(
-    L.inductiveExpr(55),
+    L.inductiveExpr(56),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Standing.CartridgeFacts");
       w.u32(0);
@@ -1627,35 +1661,6 @@ export function cartridgeFactsType() {
       const c = r.u32();
       if (c !== 0) throw new L.MalformedError(`constructor index ${c} of CapDAG.Registry.Standing.CartridgeFacts`);
       return ({ copy: L.BOOL.decode(r), faulty: L.BOOL.decode(r), quarantined: L.BOOL.decode(r), disabled: L.BOOL.decode(r), voucher: cartridgeVoucherType().decode(r), greeting: cartridgeGreetingType().decode(r) });
-    },
-  );
-}
-
-/** Describes CapDAG.Registry.Standing.StandingDecision for polymorphic functions. */
-export function standingDecisionType() {
-  return new L.Type(
-    L.inductiveExpr(56),
-    (w, v) => {
-      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Standing.StandingDecision");
-      switch (v.kind) {
-        case "stands":
-          w.u32(0);
-          standingType().encode(w, v.standing);
-          return;
-        case "greet":
-          w.u32(1);
-          return;
-        default:
-          throw new L.MalformedError(`${String(v.kind)} is not a constructor of CapDAG.Registry.Standing.StandingDecision`);
-      }
-    },
-    (r) => {
-      const c = r.u32();
-      switch (c) {
-        case 0: return ({ kind: "stands", standing: standingType().decode(r) });
-        case 1: return ({ kind: "greet" });
-        default: throw new L.MalformedError(`constructor index ${c} of CapDAG.Registry.Standing.StandingDecision`);
-      }
     },
   );
 }
@@ -2224,10 +2229,82 @@ export function buildType() {
   );
 }
 
+/** Describes CapDAG.Registry.Standing.HeldFor for polymorphic functions. */
+export function heldForType() {
+  return new L.Type(
+    L.inductiveExpr(74),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Standing.HeldFor");
+      switch (v.kind) {
+        case "registry":
+          w.u32(0);
+          return;
+        case "greeting":
+          w.u32(1);
+          return;
+        default:
+          throw new L.MalformedError(`${String(v.kind)} is not a constructor of CapDAG.Registry.Standing.HeldFor`);
+      }
+    },
+    (r) => {
+      const c = r.u32();
+      switch (c) {
+        case 0: return ({ kind: "registry" });
+        case 1: return ({ kind: "greeting" });
+        default: throw new L.MalformedError(`constructor index ${c} of CapDAG.Registry.Standing.HeldFor`);
+      }
+    },
+  );
+}
+
+/** Describes CapDAG.Registry.Standing.RefusedFor for polymorphic functions. */
+export function refusedForType() {
+  return new L.Type(
+    L.inductiveExpr(75),
+    (w, v) => {
+      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Standing.RefusedFor");
+      switch (v.kind) {
+        case "copy":
+          w.u32(0);
+          return;
+        case "faulty":
+          w.u32(1);
+          return;
+        case "quarantined":
+          w.u32(2);
+          return;
+        case "disabled":
+          w.u32(3);
+          return;
+        case "notListed":
+          w.u32(4);
+          return;
+        case "noGreeting":
+          w.u32(5);
+          return;
+        default:
+          throw new L.MalformedError(`${String(v.kind)} is not a constructor of CapDAG.Registry.Standing.RefusedFor`);
+      }
+    },
+    (r) => {
+      const c = r.u32();
+      switch (c) {
+        case 0: return ({ kind: "copy" });
+        case 1: return ({ kind: "faulty" });
+        case 2: return ({ kind: "quarantined" });
+        case 3: return ({ kind: "disabled" });
+        case 4: return ({ kind: "notListed" });
+        case 5: return ({ kind: "noGreeting" });
+        default: throw new L.MalformedError(`constructor index ${c} of CapDAG.Registry.Standing.RefusedFor`);
+      }
+    },
+  );
+}
+
 /** Describes CapDAG.Registry.Standing.CartridgeVoucher for polymorphic functions. */
 export function cartridgeVoucherType() {
   return new L.Type(
-    L.inductiveExpr(74),
+    L.inductiveExpr(76),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Standing.CartridgeVoucher");
       switch (v.kind) {
@@ -2256,7 +2333,7 @@ export function cartridgeVoucherType() {
 /** Describes CapDAG.Registry.Standing.CartridgeGreeting for polymorphic functions. */
 export function cartridgeGreetingType() {
   return new L.Type(
-    L.inductiveExpr(75),
+    L.inductiveExpr(77),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Standing.CartridgeGreeting");
       switch (v.kind) {
@@ -2285,43 +2362,10 @@ export function cartridgeGreetingType() {
   );
 }
 
-/** Describes CapDAG.Registry.Standing.Standing for polymorphic functions. */
-export function standingType() {
-  return new L.Type(
-    L.inductiveExpr(76),
-    (w, v) => {
-      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Standing.Standing");
-      switch (v.kind) {
-        case "attached":
-          w.u32(0);
-          return;
-        case "heldBack":
-          w.u32(1);
-          return;
-        case "refused":
-          w.u32(2);
-          refusedForType().encode(w, v.why);
-          return;
-        default:
-          throw new L.MalformedError(`${String(v.kind)} is not a constructor of CapDAG.Registry.Standing.Standing`);
-      }
-    },
-    (r) => {
-      const c = r.u32();
-      switch (c) {
-        case 0: return ({ kind: "attached" });
-        case 1: return ({ kind: "heldBack" });
-        case 2: return ({ kind: "refused", why: refusedForType().decode(r) });
-        default: throw new L.MalformedError(`constructor index ${c} of CapDAG.Registry.Standing.Standing`);
-      }
-    },
-  );
-}
-
 /** Describes CapDAG.Run.Control.RunAct for polymorphic functions. */
 export function runActType() {
   return new L.Type(
-    L.inductiveExpr(77),
+    L.inductiveExpr(78),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Run.Control.RunAct");
       switch (v.kind) {
@@ -2361,7 +2405,7 @@ export function runActType() {
 /** Describes TaggedUrn.Values for polymorphic functions. */
 export function valuesType() {
   return new L.Type(
-    L.inductiveExpr(78),
+    L.inductiveExpr(79),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a TaggedUrn.Values");
       switch (v.kind) {
@@ -2391,7 +2435,7 @@ export function valuesType() {
 /** Describes CapDAG.Offer.Taken for polymorphic functions. */
 export function takenType() {
   return new L.Type(
-    L.inductiveExpr(79),
+    L.inductiveExpr(80),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Offer.Taken");
       w.u32(0);
@@ -2410,7 +2454,7 @@ export function takenType() {
 /** Describes CapDAG.Offer.Given for polymorphic functions. */
 export function givenType() {
   return new L.Type(
-    L.inductiveExpr(80),
+    L.inductiveExpr(81),
     (w, v) => {
       if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Offer.Given");
       w.u32(0);
@@ -2421,50 +2465,6 @@ export function givenType() {
       const c = r.u32();
       if (c !== 0) throw new L.MalformedError(`constructor index ${c} of CapDAG.Offer.Given`);
       return ({ node: L.NAT.decode(r), several: L.BOOL.decode(r) });
-    },
-  );
-}
-
-/** Describes CapDAG.Registry.Standing.RefusedFor for polymorphic functions. */
-export function refusedForType() {
-  return new L.Type(
-    L.inductiveExpr(81),
-    (w, v) => {
-      if (typeof v !== "object" || v === null) throw new L.MalformedError("not a CapDAG.Registry.Standing.RefusedFor");
-      switch (v.kind) {
-        case "copy":
-          w.u32(0);
-          return;
-        case "faulty":
-          w.u32(1);
-          return;
-        case "quarantined":
-          w.u32(2);
-          return;
-        case "disabled":
-          w.u32(3);
-          return;
-        case "notListed":
-          w.u32(4);
-          return;
-        case "noGreeting":
-          w.u32(5);
-          return;
-        default:
-          throw new L.MalformedError(`${String(v.kind)} is not a constructor of CapDAG.Registry.Standing.RefusedFor`);
-      }
-    },
-    (r) => {
-      const c = r.u32();
-      switch (c) {
-        case 0: return ({ kind: "copy" });
-        case 1: return ({ kind: "faulty" });
-        case 2: return ({ kind: "quarantined" });
-        case 3: return ({ kind: "disabled" });
-        case 4: return ({ kind: "notListed" });
-        case 5: return ({ kind: "noGreeting" });
-        default: throw new L.MalformedError(`constructor index ${c} of CapDAG.Registry.Standing.RefusedFor`);
-      }
     },
   );
 }
@@ -3687,7 +3687,7 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "ee070859091416dccdc78647ab1b46eb2f41ec0f3521fbe0ecaa2edf3ee4b373",
+      "fingerprint": "dcbb6b78d85c5bd60f3f8a22e12b8d064094dd576a517aa1d01311642a0f25be",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Bifaci/Laws/Announce.lean",
@@ -3720,7 +3720,7 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "f698fa85d2d8d5bfef1a22506de6ee422220819ccbca872ea86dc5c777dce0f0",
+      "fingerprint": "fce6a805f0d2972759398d323a226cfcd4270ffce4809ec4f4bfe4b27ff5eeac",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Bifaci/Laws/Announce.lean",
@@ -4035,7 +4035,7 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "5248f2e0eed297335fc449be477cffea1221d17a3e39fd69caf4199df348148e",
+      "fingerprint": "3dd4e1dc2036a25f864abe9e11c20ee71807809a71898bd6f64870561fcacd14",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Bifaci/Laws/Announce.lean",
@@ -4046,6 +4046,38 @@ export const ASSURANCE = L.parseAssurance({
         "end": {
           "line": 83,
           "column": 80
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Announce.one_that_left_is_forgotten",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Announce.HostView.hostAnswered"
+      ],
+      "specifications": [],
+      "statement": "∀ (v : CapDAG.Bifaci.Announce.HostView) (c : String),\n  v.attached.contains c = false →\n    (v.hostAnswered c false).ask = none →\n      (v.asked.any fun q => q.cartridge == c && q.opened) = true → (v.hostAnswered c false).view.wasAsked c = false",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "d54ff7fc620de436fff64734d94d11223154554e8dc56cbced330dea0127616d",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Announce.lean",
+        "start": {
+          "line": 229,
+          "column": 1
+        },
+        "end": {
+          "line": 243,
+          "column": 27
         }
       }
     },
@@ -4163,11 +4195,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Bifaci/Laws/Announce.lean",
         "start": {
-          "line": 245,
+          "line": 261,
           "column": 1
         },
         "end": {
-          "line": 255,
+          "line": 271,
           "column": 19
         }
       }
@@ -4225,11 +4257,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Bifaci/Laws/Announce.lean",
         "start": {
-          "line": 229,
+          "line": 245,
           "column": 1
         },
         "end": {
-          "line": 243,
+          "line": 259,
           "column": 14
         }
       }
@@ -10701,11 +10733,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Laws/Standing.lean",
         "start": {
-          "line": 54,
+          "line": 74,
           "column": 1
         },
         "end": {
-          "line": 57,
+          "line": 77,
           "column": 89
         }
       }
@@ -10717,7 +10749,7 @@ export const ASSURANCE = L.parseAssurance({
         "CapDAG.Registry.Standing.standingOf"
       ],
       "specifications": [],
-      "statement": "∀ (facts : CapDAG.Registry.Standing.CartridgeFacts),\n  CapDAG.Registry.Standing.standingOf facts =\n      CapDAG.Registry.Standing.StandingDecision.stands CapDAG.Registry.Standing.Standing.attached ↔\n    facts.copy = false ∧\n      facts.faulty = false ∧\n        facts.quarantined = false ∧\n          facts.disabled = false ∧\n            (facts.voucher = CapDAG.Registry.Standing.CartridgeVoucher.nobody ∨\n                facts.voucher =\n                  CapDAG.Registry.Standing.CartridgeVoucher.registry\n                    (some CapDAG.Registry.Standing.RegistryListing.listed)) ∧\n              facts.greeting = CapDAG.Registry.Standing.CartridgeGreeting.greeted",
+      "statement": "∀ (facts : CapDAG.Registry.Standing.CartridgeFacts),\n  CapDAG.Registry.Standing.standingOf facts = CapDAG.Registry.Standing.Standing.attached ↔\n    facts.copy = false ∧\n      facts.faulty = false ∧\n        facts.quarantined = false ∧\n          facts.disabled = false ∧\n            (facts.voucher = CapDAG.Registry.Standing.CartridgeVoucher.nobody ∨\n                facts.voucher =\n                  CapDAG.Registry.Standing.CartridgeVoucher.registry\n                    (some CapDAG.Registry.Standing.RegistryListing.listed)) ∧\n              facts.greeting = CapDAG.Registry.Standing.CartridgeGreeting.greeted",
       "status": "proved",
       "evidence_trust": {
         "axioms": [
@@ -10727,7 +10759,7 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "b0ed07caeebf32c3c2da8537ceace53359a51f6e0acf256fce9d4e56e4ce6287",
+      "fingerprint": "5663020810420b388acad3c991397043b7ad979248796768b342413929342685",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Laws/Standing.lean",
@@ -10738,6 +10770,37 @@ export const ASSURANCE = L.parseAssurance({
         "end": {
           "line": 27,
           "column": 81
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Registry.Standing.decided_stands",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Registry.Standing.formerStays"
+      ],
+      "specifications": [],
+      "statement": "∀ (former : Option CapDAG.Registry.Standing.Standing) (same : Bool) (now : CapDAG.Registry.Standing.Standing),\n  now ≠ CapDAG.Registry.Standing.Standing.heldBack CapDAG.Registry.Standing.HeldFor.greeting →\n    CapDAG.Registry.Standing.formerStays former same now = false",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "b2c9f1751d0866ac703a00836735ee16dc998ab4e9dd1a9c7ed971837909789f",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Laws/Standing.lean",
+        "start": {
+          "line": 53,
+          "column": 1
+        },
+        "end": {
+          "line": 58,
+          "column": 61
         }
       }
     },
@@ -10763,11 +10826,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Laws/Standing.lean",
         "start": {
-          "line": 48,
+          "line": 68,
           "column": 1
         },
         "end": {
-          "line": 52,
+          "line": 72,
           "column": 51
         }
       }
@@ -10779,18 +10842,17 @@ export const ASSURANCE = L.parseAssurance({
         "CapDAG.Registry.Standing.standingOf"
       ],
       "specifications": [],
-      "statement": "∀ (facts : CapDAG.Registry.Standing.CartridgeFacts),\n  facts.greeting ≠ CapDAG.Registry.Standing.CartridgeGreeting.notYet →\n    ∃ s, CapDAG.Registry.Standing.standingOf facts = CapDAG.Registry.Standing.StandingDecision.stands s",
+      "statement": "∀ (facts : CapDAG.Registry.Standing.CartridgeFacts),\n  facts.greeting ≠ CapDAG.Registry.Standing.CartridgeGreeting.notYet →\n    CapDAG.Registry.Standing.standingOf facts ≠\n      CapDAG.Registry.Standing.Standing.heldBack CapDAG.Registry.Standing.HeldFor.greeting",
       "status": "proved",
       "evidence_trust": {
         "axioms": [
-          "Quot.sound",
           "propext"
         ],
         "depends_on_sorry": false
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "318e63263d863939dc70e41838d075427f9786db2abd3f23b31790d50f871174",
+      "fingerprint": "be01830ba01499a34d8ba3eb9c04580ce1cf04776a06ba5b4a7b1b527a288777",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Laws/Standing.lean",
@@ -10811,7 +10873,7 @@ export const ASSURANCE = L.parseAssurance({
         "CapDAG.Registry.Standing.standingOf"
       ],
       "specifications": [],
-      "statement": "∀ (facts : CapDAG.Registry.Standing.CartridgeFacts),\n  CapDAG.Registry.Standing.standingOf facts = CapDAG.Registry.Standing.StandingDecision.greet →\n    facts.copy = false ∧\n      facts.faulty = false ∧\n        facts.quarantined = false ∧\n          facts.disabled = false ∧\n            facts.voucher ≠ CapDAG.Registry.Standing.CartridgeVoucher.registry none ∧\n              facts.voucher ≠\n                  CapDAG.Registry.Standing.CartridgeVoucher.registry\n                    (some CapDAG.Registry.Standing.RegistryListing.notListed) ∧\n                CapDAG.Registry.Standing.standingOf\n                    { copy := facts.copy, faulty := facts.faulty, quarantined := facts.quarantined,\n                      disabled := facts.disabled, voucher := facts.voucher,\n                      greeting := CapDAG.Registry.Standing.CartridgeGreeting.greeted } =\n                  CapDAG.Registry.Standing.StandingDecision.stands CapDAG.Registry.Standing.Standing.attached",
+      "statement": "∀ (facts : CapDAG.Registry.Standing.CartridgeFacts),\n  CapDAG.Registry.Standing.standingOf facts =\n      CapDAG.Registry.Standing.Standing.heldBack CapDAG.Registry.Standing.HeldFor.greeting →\n    facts.copy = false ∧\n      facts.faulty = false ∧\n        facts.quarantined = false ∧\n          facts.disabled = false ∧\n            facts.voucher ≠ CapDAG.Registry.Standing.CartridgeVoucher.registry none ∧\n              facts.voucher ≠\n                  CapDAG.Registry.Standing.CartridgeVoucher.registry\n                    (some CapDAG.Registry.Standing.RegistryListing.notListed) ∧\n                facts.greeting = CapDAG.Registry.Standing.CartridgeGreeting.notYet ∧\n                  CapDAG.Registry.Standing.standingOf\n                      { copy := facts.copy, faulty := facts.faulty, quarantined := facts.quarantined,\n                        disabled := facts.disabled, voucher := facts.voucher,\n                        greeting := CapDAG.Registry.Standing.CartridgeGreeting.greeted } =\n                    CapDAG.Registry.Standing.Standing.attached",
       "status": "proved",
       "evidence_trust": {
         "axioms": [
@@ -10821,7 +10883,7 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "c465305beb0b2bda8ac488ed24bb2d876a21dfab27c78750f2402677c9428187",
+      "fingerprint": "26ab00d3caaac20a6ccb161f0e5536ac6a477b5c7d22d024618f5f36048e3afa",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Laws/Standing.lean",
@@ -10842,7 +10904,7 @@ export const ASSURANCE = L.parseAssurance({
         "CapDAG.Registry.Standing.standingOf"
       ],
       "specifications": [],
-      "statement": "∀ (facts : CapDAG.Registry.Standing.CartridgeFacts),\n  CapDAG.Registry.Standing.standingOf facts =\n      CapDAG.Registry.Standing.StandingDecision.stands CapDAG.Registry.Standing.Standing.heldBack →\n    facts.voucher = CapDAG.Registry.Standing.CartridgeVoucher.registry none",
+      "statement": "∀ (facts : CapDAG.Registry.Standing.CartridgeFacts),\n  CapDAG.Registry.Standing.standingOf facts =\n      CapDAG.Registry.Standing.Standing.heldBack CapDAG.Registry.Standing.HeldFor.registry →\n    facts.voucher = CapDAG.Registry.Standing.CartridgeVoucher.registry none",
       "status": "proved",
       "evidence_trust": {
         "axioms": [
@@ -10852,7 +10914,7 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "a956b07809f1b2cbfd7fda6e600ddc03de90ef42b4ff2a97c12737f26379a60c",
+      "fingerprint": "d5292f72b1d66051e7e146e4903d967961ff81629f00210c8701dbda32df0448",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Laws/Standing.lean",
@@ -10889,11 +10951,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Laws/Standing.lean",
         "start": {
-          "line": 71,
+          "line": 91,
           "column": 1
         },
         "end": {
-          "line": 81,
+          "line": 101,
           "column": 70
         }
       }
@@ -10918,11 +10980,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Laws/Standing.lean",
         "start": {
-          "line": 59,
+          "line": 79,
           "column": 1
         },
         "end": {
-          "line": 61,
+          "line": 81,
           "column": 100
         }
       }
@@ -10934,7 +10996,7 @@ export const ASSURANCE = L.parseAssurance({
         "CapDAG.Registry.Standing.verdictAfter"
       ],
       "specifications": [],
-      "statement": "∀ (facts : CapDAG.Registry.Standing.CartridgeFacts) (held : Option CapDAG.Registry.Standing.RegistryListing),\n  facts.voucher = CapDAG.Registry.Standing.CartridgeVoucher.registry held →\n    CapDAG.Registry.Standing.standingOf facts =\n        CapDAG.Registry.Standing.StandingDecision.stands CapDAG.Registry.Standing.Standing.attached →\n      CapDAG.Registry.Standing.standingOf\n          { copy := facts.copy, faulty := facts.faulty, quarantined := facts.quarantined, disabled := facts.disabled,\n            voucher :=\n              CapDAG.Registry.Standing.CartridgeVoucher.registry\n                (CapDAG.Registry.Standing.verdictAfter held CapDAG.Registry.Standing.RegistryAnswer.noAnswer),\n            greeting := facts.greeting } =\n        CapDAG.Registry.Standing.StandingDecision.stands CapDAG.Registry.Standing.Standing.attached",
+      "statement": "∀ (facts : CapDAG.Registry.Standing.CartridgeFacts) (held : Option CapDAG.Registry.Standing.RegistryListing),\n  facts.voucher = CapDAG.Registry.Standing.CartridgeVoucher.registry held →\n    CapDAG.Registry.Standing.standingOf facts = CapDAG.Registry.Standing.Standing.attached →\n      CapDAG.Registry.Standing.standingOf\n          { copy := facts.copy, faulty := facts.faulty, quarantined := facts.quarantined, disabled := facts.disabled,\n            voucher :=\n              CapDAG.Registry.Standing.CartridgeVoucher.registry\n                (CapDAG.Registry.Standing.verdictAfter held CapDAG.Registry.Standing.RegistryAnswer.noAnswer),\n            greeting := facts.greeting } =\n        CapDAG.Registry.Standing.Standing.attached",
       "status": "proved",
       "evidence_trust": {
         "axioms": [
@@ -10944,17 +11006,79 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "1b17c8420a8a11eae0c547930f45411f759e5389b645aab7db18fbbb162140dd",
+      "fingerprint": "cfa6839037f9d58e79d7b149d5eaf75bb8e31713aae410da6d80eaea1470f4d7",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Laws/Standing.lean",
         "start": {
-          "line": 63,
+          "line": 83,
           "column": 1
         },
         "end": {
-          "line": 69,
+          "line": 89,
           "column": 10
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Registry.Standing.only_these_stay",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Registry.Standing.formerStays"
+      ],
+      "specifications": [],
+      "statement": "∀ (former : Option CapDAG.Registry.Standing.Standing) (same : Bool) (now : CapDAG.Registry.Standing.Standing),\n  CapDAG.Registry.Standing.formerStays former same now = true →\n    former = some CapDAG.Registry.Standing.Standing.attached ∨\n      former = some (CapDAG.Registry.Standing.Standing.refused CapDAG.Registry.Standing.RefusedFor.noGreeting) ∧\n        same = true",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "22ebaa4639a82d58a3fe2694a6f86ff7400530b1bba89cd5d781f58b132305b8",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Laws/Standing.lean",
+        "start": {
+          "line": 60,
+          "column": 1
+        },
+        "end": {
+          "line": 66,
+          "column": 27
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Registry.Standing.undecided_takes_nothing_away",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Registry.Standing.formerStays"
+      ],
+      "specifications": [],
+      "statement": "∀ (same : Bool),\n  CapDAG.Registry.Standing.formerStays (some CapDAG.Registry.Standing.Standing.attached) same\n      (CapDAG.Registry.Standing.Standing.heldBack CapDAG.Registry.Standing.HeldFor.greeting) =\n    true",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "26ba93d1d4ce858b228a83198464475c573bb956a61f31f06041f1981c203276",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Laws/Standing.lean",
+        "start": {
+          "line": 48,
+          "column": 1
+        },
+        "end": {
+          "line": 51,
+          "column": 74
         }
       }
     },
@@ -12724,7 +12848,8 @@ export const ASSURANCE = L.parseAssurance({
       },
       "claims": [
         "CapDAG.Bifaci.Announce.answer_judges_no_cartridge",
-        "CapDAG.Bifaci.Announce.one_answer_is_enough"
+        "CapDAG.Bifaci.Announce.one_answer_is_enough",
+        "CapDAG.Bifaci.Announce.one_that_left_is_forgotten"
       ],
       "assumptions": [],
       "facilities": [],
@@ -12737,7 +12862,7 @@ export const ASSURANCE = L.parseAssurance({
           "column": 1
         },
         "end": {
-          "line": 115,
+          "line": 119,
           "column": 17
         }
       }
@@ -12823,11 +12948,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Bifaci/Announce.lean",
         "start": {
-          "line": 129,
+          "line": 133,
           "column": 1
         },
         "end": {
-          "line": 130,
+          "line": 134,
           "column": 97
         }
       }
@@ -12854,11 +12979,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Bifaci/Announce.lean",
         "start": {
-          "line": 132,
+          "line": 136,
           "column": 1
         },
         "end": {
-          "line": 133,
+          "line": 137,
           "column": 95
         }
       }
@@ -12886,11 +13011,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Bifaci/Announce.lean",
         "start": {
-          "line": 135,
+          "line": 139,
           "column": 1
         },
         "end": {
-          "line": 137,
+          "line": 141,
           "column": 93
         }
       }
@@ -12920,11 +13045,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Bifaci/Announce.lean",
         "start": {
-          "line": 117,
+          "line": 121,
           "column": 1
         },
         "end": {
-          "line": 122,
+          "line": 126,
           "column": 85
         }
       }
@@ -12950,11 +13075,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Bifaci/Announce.lean",
         "start": {
-          "line": 124,
+          "line": 128,
           "column": 1
         },
         "end": {
-          "line": 127,
+          "line": 131,
           "column": 78
         }
       }
@@ -16965,6 +17090,40 @@ export const ASSURANCE = L.parseAssurance({
       }
     },
     {
+      "name": "CapDAG.Registry.Standing.formerStays",
+      "module": "CapDAG.Registry.Standing",
+      "async": false,
+      "trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false,
+        "unsafe_dependencies": [],
+        "partial_dependencies": [],
+        "extern_dependencies": []
+      },
+      "claims": [
+        "CapDAG.Registry.Standing.decided_stands",
+        "CapDAG.Registry.Standing.only_these_stay",
+        "CapDAG.Registry.Standing.undecided_takes_nothing_away"
+      ],
+      "assumptions": [],
+      "facilities": [],
+      "roles": [],
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Registry/Standing.lean",
+        "start": {
+          "line": 142,
+          "column": 1
+        },
+        "end": {
+          "line": 152,
+          "column": 15
+        }
+      }
+    },
+    {
       "name": "CapDAG.Registry.Standing.listingOf",
       "module": "CapDAG.Registry.Standing",
       "async": false,
@@ -16986,11 +17145,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Standing.lean",
         "start": {
-          "line": 50,
+          "line": 55,
           "column": 1
         },
         "end": {
-          "line": 53,
+          "line": 58,
           "column": 69
         }
       }
@@ -17021,12 +17180,12 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Standing.lean",
         "start": {
-          "line": 122,
+          "line": 127,
           "column": 1
         },
         "end": {
-          "line": 135,
-          "column": 50
+          "line": 140,
+          "column": 40
         }
       }
     },
@@ -17059,11 +17218,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Standing.lean",
         "start": {
-          "line": 137,
+          "line": 154,
           "column": 1
         },
         "end": {
-          "line": 142,
+          "line": 159,
           "column": 79
         }
       }
@@ -17090,11 +17249,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Standing.lean",
         "start": {
-          "line": 55,
+          "line": 60,
           "column": 1
         },
         "end": {
-          "line": 59,
+          "line": 64,
           "column": 22
         }
       }
@@ -17475,9 +17634,9 @@ export const leanTypes = Object.freeze({
   "CapDAG.Registry.Install.Listed": Object.freeze({ fingerprint: "a9d1504710310141186652fb4afa7ad50aee3e130a3309bff21f40f8b137981d", type: listedType }),
   "CapDAG.Registry.Install.Choice": Object.freeze({ fingerprint: "efe94ecda994535082b1722d5b6752b7b7ced1becf55bd799d05b048f4ace2a2", type: choiceType }),
   "CapDAG.Registry.Serve.Source": Object.freeze({ fingerprint: "6a1d25e4517f7620f465f0c121f054695ef37b72a665058ddb3d1a670eb8d3f4", type: sourceType }),
+  "CapDAG.Registry.Standing.Standing": Object.freeze({ fingerprint: "54fd061f0b36ba1a2ca83c8650ca3ab3ee3ff3645704180e393dcbaf0376b072", type: standingType }),
   "CapDAG.Registry.Standing.RegistryAnswer": Object.freeze({ fingerprint: "20d728670421eb5c1765086f0acf48e629431ce2585e8495d058ef16228f3f32", type: registryAnswerType }),
   "CapDAG.Registry.Standing.CartridgeFacts": Object.freeze({ fingerprint: "8d8da1078848d654a15db310380b1bc518a6c99aae471dd6bd03bfed7d5aba9d", type: cartridgeFactsType }),
-  "CapDAG.Registry.Standing.StandingDecision": Object.freeze({ fingerprint: "2a1d6ae34c668664b16f1ccbff6475376aa81663c1e4e23352e9be982b49a129", type: standingDecisionType }),
   "CapDAG.Registry.Standing.RegistryListing": Object.freeze({ fingerprint: "0cb47407e71d3b5a9f3090aefecad75f88241263973a3fcab4efdf22de5ed43c", type: registryListingType }),
   "CapDAG.Run.Control.RunPhase": Object.freeze({ fingerprint: "9b90c7742e44d84be0eb1459ef38080f0c1d2ed5bcf1860d0c34e71a535db4f1", type: runPhaseType }),
   "CapDAG.Run.Control.RunOutcome": Object.freeze({ fingerprint: "488f30c13e7da989b6df7a79e6e894861cce0db4ca431c2460b5d3df125af273", type: runOutcomeType }),
@@ -17495,14 +17654,14 @@ export const leanTypes = Object.freeze({
   "CapDAG.Exec.WfAsk": Object.freeze({ fingerprint: "8631d4d1890834ec355cd337fcd38b53192373da2064b1da8d4ed4db1f720cd5", type: wfAskType }),
   "CapDAG.Offer.Step": Object.freeze({ fingerprint: "920ac00d1e7d9614ba930e74d1353a97747f22e36950a2d6b2a9310a73b94f45", type: stepType }),
   "CapDAG.Registry.Install.Build": Object.freeze({ fingerprint: "2ee272be940bda8cd38085fb09279af33eca7baa110bcd6e776b24cf30140fe1", type: buildType }),
+  "CapDAG.Registry.Standing.HeldFor": Object.freeze({ fingerprint: "61213bc381176c0bee7f85d24f03426f948807e41ed4bce19ff0836166d58dfc", type: heldForType }),
+  "CapDAG.Registry.Standing.RefusedFor": Object.freeze({ fingerprint: "91a09ee40115cb1635e96b7871a0fe92c843b3878a68b769c1f2bbbc14713aff", type: refusedForType }),
   "CapDAG.Registry.Standing.CartridgeVoucher": Object.freeze({ fingerprint: "82cc025c265b0d9c5f289408b443ae173bba99d7c21f38a92ff1fd3591654711", type: cartridgeVoucherType }),
   "CapDAG.Registry.Standing.CartridgeGreeting": Object.freeze({ fingerprint: "296f3b788a0019463401fd0c25ad827c334eeb3cd9016371a9c123c5416c09f0", type: cartridgeGreetingType }),
-  "CapDAG.Registry.Standing.Standing": Object.freeze({ fingerprint: "0f38ff9d65960a28a7aff4c5660b919045de6fb3ffd6d2bae291450b2300cbce", type: standingType }),
   "CapDAG.Run.Control.RunAct": Object.freeze({ fingerprint: "f48722d20571ec5842888991bdef26addc3a210e2b8eb68384575008b80b216c", type: runActType }),
   "TaggedUrn.Values": Object.freeze({ fingerprint: "d39e9210a7238d1db8ec7497149536d75384770f7494bb031e64d4e3c61925f6", type: valuesType }),
   "CapDAG.Offer.Taken": Object.freeze({ fingerprint: "6ebc1654ec79f17148895545c01c556e5eedaecac8cda1fc76a40f132eef7a63", type: takenType }),
   "CapDAG.Offer.Given": Object.freeze({ fingerprint: "6d5bf0433e119a7a4951d23b4d48f774d8330eccfd20dcf21864eea7af28abee", type: givenType }),
-  "CapDAG.Registry.Standing.RefusedFor": Object.freeze({ fingerprint: "91a09ee40115cb1635e96b7871a0fe92c843b3878a68b769c1f2bbbc14713aff", type: refusedForType }),
 });
 
 /** The Lean program capdagFormal. */
@@ -17862,11 +18021,14 @@ export class CapdagFormal {
   serves(copies) {
     return this.#program.invoke("capdagFormal__call_l_CapDAG_dRegistry_dServe_dserves", [], [[L.list(sourceType()), copies]], L.value(L.option(L.NAT)));
   }
+  formerStays(former, same, now) {
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dRegistry_dStanding_dformerStays", [], [[L.option(standingType()), former], [L.BOOL, same], [standingType(), now]], L.value(L.BOOL));
+  }
   listingOf(lists, since) {
     return this.#program.invoke("capdagFormal__call_l_CapDAG_dRegistry_dStanding_dlistingOf", [], [[L.BOOL, lists], [L.BOOL, since]], L.value(registryAnswerType()));
   }
   standingOf(facts) {
-    return this.#program.invoke("capdagFormal__call_l_CapDAG_dRegistry_dStanding_dstandingOf", [], [[cartridgeFactsType(), facts]], L.value(standingDecisionType()));
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dRegistry_dStanding_dstandingOf", [], [[cartridgeFactsType(), facts]], L.value(standingType()));
   }
   twinsOf(identities) {
     return this.#program.invoke("capdagFormal__call_l_CapDAG_dRegistry_dStanding_dtwinsOf", [], [[L.list(L.STRING), identities]], L.value(L.list(L.NAT)));

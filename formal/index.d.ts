@@ -1111,6 +1111,28 @@ export type Source =
 /** The descriptor of CapDAG.Registry.Serve.Source: how its values cross the boundary. */
 export function sourceType(): L.Type<Source>;
 
+/** Where a cartridge stands. */
+export type Standing =
+  | {
+      /** It may be called. */
+      readonly kind: "attached";
+    }
+  | {
+      /** Lean's CapDAG.Registry.Standing.Standing.heldBack. */
+      readonly kind: "heldBack";
+      /** The field `awaits` of Lean's CapDAG.Registry.Standing.Standing.heldBack. */
+      readonly awaits: HeldFor;
+    }
+  | {
+      /** Lean's CapDAG.Registry.Standing.Standing.refused. */
+      readonly kind: "refused";
+      /** The field `why` of Lean's CapDAG.Registry.Standing.Standing.refused. */
+      readonly why: RefusedFor;
+    }
+;
+/** The descriptor of CapDAG.Registry.Standing.Standing: how its values cross the boundary. */
+export function standingType(): L.Type<Standing>;
+
 /** What a check of a registry came to. */
 export type RegistryAnswer =
   | {
@@ -1152,22 +1174,6 @@ export interface CartridgeFacts {
 }
 /** The descriptor of CapDAG.Registry.Standing.CartridgeFacts: how its values cross the boundary. */
 export function cartridgeFactsType(): L.Type<CartridgeFacts>;
-
-/** What a host makes of what it knows. */
-export type StandingDecision =
-  | {
-      /** Lean's CapDAG.Registry.Standing.StandingDecision.stands. */
-      readonly kind: "stands";
-      /** The field `standing` of Lean's CapDAG.Registry.Standing.StandingDecision.stands. */
-      readonly standing: Standing;
-    }
-  | {
-      /** Start it once and hear what it can do. */
-      readonly kind: "greet";
-    }
-;
-/** The descriptor of CapDAG.Registry.Standing.StandingDecision: how its values cross the boundary. */
-export function standingDecisionType(): L.Type<StandingDecision>;
 
 /** What a registry said of a cartridge's version, the last time it said anything. */
 export type RegistryListing =
@@ -1560,6 +1566,50 @@ export interface Build {
 /** The descriptor of CapDAG.Registry.Install.Build: how its values cross the boundary. */
 export function buildType(): L.Type<Build>;
 
+/** What a cartridge that is held back waits for. */
+export type HeldFor =
+  | {
+      /** Nothing has answered yet whether its registry lists it. */
+      readonly kind: "registry";
+    }
+  | {
+      /** It has not greeted yet: it is to be started once, to say what it can do. */
+      readonly kind: "greeting";
+    }
+;
+/** The descriptor of CapDAG.Registry.Standing.HeldFor: how its values cross the boundary. */
+export function heldForType(): L.Type<HeldFor>;
+
+/** Why a cartridge is refused. */
+export type RefusedFor =
+  | {
+      /** A copy of another on this machine. */
+      readonly kind: "copy";
+    }
+  | {
+      /** What discovery found, which carries its own kind and words. */
+      readonly kind: "faulty";
+    }
+  | {
+      /** Lean's CapDAG.Registry.Standing.RefusedFor.quarantined. */
+      readonly kind: "quarantined";
+    }
+  | {
+      /** Lean's CapDAG.Registry.Standing.RefusedFor.disabled. */
+      readonly kind: "disabled";
+    }
+  | {
+      /** Lean's CapDAG.Registry.Standing.RefusedFor.notListed. */
+      readonly kind: "notListed";
+    }
+  | {
+      /** It did not greet; why is the greeting's. */
+      readonly kind: "noGreeting";
+    }
+;
+/** The descriptor of CapDAG.Registry.Standing.RefusedFor: how its values cross the boundary. */
+export function refusedForType(): L.Type<RefusedFor>;
+
 /** Who vouches for a cartridge. */
 export type CartridgeVoucher =
   | {
@@ -1593,26 +1643,6 @@ export type CartridgeGreeting =
 ;
 /** The descriptor of CapDAG.Registry.Standing.CartridgeGreeting: how its values cross the boundary. */
 export function cartridgeGreetingType(): L.Type<CartridgeGreeting>;
-
-/** Where a cartridge stands. */
-export type Standing =
-  | {
-      /** It may be called. */
-      readonly kind: "attached";
-    }
-  | {
-      /** Nothing has answered yet whether its registry lists it. */
-      readonly kind: "heldBack";
-    }
-  | {
-      /** Lean's CapDAG.Registry.Standing.Standing.refused. */
-      readonly kind: "refused";
-      /** The field `why` of Lean's CapDAG.Registry.Standing.Standing.refused. */
-      readonly why: RefusedFor;
-    }
-;
-/** The descriptor of CapDAG.Registry.Standing.Standing: how its values cross the boundary. */
-export function standingType(): L.Type<Standing>;
 
 /** What the runtime does. */
 export type RunAct =
@@ -1683,36 +1713,6 @@ export interface Given {
 /** The descriptor of CapDAG.Offer.Given: how its values cross the boundary. */
 export function givenType(): L.Type<Given>;
 
-/** Why a cartridge is refused. */
-export type RefusedFor =
-  | {
-      /** A copy of another on this machine. */
-      readonly kind: "copy";
-    }
-  | {
-      /** What discovery found, which carries its own kind and words. */
-      readonly kind: "faulty";
-    }
-  | {
-      /** Lean's CapDAG.Registry.Standing.RefusedFor.quarantined. */
-      readonly kind: "quarantined";
-    }
-  | {
-      /** Lean's CapDAG.Registry.Standing.RefusedFor.disabled. */
-      readonly kind: "disabled";
-    }
-  | {
-      /** Lean's CapDAG.Registry.Standing.RefusedFor.notListed. */
-      readonly kind: "notListed";
-    }
-  | {
-      /** It did not greet; why is the greeting's. */
-      readonly kind: "noGreeting";
-    }
-;
-/** The descriptor of CapDAG.Registry.Standing.RefusedFor: how its values cross the boundary. */
-export function refusedForType(): L.Type<RefusedFor>;
-
 /** The layout fingerprint and descriptor of each type, by Lean name, for modules using them. */
 export const leanTypes: {
   readonly [lean: string]: {
@@ -1737,7 +1737,8 @@ export class CapdagFormal {
   hostAnnounced(v_: HostView, attached: Array<string>): HostStep;
   /**
    * What came of the question put to `cartridge`. One that is not open any more
-   * says nothing.
+   * says nothing. No answer of one that has left the announcement is forgotten, so
+   * that it is asked afresh when it is attached again.
    *
    * Lean's CapDAG.Bifaci.Announce.HostView.hostAnswered : CapDAG.Bifaci.Announce.HostView → String → Bool → CapDAG.Bifaci.Announce.HostStep
    */
@@ -2507,6 +2508,14 @@ export class CapdagFormal {
    */
   serves(copies: Array<Source>): L.Option<bigint>;
   /**
+   * Whether what stood of a cartridge goes on standing beside what it would stand as
+   * `now`. `former` is the standing its host last gave it, of whatever version, and
+   * `same` whether that was of the same artifact.
+   *
+   * Lean's CapDAG.Registry.Standing.formerStays : Option CapDAG.Registry.Standing.Standing → Bool → CapDAG.Registry.Standing.Standing → Bool
+   */
+  formerStays(former: L.Option<Standing>, same: boolean, now: Standing): boolean;
+  /**
    * What a registry's answer says of one version: whether it `lists` it, and whether
    * it was given `since` the cartridge was installed.
    *
@@ -2514,11 +2523,11 @@ export class CapdagFormal {
    */
   listingOf(lists: boolean, since: boolean): RegistryAnswer;
   /**
-   * Where a cartridge stands, or that it is to be greeted first.
+   * Where a cartridge stands.
    *
-   * Lean's CapDAG.Registry.Standing.standingOf : CapDAG.Registry.Standing.CartridgeFacts → CapDAG.Registry.Standing.StandingDecision
+   * Lean's CapDAG.Registry.Standing.standingOf : CapDAG.Registry.Standing.CartridgeFacts → CapDAG.Registry.Standing.Standing
    */
-  standingOf(facts: CartridgeFacts): StandingDecision;
+  standingOf(facts: CartridgeFacts): Standing;
   /**
    * Of the artifacts a host would attach, named by their full identities, the places
    * of those that share theirs with another. One that is refused or held back shuts
