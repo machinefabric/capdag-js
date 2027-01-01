@@ -1728,7 +1728,9 @@ export class CapdagFormal {
   private constructor();
   /**
    * The host announced: these cartridges are attached, and no other. What was
-   * asked of one it no longer attaches is dropped.
+   * asked of one it no longer attaches is not waited for, and the next is asked;
+   * but its answer still counts when it comes. A host that cannot start the one
+   * asked announces that before it answers the question.
    *
    * Lean's CapDAG.Bifaci.Announce.HostView.hostAnnounced : CapDAG.Bifaci.Announce.HostView → List String → CapDAG.Bifaci.Announce.HostStep
    */
