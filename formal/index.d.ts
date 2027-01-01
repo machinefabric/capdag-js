@@ -2510,11 +2510,14 @@ export class CapdagFormal {
   /**
    * Whether what stood of a cartridge goes on standing beside what it would stand as
    * `now`. `former` is the standing its host last gave it, of whatever version, and
-   * `same` whether that was of the same artifact.
+   * `same` whether that was of the same artifact. `callable` says whether what was
+   * attached can still be called: its process runs, or its bytes are still where they
+   * were, to start it from. A call is addressed to one artifact, so none of the former
+   * is given to its successor.
    *
-   * Lean's CapDAG.Registry.Standing.formerStays : Option CapDAG.Registry.Standing.Standing → Bool → CapDAG.Registry.Standing.Standing → Bool
+   * Lean's CapDAG.Registry.Standing.formerStays : Option CapDAG.Registry.Standing.Standing → Bool → Bool → CapDAG.Registry.Standing.Standing → Bool
    */
-  formerStays(former: L.Option<Standing>, same: boolean, now: Standing): boolean;
+  formerStays(former: L.Option<Standing>, same: boolean, callable: boolean, now: Standing): boolean;
   /**
    * What a registry's answer says of one version: whether it `lists` it, and whether
    * it was given `since` the cartridge was installed.

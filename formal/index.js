@@ -10733,11 +10733,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Laws/Standing.lean",
         "start": {
-          "line": 74,
+          "line": 75,
           "column": 1
         },
         "end": {
-          "line": 77,
+          "line": 78,
           "column": 89
         }
       }
@@ -10780,7 +10780,7 @@ export const ASSURANCE = L.parseAssurance({
         "CapDAG.Registry.Standing.formerStays"
       ],
       "specifications": [],
-      "statement": "∀ (former : Option CapDAG.Registry.Standing.Standing) (same : Bool) (now : CapDAG.Registry.Standing.Standing),\n  now ≠ CapDAG.Registry.Standing.Standing.heldBack CapDAG.Registry.Standing.HeldFor.greeting →\n    CapDAG.Registry.Standing.formerStays former same now = false",
+      "statement": "∀ (former : Option CapDAG.Registry.Standing.Standing) (same callable : Bool) (now : CapDAG.Registry.Standing.Standing),\n  now ≠ CapDAG.Registry.Standing.Standing.heldBack CapDAG.Registry.Standing.HeldFor.greeting →\n    CapDAG.Registry.Standing.formerStays former same callable now = false",
       "status": "proved",
       "evidence_trust": {
         "axioms": [
@@ -10790,16 +10790,16 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "b2c9f1751d0866ac703a00836735ee16dc998ab4e9dd1a9c7ed971837909789f",
+      "fingerprint": "95cdf18c3de69a2c07c780388a95a456b93a344431c6e23064fc6a4060a561b0",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Laws/Standing.lean",
         "start": {
-          "line": 53,
+          "line": 54,
           "column": 1
         },
         "end": {
-          "line": 58,
+          "line": 59,
           "column": 61
         }
       }
@@ -10826,11 +10826,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Laws/Standing.lean",
         "start": {
-          "line": 68,
+          "line": 69,
           "column": 1
         },
         "end": {
-          "line": 72,
+          "line": 73,
           "column": 51
         }
       }
@@ -10951,11 +10951,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Laws/Standing.lean",
         "start": {
-          "line": 91,
+          "line": 92,
           "column": 1
         },
         "end": {
-          "line": 101,
+          "line": 102,
           "column": 70
         }
       }
@@ -10980,11 +10980,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Laws/Standing.lean",
         "start": {
-          "line": 79,
+          "line": 80,
           "column": 1
         },
         "end": {
-          "line": 81,
+          "line": 82,
           "column": 100
         }
       }
@@ -11011,11 +11011,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Laws/Standing.lean",
         "start": {
-          "line": 83,
+          "line": 84,
           "column": 1
         },
         "end": {
-          "line": 89,
+          "line": 90,
           "column": 10
         }
       }
@@ -11027,7 +11027,7 @@ export const ASSURANCE = L.parseAssurance({
         "CapDAG.Registry.Standing.formerStays"
       ],
       "specifications": [],
-      "statement": "∀ (former : Option CapDAG.Registry.Standing.Standing) (same : Bool) (now : CapDAG.Registry.Standing.Standing),\n  CapDAG.Registry.Standing.formerStays former same now = true →\n    former = some CapDAG.Registry.Standing.Standing.attached ∨\n      former = some (CapDAG.Registry.Standing.Standing.refused CapDAG.Registry.Standing.RefusedFor.noGreeting) ∧\n        same = true",
+      "statement": "∀ (former : Option CapDAG.Registry.Standing.Standing) (same callable : Bool) (now : CapDAG.Registry.Standing.Standing),\n  CapDAG.Registry.Standing.formerStays former same callable now = true →\n    former = some CapDAG.Registry.Standing.Standing.attached ∧ callable = true ∨\n      former = some (CapDAG.Registry.Standing.Standing.refused CapDAG.Registry.Standing.RefusedFor.noGreeting) ∧\n        same = true",
       "status": "proved",
       "evidence_trust": {
         "axioms": [
@@ -11037,16 +11037,16 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "22ebaa4639a82d58a3fe2694a6f86ff7400530b1bba89cd5d781f58b132305b8",
+      "fingerprint": "4b3969f2ab5cc4512a15d61d6eb6272dae0994056ddbb525c16b2d040dc0d01e",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Laws/Standing.lean",
         "start": {
-          "line": 60,
+          "line": 61,
           "column": 1
         },
         "end": {
-          "line": 66,
+          "line": 67,
           "column": 27
         }
       }
@@ -11058,7 +11058,7 @@ export const ASSURANCE = L.parseAssurance({
         "CapDAG.Registry.Standing.formerStays"
       ],
       "specifications": [],
-      "statement": "∀ (same : Bool),\n  CapDAG.Registry.Standing.formerStays (some CapDAG.Registry.Standing.Standing.attached) same\n      (CapDAG.Registry.Standing.Standing.heldBack CapDAG.Registry.Standing.HeldFor.greeting) =\n    true",
+      "statement": "∀ (same : Bool),\n  CapDAG.Registry.Standing.formerStays (some CapDAG.Registry.Standing.Standing.attached) same true\n      (CapDAG.Registry.Standing.Standing.heldBack CapDAG.Registry.Standing.HeldFor.greeting) =\n    true",
       "status": "proved",
       "evidence_trust": {
         "axioms": [
@@ -11068,7 +11068,7 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "26ba93d1d4ce858b228a83198464475c573bb956a61f31f06041f1981c203276",
+      "fingerprint": "baf63ad2a27a472044cd458d3e2bd99c1afddd548066884b125f0557e99d8262",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Laws/Standing.lean",
@@ -11077,8 +11077,8 @@ export const ASSURANCE = L.parseAssurance({
           "column": 1
         },
         "end": {
-          "line": 51,
-          "column": 74
+          "line": 52,
+          "column": 79
         }
       }
     },
@@ -17118,7 +17118,7 @@ export const ASSURANCE = L.parseAssurance({
           "column": 1
         },
         "end": {
-          "line": 152,
+          "line": 155,
           "column": 15
         }
       }
@@ -17218,11 +17218,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Registry/Standing.lean",
         "start": {
-          "line": 154,
+          "line": 157,
           "column": 1
         },
         "end": {
-          "line": 159,
+          "line": 162,
           "column": 79
         }
       }
@@ -18021,8 +18021,8 @@ export class CapdagFormal {
   serves(copies) {
     return this.#program.invoke("capdagFormal__call_l_CapDAG_dRegistry_dServe_dserves", [], [[L.list(sourceType()), copies]], L.value(L.option(L.NAT)));
   }
-  formerStays(former, same, now) {
-    return this.#program.invoke("capdagFormal__call_l_CapDAG_dRegistry_dStanding_dformerStays", [], [[L.option(standingType()), former], [L.BOOL, same], [standingType(), now]], L.value(L.BOOL));
+  formerStays(former, same, callable, now) {
+    return this.#program.invoke("capdagFormal__call_l_CapDAG_dRegistry_dStanding_dformerStays", [], [[L.option(standingType()), former], [L.BOOL, same], [L.BOOL, callable], [standingType(), now]], L.value(L.BOOL));
   }
   listingOf(lists, since) {
     return this.#program.invoke("capdagFormal__call_l_CapDAG_dRegistry_dStanding_dlistingOf", [], [[L.BOOL, lists], [L.BOOL, since]], L.value(registryAnswerType()));
