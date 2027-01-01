@@ -46,7 +46,7 @@ test('TEST25153: announcements follow the model', () => {
       const step = steps[op.op]();
       view = step.view;
       agree('announcement', script, at,
-        { ask: step.ask, ready: model.hostReady(view), silent: model.hostSilent(view), routes: model.hostRoutes(view) }, row.steps[at]);
+        { ask: step.ask, ready: model.hostReady(view), silent: model.hostSilent(view), timed: model.hostTimed(view), routes: model.hostRoutes(view) }, row.steps[at]);
     });
   });
 });
@@ -73,21 +73,28 @@ test('TEST25154: a cartridge at its host follows the model', () => {
 });
 
 // TEST25155: where an installed cartridge stands, what a registry's answer says
-// of a version, and which artifacts are twins.
+// of a version, which artifacts are twins, and when what stood of a cartridge goes on
+// standing beside its update.
 test('TEST25155: where a cartridge stands follows the model', () => {
   const listing = name => (name === null ? null : { kind: camel(name) });
+  const standingNamed = name => {
+    if (name === 'attached') return { kind: 'attached' };
+    if (name.startsWith('awaits_')) return { kind: 'heldBack', awaits: { kind: name.slice('awaits_'.length) } };
+    return { kind: 'refused', why: { kind: camel(name) } };
+  };
   for (const row of rowsOf('standing')) {
     const where = JSON.stringify(row);
     if (row.kind === 'decide') {
       const held = { listed: 'listed', not_listed: 'not_listed', unanswered: null };
-      const decision = model.standingOf({
+      const standing = model.standingOf({
         copy: row.copy, faulty: row.faulty, quarantined: row.quarantined, disabled: row.disabled,
         voucher: row.voucher === 'nobody' ? { kind: 'nobody' } : { kind: 'registry', held: listing(held[row.voucher]) },
         greeting: { kind: camel(row.greeting) },
       });
-      const said = decision.kind === 'greet' ? 'greet'
-        : decision.standing.kind === 'refused' ? decision.standing.why.kind : decision.standing.kind;
-      assert.equal(said, camel(row.decision), where);
+      assert.deepEqual(standing, standingNamed(row.standing), where);
+    } else if (row.kind === 'stays') {
+      const former = row.former === null ? null : standingNamed(row.former);
+      assert.equal(model.formerStays(former, row.same, row.callable, standingNamed(row.now)), row.stays, where);
     } else if (row.kind === 'answer') {
       assert.deepEqual(model.verdictAfter(listing(row.held), model.listingOf(row.lists, row.since)), listing(row.then), where);
     } else {

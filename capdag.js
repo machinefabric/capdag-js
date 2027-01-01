@@ -6723,6 +6723,10 @@ const CartridgeAttachmentErrorKind = Object.freeze({
   // the RegistryVerdict, which is one fact per registry rather than one per
   // cartridge that claims it.
   REGISTRY_UNVERIFIED: 'registry_unverified',
+  // The cartridge has not greeted its host yet: it is being started for the first
+  // time, to see what it can do, and is held back until it has said so. Nothing is
+  // to be done.
+  AWAITS_GREETING: 'awaits_greeting',
   // The cartridge was built against a different fabric registry manifest
   // version than this host is pinned to.
   FABRIC_MANIFEST_VERSION_MISMATCH: 'fabric_manifest_version_mismatch',
