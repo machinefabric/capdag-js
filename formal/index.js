@@ -504,28 +504,31 @@ export function hostedEventType() {
         case "ended":
           w.u32(1);
           return;
-        case "started":
+        case "keptCancelled":
           w.u32(2);
+          return;
+        case "started":
+          w.u32(3);
           L.NAT.encode(w, v.kept);
           return;
         case "startFailed":
-          w.u32(3);
-          return;
-        case "died":
           w.u32(4);
           return;
-        case "attach":
+        case "died":
           w.u32(5);
           return;
-        case "refuse":
+        case "attach":
           w.u32(6);
+          return;
+        case "refuse":
+          w.u32(7);
           L.BOOL.encode(w, v.atOnce);
           return;
         case "retire":
-          w.u32(7);
+          w.u32(8);
           return;
         case "expired":
-          w.u32(8);
+          w.u32(9);
           return;
         default:
           throw new L.MalformedError(`${String(v.kind)} is not a constructor of CapDAG.Bifaci.Hosted.HostedEvent`);
@@ -536,13 +539,14 @@ export function hostedEventType() {
       switch (c) {
         case 0: return ({ kind: "call" });
         case 1: return ({ kind: "ended" });
-        case 2: return ({ kind: "started", kept: L.NAT.decode(r) });
-        case 3: return ({ kind: "startFailed" });
-        case 4: return ({ kind: "died" });
-        case 5: return ({ kind: "attach" });
-        case 6: return ({ kind: "refuse", atOnce: L.BOOL.decode(r) });
-        case 7: return ({ kind: "retire" });
-        case 8: return ({ kind: "expired" });
+        case 2: return ({ kind: "keptCancelled" });
+        case 3: return ({ kind: "started", kept: L.NAT.decode(r) });
+        case 4: return ({ kind: "startFailed" });
+        case 5: return ({ kind: "died" });
+        case 6: return ({ kind: "attach" });
+        case 7: return ({ kind: "refuse", atOnce: L.BOOL.decode(r) });
+        case 8: return ({ kind: "retire" });
+        case 9: return ({ kind: "expired" });
         default: throw new L.MalformedError(`constructor index ${c} of CapDAG.Bifaci.Hosted.HostedEvent`);
       }
     },
@@ -2050,17 +2054,20 @@ export function hostedActType() {
         case "deliverKept":
           w.u32(5);
           return;
-        case "refuseKept":
+        case "endKept":
           w.u32(6);
           return;
-        case "stopAndRefuseKept":
+        case "refuseKept":
           w.u32(7);
           return;
-        case "stop":
+        case "stopAndRefuseKept":
           w.u32(8);
           return;
-        case "drain":
+        case "stop":
           w.u32(9);
+          return;
+        case "drain":
+          w.u32(10);
           return;
         default:
           throw new L.MalformedError(`${String(v.kind)} is not a constructor of CapDAG.Bifaci.Hosted.HostedAct`);
@@ -2075,10 +2082,11 @@ export function hostedActType() {
         case 3: return ({ kind: "keep" });
         case 4: return ({ kind: "refuseCall" });
         case 5: return ({ kind: "deliverKept" });
-        case 6: return ({ kind: "refuseKept" });
-        case 7: return ({ kind: "stopAndRefuseKept" });
-        case 8: return ({ kind: "stop" });
-        case 9: return ({ kind: "drain" });
+        case 6: return ({ kind: "endKept" });
+        case 7: return ({ kind: "refuseKept" });
+        case 8: return ({ kind: "stopAndRefuseKept" });
+        case 9: return ({ kind: "stop" });
+        case 10: return ({ kind: "drain" });
         default: throw new L.MalformedError(`constructor index ${c} of CapDAG.Bifaci.Hosted.HostedAct`);
       }
     },
@@ -5595,7 +5603,7 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "c80286503cd8b3e15d40c4f32dcabffb0b4cf8d1651057ceb1efcfc857fc0441",
+      "fingerprint": "5f9e7f6891a5bf05b79e25ee5fa32b71f95ba7bfab83dbe073bdfab454a391c7",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Bifaci/Laws/Hosted.lean",
@@ -5606,6 +5614,37 @@ export const ASSURANCE = L.parseAssurance({
         "end": {
           "line": 49,
           "column": 74
+        }
+      }
+    },
+    {
+      "name": "CapDAG.Bifaci.Hosted.cancel_ends_one_kept_call",
+      "relation": "lungo.law",
+      "subjects": [
+        "CapDAG.Bifaci.Hosted.Hosted.hostedOn"
+      ],
+      "specifications": [],
+      "statement": "∀ (h : CapDAG.Bifaci.Hosted.Hosted),\n  h.process = CapDAG.Bifaci.Hosted.HostedProcess.starting →\n    h.hostedOn CapDAG.Bifaci.Hosted.HostedEvent.keptCancelled =\n      { next := h, act := CapDAG.Bifaci.Hosted.HostedAct.endKept }",
+      "status": "proved",
+      "evidence_trust": {
+        "axioms": [
+          "propext"
+        ],
+        "depends_on_sorry": false
+      },
+      "assumptions": [],
+      "package": "capdagFormal",
+      "fingerprint": "9d3282fd6d0a94d82ed3969f3c41a16b289449fb2cd75be29a9e96519493c6ab",
+      "source": {
+        "package": "capdagFormal",
+        "file": "CapDAG/Bifaci/Laws/Hosted.lean",
+        "start": {
+          "line": 67,
+          "column": 1
+        },
+        "end": {
+          "line": 72,
+          "column": 29
         }
       }
     },
@@ -5627,7 +5666,7 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "bca851cc9112f21b5fcc4a5ae015777572651d82f4bd846bb510d68d8244c578",
+      "fingerprint": "07b0a28c54bb6f106a653a5197a3fd62aa3802c60a0bfb4bd306acbda9c252be",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Bifaci/Laws/Hosted.lean",
@@ -5659,7 +5698,7 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "11acb2c68fa62ce0df6d6d7554fe88470dc9370d583ce8f7e6bb4c406882981f",
+      "fingerprint": "ab78b8938e3477e953429d158b7640128db2d225d435eb8bc0d74970bf2fbc7f",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Bifaci/Laws/Hosted.lean",
@@ -5690,7 +5729,7 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "45ee800c70f5624a38014b9d23d47d5959269606fe97083ea4a6a989e9a61ecd",
+      "fingerprint": "e76b9fbb21d2738d51ee1cff0d7dd25a4494b9bc0dcc6b988ea66ecf2c40ca74",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Bifaci/Laws/Hosted.lean",
@@ -5722,16 +5761,16 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "70c2925ae6f74e341ce0096c20e812a88c838543bc6e752823bcb994dbb9896b",
+      "fingerprint": "723718417d35a55845196d66867d7f3b7a8e2b3ceb8d8c3abf280e0d5c31c34d",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Bifaci/Laws/Hosted.lean",
         "start": {
-          "line": 73,
+          "line": 80,
           "column": 1
         },
         "end": {
-          "line": 80,
+          "line": 87,
           "column": 43
         }
       }
@@ -5753,16 +5792,16 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "c123112a55b0af47f88e8b34d984415c05800f5e372e89e0dab99872a9cac7fa",
+      "fingerprint": "afbce9322e0d1587e96252ff10fbae5ee2daa753dfceeb2411e6ca6c9054cab0",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Bifaci/Laws/Hosted.lean",
         "start": {
-          "line": 90,
+          "line": 97,
           "column": 1
         },
         "end": {
-          "line": 95,
+          "line": 102,
           "column": 29
         }
       }
@@ -5785,7 +5824,7 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "52b79317950c20bc0f4fd8f8b38d0c4fe8775b20445af9072e2c4e1bb27d612a",
+      "fingerprint": "d23a30b20a0c117683123a91fa10c70d17a4ea4f2653d90b97bb9f233a63ff95",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Bifaci/Laws/Hosted.lean",
@@ -5817,7 +5856,7 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "c221cbcf316319ec880bcc1a6b1e84ae841ac14f1a78bd2ad26055dcac0030f5",
+      "fingerprint": "b41373ab249eab22a3a27e1ea83065b7ef617b47feafb947aa5d15eef4b89a29",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Bifaci/Laws/Hosted.lean",
@@ -5848,16 +5887,16 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "dd7c94c9138930614250ecb5a39f0fd9cb60d4d3433f494a63e01872d3127c52",
+      "fingerprint": "148164556eb0c7b4edcebc4879450e5ac212f3cc19dc38781c5e4b9b3c8c0ef9",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Bifaci/Laws/Hosted.lean",
         "start": {
-          "line": 67,
+          "line": 74,
           "column": 1
         },
         "end": {
-          "line": 71,
+          "line": 78,
           "column": 45
         }
       }
@@ -5881,16 +5920,16 @@ export const ASSURANCE = L.parseAssurance({
       },
       "assumptions": [],
       "package": "capdagFormal",
-      "fingerprint": "3b787fe3e6f53f0077ce7123097468828b4986b30647c8886290e54804e4dcb3",
+      "fingerprint": "11a2ca5c2ee7cb161556793ba0d0b88a30d0fe0b29e15d138d0ff4c402a68f0f",
       "source": {
         "package": "capdagFormal",
         "file": "CapDAG/Bifaci/Laws/Hosted.lean",
         "start": {
-          "line": 82,
+          "line": 89,
           "column": 1
         },
         "end": {
-          "line": 88,
+          "line": 95,
           "column": 29
         }
       }
@@ -13674,6 +13713,7 @@ export const ASSURANCE = L.parseAssurance({
       },
       "claims": [
         "CapDAG.Bifaci.Hosted.attach_disturbs_nothing",
+        "CapDAG.Bifaci.Hosted.cancel_ends_one_kept_call",
         "CapDAG.Bifaci.Hosted.delivers_only_when_usable",
         "CapDAG.Bifaci.Hosted.kept_calls_are_answered",
         "CapDAG.Bifaci.Hosted.late_start_brings_nothing_back",
@@ -13691,11 +13731,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Bifaci/Hosted.lean",
         "start": {
-          "line": 112,
+          "line": 118,
           "column": 1
         },
         "end": {
-          "line": 148,
+          "line": 158,
           "column": 25
         }
       }
@@ -13721,11 +13761,11 @@ export const ASSURANCE = L.parseAssurance({
         "package": "capdagFormal",
         "file": "CapDAG/Bifaci/Hosted.lean",
         "start": {
-          "line": 101,
+          "line": 107,
           "column": 1
         },
         "end": {
-          "line": 102,
+          "line": 108,
           "column": 109
         }
       }
@@ -16928,7 +16968,7 @@ export const ASSURANCE = L.parseAssurance({
           "column": 1
         },
         "end": {
-          "line": 141,
+          "line": 142,
           "column": 79
         }
       }
@@ -17303,8 +17343,8 @@ export const leanTypes = Object.freeze({
   "CapDAG.Bifaci.Hold.Fate": Object.freeze({ fingerprint: "287c07cbaf9f8303f377b195946980d3b6c6879385c95441c47b8abc31b26450", type: fateType }),
   "CapDAG.Bifaci.Hold.Unrouted": Object.freeze({ fingerprint: "3769228223b290d5716c50d0efda2d055a5dfc7236a0e9e58ea35852704fbe0f", type: unroutedType }),
   "CapDAG.Bifaci.Hosted.Hosted": Object.freeze({ fingerprint: "d477fea29784e09279af5309fdcc4ecf05a8f12ea90c897c3d982249f010d371", type: hostedType }),
-  "CapDAG.Bifaci.Hosted.HostedEvent": Object.freeze({ fingerprint: "031a2e008f46df00c4a94785534eafabe27aff7e22f9f6bd1f17cd722131005c", type: hostedEventType }),
-  "CapDAG.Bifaci.Hosted.HostedTurn": Object.freeze({ fingerprint: "26b3f2b181fb5440656e25fda490eea98f094a66a0921ed6fbf80937304e0b12", type: hostedTurnType }),
+  "CapDAG.Bifaci.Hosted.HostedEvent": Object.freeze({ fingerprint: "30a60eaae2974e76e14c55711d00e00960b092204ee8b81e7890827c9b70957a", type: hostedEventType }),
+  "CapDAG.Bifaci.Hosted.HostedTurn": Object.freeze({ fingerprint: "b445321e33c63f262f4dcaf0d328e16797947c9c36ac1f196c54473848c9f185", type: hostedTurnType }),
   "CapDAG.Bifaci.Pools.State": Object.freeze({ fingerprint: "20f7299c188d09234cda39e9cc356242e2b5bc56a09cf819d12d7f50fa24989b", type: stateType }),
   "CapDAG.Bifaci.Pools.Waiter": Object.freeze({ fingerprint: "48d81c7e41df114e88751bb5c1f4a84c16bac3ad28d8eacba141d45f92c79da0", type: waiterType }),
   "CapDAG.Bifaci.Pools.Arrival": Object.freeze({ fingerprint: "6bee196c56c330c4ef348f4dd5a68558b2d19105592969cc64a0e7150bd22451", type: poolsArrivalType }),
@@ -17354,7 +17394,7 @@ export const leanTypes = Object.freeze({
   "CapDAG.Bifaci.Announce.HostQuestion": Object.freeze({ fingerprint: "4db59df29b2161254f6951d5fa52a569d8be6ecd079d51aaa4d7e2f164638fa9", type: hostQuestionType }),
   "CapDAG.Bifaci.Hosted.HostedPlace": Object.freeze({ fingerprint: "8f47b15e108e670c824dbfc74d9461df721f5d1366c4041edd3b5f0fe22de023", type: hostedPlaceType }),
   "CapDAG.Bifaci.Hosted.HostedProcess": Object.freeze({ fingerprint: "fc7e4584cf44c02db6bd9ad4e6c80feadbcf551a80f437cbdb6d700e5a2ac60f", type: hostedProcessType }),
-  "CapDAG.Bifaci.Hosted.HostedAct": Object.freeze({ fingerprint: "971f1cc8ca46e17a58cde8316c8945053bec22a37d9356bbc5e2db36777a09e1", type: hostedActType }),
+  "CapDAG.Bifaci.Hosted.HostedAct": Object.freeze({ fingerprint: "6541057506d52347d3ebb9f35f09ac201072a5ce877b67147119723e45d4227b", type: hostedActType }),
   "CapDAG.Bifaci.Pools.Pool": Object.freeze({ fingerprint: "60bca9d670886c7830c76779ad692b4fbb6e4e30c0ce6b3e9d5a91a9b5b7b1e6", type: poolType }),
   "CapDAG.Detect.Rules": Object.freeze({ fingerprint: "b29b984315894498d060c0db21d0688a1c4494edb9982b616acb8b1d9f2d41b4", type: rulesType }),
   "CapDAG.Exec.WfAsk": Object.freeze({ fingerprint: "8631d4d1890834ec355cd337fcd38b53192373da2064b1da8d4ed4db1f720cd5", type: wfAskType }),

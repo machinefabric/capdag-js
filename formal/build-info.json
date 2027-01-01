@@ -36,12 +36,12 @@
     "CapDAG/Bifaci/Credit.lean": "aca7f1c2904127a3b4c626fd5f366c4dd84dddc0348c68864d9871ac212723ad",
     "CapDAG/Bifaci/Flow.lean": "5cf33f6ed91b7ac0d0b9c7a12aa5d3f266a44b28057269548632342c61d53fd2",
     "CapDAG/Bifaci/Hold.lean": "0efe63fa45375568e77e0bca4876e6cf9f20ae581f1fe178e61cb44e42694b4f",
-    "CapDAG/Bifaci/Hosted.lean": "782126a59cce42054b9039c02969b6458fd9ac141e05b17ff738c50249f228dd",
+    "CapDAG/Bifaci/Hosted.lean": "0fee9876c3c6b9932609e78c1ef888f2ac75fcf12da5c4def60e6672e2961fbf",
     "CapDAG/Bifaci/Laws/Announce.lean": "fb0eac46527a43f46adcb1db64701018d5f8142c22aa75ef241893911894e84a",
     "CapDAG/Bifaci/Laws/Credit.lean": "e8bd24a084bdb3355242148bdfc3d79b1c1e7846689d7902f6638f080ba2dd3b",
     "CapDAG/Bifaci/Laws/Flow.lean": "c083c48326d2f15cc2f4c1776cd576294ed56477a18c3fe1342e93971d42bc7b",
     "CapDAG/Bifaci/Laws/Hold.lean": "59572b547a4de0ae9c8d8916969a0786f7ad637abf81838c8460831c7bf6da76",
-    "CapDAG/Bifaci/Laws/Hosted.lean": "ac0fda3fa33b4df8e9d8db3294ff7fe52c345c782388c4e8165754bf398a16ad",
+    "CapDAG/Bifaci/Laws/Hosted.lean": "c55d78e539efecc11f2f43f03e6a0a62076e0eac99aba64793101db5ce681a60",
     "CapDAG/Bifaci/Laws/Pools.lean": "dcff57786f8cafa72ef6869a69520dd7ae831843f017e46643b06c818c394828",
     "CapDAG/Bifaci/Laws/Request.lean": "887845dcfce21892f90414b32521b07bb95c85c4bf7117412477a73af3b42cd9",
     "CapDAG/Bifaci/Pools.lean": "d908a12c733e27c4801581bedae058898e702ea27ad9e597a28cd123a94c8ace",
@@ -64,7 +64,7 @@
     "CapDAG/Registry/Laws/Serve.lean": "2a5a20172643a6d8a923a6264a0483447cb0aa30a7e161fecd3d40f2dc3e1333",
     "CapDAG/Registry/Laws/Standing.lean": "0725d7cd969b5a83f8c9ce427b01ee7d18606e03bedcb50fda174216fb477225",
     "CapDAG/Registry/Serve.lean": "aa8bb3cb2f213c3b662fea46430d3c5cff665f53fef7c7a108c9a575445295fb",
-    "CapDAG/Registry/Standing.lean": "7d044adbe48f0fcd1ccf3209bf8d75e591f201d67aa8cebe23e02ad12f05e7ac",
+    "CapDAG/Registry/Standing.lean": "44c563388d7a7ab2cbc032e1173cfabde93bf65b7f56969fc1bbdda62871f181",
     "CapDAG/Route.lean": "480055d187d89b8e4316d9ca45c3decca01fc5ec3372313edcc2a40a32a7c907",
     "CapDAG/RouteOrder.lean": "a39c9814fe6d37266f94e7d50153625afd327fd0f1232303e4ca3b63a050e076",
     "CapDAG/Run/Control.lean": "b56e932478efc0d7eae48d1e5dc2a6d1032ecbe649ee70501d8ed243dc92e852",
@@ -80,12 +80,12 @@
   "project": ".",
   "link_directives": [],
   "output_digests": {
-    "assurance.json": "bd6fe767fe533556ba28e9b2864621ca6c2f58cc3dc0a1e280471d60295b8b29",
-    "index.d.ts": "e5f45e813ef8085a29eddbb62fbc6500b4dd71025247ca90061bec7a90edee9c",
-    "index.js": "c66a436440eb836b5ffe30d620039ca7860017920cab32c6f06727ec602fa6b3"
+    "assurance.json": "5832e14b75aa798791611cf265682e8f76446a201b891a55e964feef2d1585ed",
+    "index.d.ts": "aff0612781f4dd31bdc89d60e790fe9b85d67444f7ad7628fa52319ca78e0d2c",
+    "index.js": "fcbd1dbe3817ed390a7769c676dd158b651c53c82505ed54b52f7e208428285b"
   },
   "platform_products": [
     "program.wasm"
   ],
-  "linked_program": "acc1bcdf8f8cf42b18813fbb38180c50bad1e38df57a9d1c282eecb9d63f3b49"
+  "linked_program": "107d35d377d431fe3b1160c5a0597a32dfcbd2a59ea88baf2050707aac1f1cee"
 }

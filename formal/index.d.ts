@@ -335,6 +335,10 @@ export type HostedEvent =
       readonly kind: "ended";
     }
   | {
+      /** The caller of a call kept for its start cancelled it. */
+      readonly kind: "keptCancelled";
+    }
+  | {
       /**
        * Its process started, greeted and passed its identity check, and `kept`
        * calls waited for it.
@@ -1435,6 +1439,10 @@ export type HostedAct =
       readonly kind: "deliverKept";
     }
   | {
+      /** End one kept call as its caller asked; the start goes on. */
+      readonly kind: "endKept";
+    }
+  | {
       /** Tell the kept calls why. */
       readonly kind: "refuseKept";
     }
@@ -2502,8 +2510,9 @@ export class CapdagFormal {
    */
   standingOf(facts: CartridgeFacts): StandingDecision;
   /**
-   * Of the artifacts on a host, named by their full identities, the places of
-   * those that share theirs with another.
+   * Of the artifacts a host would attach, named by their full identities, the places
+   * of those that share theirs with another. One that is refused or held back shuts
+   * out no other.
    *
    * Lean's CapDAG.Registry.Standing.twinsOf : List String → List Nat
    */
