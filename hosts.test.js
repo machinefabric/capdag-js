@@ -97,10 +97,10 @@ test('TEST25155: where a cartridge stands follows the model', () => {
   }
 });
 
-// TEST25165: a record is attached, with what it can do, or not, with why; one of
+// TEST25125: a record is attached, with what it can do, or not, with why; one of
 // neither shape, one that still names a lifecycle, and one without its registry
 // are refused, and what is read is written again as it was.
-test('TEST25165: a host announces only what it has decided', () => {
+test('TEST25125: a host announces only what it has decided', () => {
   const identity = { registry_url: null, channel: 'release', id: 'pdf', version: '1.0.0', sha256: 'aa' };
   const error = { kind: 'disabled', message: 'the operator disabled it', detected_at_unix_seconds: 7 };
   const groups = [{ name: 'default', caps: [{ urn: 'cap:echo' }], adapter_urns: [] }];
