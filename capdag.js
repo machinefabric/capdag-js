@@ -6321,28 +6321,6 @@ class CartridgeRepoServer {
 // ============================================================================
 
 /**
- * Reasons why a cartridge attachment attempt failed.
- * Mirrors Rust CartridgeAttachmentErrorKind.
- */
-const CartridgeLifecycle = Object.freeze({
-  // Discovery scan has found the version directory and is about
-  // to inspect it. Transient.
-  DISCOVERED: 'discovered',
-  // Reading cartridge.json, computing directory hash, validating
-  // on-disk install context. Hashing can take seconds for large
-  // model cartridges; runs on a background queue so other
-  // cartridges' inspections proceed in parallel.
-  INSPECTING: 'inspecting',
-  // Inspection succeeded; awaiting a verdict from the registry
-  // verifier service. Skipped for dev cartridges
-  // (registry_url == null) and bundle cartridges.
-  VERIFYING: 'verifying',
-  // Cleared every gate. Caps are registered with the engine and
-  // dispatch can route requests to this cartridge.
-  OPERATIONAL: 'operational',
-});
-
-/**
  * Format discriminator for release-key certificates.
  * Mirrors Rust `RELEASE_KEY_CERT_FORMAT` (bifaci/release_cert.rs).
  *
@@ -6714,6 +6692,10 @@ class RegistryVerdict {
   }
 }
 
+/**
+ * Reasons why a cartridge attachment attempt failed.
+ * Mirrors Rust CartridgeAttachmentErrorKind.
+ */
 const CartridgeAttachmentErrorKind = Object.freeze({
   INCOMPATIBLE: 'incompatible',
   MANIFEST_INVALID: 'manifest_invalid',
@@ -6849,8 +6831,9 @@ class CartridgeRuntimeStats {
 }
 
 /**
- * Full identity of an installed cartridge, including optional attachment error
- * and runtime statistics.
+ * An installed cartridge as its host announces it: attached, with what it can
+ * do; or not attached, with why. The host has decided, so there is nothing in
+ * between, and a record of neither shape is refused.
  * Mirrors Rust InstalledCartridgeRecord.
  */
 class InstalledCartridgeRecord {
@@ -6861,12 +6844,18 @@ class InstalledCartridgeRecord {
    * @param {string} opts.id
    * @param {string} opts.version
    * @param {string} opts.sha256
-   * @param {Array<Object>} [opts.capGroups=[]] - Cartridge's manifest cap_groups; each element is `{name, caps, adapter_urns}`.
-   * @param {CartridgeAttachmentError|null} [opts.attachmentError=null]
+   * @param {Array<Object>} [opts.capGroups=[]] - An attached cartridge's manifest cap_groups; each element is `{name, caps, adapter_urns}`. None on one that is not attached.
+   * @param {CartridgeAttachmentError|null} [opts.attachmentError=null] - Why the cartridge may not be used; null when it is attached.
+   * @param {Array<string>} [opts.declaredCaps=[]] - The caps, as URNs, its host knows a cartridge that is not attached declares. Nothing is routed by them.
    * @param {CartridgeRuntimeStats|null} [opts.runtimeStats=null]
-   * @param {string} [opts.lifecycle='discovered'] - One of `discovered` | `inspecting` | `verifying` | `operational`. Mutually exclusive with attachmentError; see `macfloom/docs/cartridge state machine.md`.
    */
-  constructor({ registryUrl = null, channel, id, version, sha256, capGroups = [], attachmentError = null, runtimeStats = null, lifecycle = 'discovered' }) {
+  constructor({ registryUrl = null, channel, id, version, sha256, capGroups = [], attachmentError = null, declaredCaps = [], runtimeStats = null }) {
+    if (attachmentError !== null && capGroups.length > 0) {
+      throw new Error(`cartridge '${id}' carries both an attachment error and cap_groups: one that is not attached has no caps to route to`);
+    }
+    if (attachmentError === null && declaredCaps.length > 0) {
+      throw new Error(`cartridge '${id}' is attached and carries declared_caps: its caps are its cap_groups`);
+    }
     this.registry_url = registryUrl;
     this.channel = channel;
     this.id = id;
@@ -6874,38 +6863,50 @@ class InstalledCartridgeRecord {
     this.sha256 = sha256;
     this.cap_groups = capGroups;
     this.attachment_error = attachmentError;
+    this.declared_caps = declaredCaps;
     this.runtime_stats = runtimeStats;
-    this.lifecycle = lifecycle;
   }
 
   toJSON() {
     const obj = {
+      // Always there, null for a dev cartridge: a record without it is refused.
+      registry_url: this.registry_url,
       channel: this.channel,
       id: this.id,
       version: this.version,
       sha256: this.sha256,
-      lifecycle: this.lifecycle,
     };
-    if (this.registry_url !== null) obj.registry_url = this.registry_url;
-    if (this.cap_groups && this.cap_groups.length > 0) obj.cap_groups = this.cap_groups;
+    if (this.cap_groups.length > 0) obj.cap_groups = this.cap_groups;
     if (this.attachment_error !== null) obj.attachment_error = this.attachment_error.toJSON();
+    if (this.declared_caps.length > 0) obj.declared_caps = this.declared_caps;
     if (this.runtime_stats !== null) obj.runtime_stats = this.runtime_stats.toJSON();
     return obj;
   }
 
   static fromJSON(d) {
+    if (d.registry_url === undefined) {
+      throw new Error(`cartridge '${d.id}' is missing registry_url: null for a dev install, its registry's URL otherwise`);
+    }
+    if ('lifecycle' in d) {
+      throw new Error(`cartridge '${d.id}' carries a lifecycle: a host announces only what it has decided, attached or not with why`);
+    }
+    const refused = d.attachment_error !== undefined && d.attachment_error !== null;
+    if (refused && 'cap_groups' in d) {
+      throw new Error(`cartridge '${d.id}' carries both attachment_error and cap_groups: one that is not attached has no caps to route to`);
+    }
+    if (!refused && 'declared_caps' in d) {
+      throw new Error(`cartridge '${d.id}' is attached and carries declared_caps: its caps are its cap_groups`);
+    }
     return new InstalledCartridgeRecord({
-      registryUrl: d.registry_url !== undefined ? d.registry_url : null,
+      registryUrl: d.registry_url,
       channel: d.channel,
       id: d.id,
       version: d.version,
       sha256: d.sha256,
-      capGroups: Array.isArray(d.cap_groups) ? d.cap_groups : [],
-      attachmentError: d.attachment_error ? CartridgeAttachmentError.fromJSON(d.attachment_error) : null,
+      capGroups: d.cap_groups ?? [],
+      attachmentError: refused ? CartridgeAttachmentError.fromJSON(d.attachment_error) : null,
+      declaredCaps: d.declared_caps ?? [],
       runtimeStats: d.runtime_stats ? CartridgeRuntimeStats.fromJSON(d.runtime_stats) : null,
-      // Default to 'discovered' (the safe sentinel) — never
-      // 'operational' — when the field is missing from the wire.
-      lifecycle: typeof d.lifecycle === 'string' ? d.lifecycle : 'discovered',
     });
   }
 
@@ -14259,7 +14260,6 @@ export {
   CartridgeRepoServer,
   CartridgeChannel,
   // Bifaci — cartridge attachment & runtime identity
-  CartridgeLifecycle,
   CartridgeAttachmentErrorKind,
   CartridgeAttachmentError,
   CartridgeRuntimeStats,
