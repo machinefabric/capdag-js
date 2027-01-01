@@ -1781,6 +1781,14 @@ export class CapdagFormal {
    */
   hostTick(v_: HostView): HostStep;
   /**
+   * Whether passing time still counts for the host, so that its clock runs: it is
+   * still to be heard, or something asked of it is kept. A host that has come to
+   * attach nothing is ready, and what was asked of it before is not forgotten.
+   *
+   * Lean's CapDAG.Bifaci.Announce.HostView.hostTimed : CapDAG.Bifaci.Announce.HostView → Bool
+   */
+  hostTimed(v_: HostView): boolean;
+  /**
    * Whether an error says that its host is there and refuses this one cartridge:
    * the host's own words for a cartridge it cannot start, will not start, or
    * lost while it was asked.

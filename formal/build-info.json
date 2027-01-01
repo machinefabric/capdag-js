@@ -1,5 +1,5 @@
 {
-  "build_key": "624a812951d5a51125f5b982f7f46305c96d9d664f8132d3cf2d89cbf00ba1c1",
+  "build_key": "d882a8f391ded32ad75e17470029405a3617f8e9942106f6124e7bb4f7fbba45",
   "lean_version": "4.34.1",
   "lean_githash": "5045d0056413266e57c625dcd7c365b10e377c52",
   "bir_version": 3,
@@ -32,12 +32,12 @@
     "<package:tagged_urn_formal>/TaggedUrn/Split.lean": "f65ebdd673c7e895cedc48f44abf6f58dc8446c53705806ca34a79f2240486c2",
     "<package:tagged_urn_formal>/TaggedUrn/Urn.lean": "6738702f276c103c5c680f9fae3994a80b4b1b354ba6878a22e5ae06ef8b3236",
     "<package:tagged_urn_formal>/lakefile.toml": "d84612abc4598b3b2ed8436aaa4ffe8f3b5cf85caf44866489a482be4e558501",
-    "CapDAG/Bifaci/Announce.lean": "482923d251a7f01d80f9fb4a19537ff9afa5fd4af77f55d974670328b78ab0f5",
+    "CapDAG/Bifaci/Announce.lean": "99e52d1278bf4b405fe9542319c4f30e0a43e2697da37ccdd6f1630e50f9d349",
     "CapDAG/Bifaci/Credit.lean": "aca7f1c2904127a3b4c626fd5f366c4dd84dddc0348c68864d9871ac212723ad",
     "CapDAG/Bifaci/Flow.lean": "5cf33f6ed91b7ac0d0b9c7a12aa5d3f266a44b28057269548632342c61d53fd2",
     "CapDAG/Bifaci/Hold.lean": "0efe63fa45375568e77e0bca4876e6cf9f20ae581f1fe178e61cb44e42694b4f",
     "CapDAG/Bifaci/Hosted.lean": "0fee9876c3c6b9932609e78c1ef888f2ac75fcf12da5c4def60e6672e2961fbf",
-    "CapDAG/Bifaci/Laws/Announce.lean": "3e484536dcaa5eb4d5cdbba197934b4130715b801752a93253028311d6c8af2d",
+    "CapDAG/Bifaci/Laws/Announce.lean": "aa9a833abee22d70b566431c536cb9c526b19f274e6f464ba64b81c291d2c6b2",
     "CapDAG/Bifaci/Laws/Credit.lean": "e8bd24a084bdb3355242148bdfc3d79b1c1e7846689d7902f6638f080ba2dd3b",
     "CapDAG/Bifaci/Laws/Flow.lean": "c083c48326d2f15cc2f4c1776cd576294ed56477a18c3fe1342e93971d42bc7b",
     "CapDAG/Bifaci/Laws/Hold.lean": "59572b547a4de0ae9c8d8916969a0786f7ad637abf81838c8460831c7bf6da76",
@@ -80,12 +80,12 @@
   "project": ".",
   "link_directives": [],
   "output_digests": {
-    "assurance.json": "97a6ca27993fcdf0c369a655e37d9265d6ba51d1bab99aac7cc4920f788111e7",
-    "index.d.ts": "6a8b1e88a4c2ec4a6999152a2874f0e43cec2a66b8e464e60da5beca9d205589",
-    "index.js": "b2eca63bf77cb32855057a6317e60266fcd19f636edcc2539faec6f66d50fc18"
+    "assurance.json": "a8043bc11e694e577c9d459b8c6c95fd55ea23562c93a95d9eca480ce1ab97c8",
+    "index.d.ts": "5f16689951e575cb0326ddfcf8ef64b6adf8634a6510cdad36426606418eed82",
+    "index.js": "9109bf266ed0c3708da8cde15fe485135691d2a6aca2ce348c2c11575f4dc8cb"
   },
   "platform_products": [
     "program.wasm"
   ],
-  "linked_program": "b7e3c60e9cbae68c69248b862db7e4bb04f7fd379eb4292bd592db3324a5bb89"
+  "linked_program": "407d5a8e11b37b9b7fa6b8d6c8903f3a54234fd9a0fba1c57c3ff486b4abd2ae"
 }
