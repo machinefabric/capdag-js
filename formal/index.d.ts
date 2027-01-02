@@ -316,6 +316,8 @@ export function unroutedType(): L.Type<Unrouted>;
 export interface Hosted {
   /** Lean's CapDAG.Bifaci.Hosted.Hosted.place. */
   readonly place: HostedPlace;
+  /** Its last start failed, and none has succeeded since. */
+  readonly failed: boolean;
   /** Lean's CapDAG.Bifaci.Hosted.Hosted.process. */
   readonly process: HostedProcess;
   /** The calls its running process serves. */
@@ -358,6 +360,10 @@ export type HostedEvent =
   | {
       /** The host looked: it is attached. */
       readonly kind: "attach";
+    }
+  | {
+      /** It is asked to try a cartridge again whose start failed. */
+      readonly kind: "again";
     }
   | {
       /** The host looked: it is refused. */
@@ -1389,7 +1395,7 @@ export type HostedPlace =
       readonly kind: "attached";
     }
   | {
-      /** On the host, and not to be used: refused or held back, with why. */
+      /** On the host, and not to be used: its host refused it or holds it back, with why. */
       readonly kind: "refused";
     }
   | {
@@ -1429,7 +1435,7 @@ export type HostedAct =
       readonly kind: "deliver";
     }
   | {
-      /** Start the process, and keep the call. */
+      /** Start the process, and keep the call there is. */
       readonly kind: "start";
     }
   | {
@@ -1970,6 +1976,12 @@ export class CapdagFormal {
    * Lean's CapDAG.Bifaci.Hosted.Hosted.hostedTaken : Bool → CapDAG.Bifaci.Hosted.Hosted
    */
   hostedTaken(attached: boolean): Hosted;
+  /**
+   * Whether it is in use: its host attached it, and its last start did not fail.
+   *
+   * Lean's CapDAG.Bifaci.Hosted.Hosted.inUse : CapDAG.Bifaci.Hosted.Hosted → Bool
+   */
+  inUse(h: Hosted): boolean;
   /**
    * Admit this ticket, if it is the one that is next.
    *
