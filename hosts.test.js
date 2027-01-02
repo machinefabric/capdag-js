@@ -51,9 +51,9 @@ test('TEST25153: announcements follow the model', () => {
   });
 });
 
-// TEST25154: a cartridge at its host.
+// TEST25154: a cartridge at its host. A start that no call asked for keeps none.
 test('TEST25154: a cartridge at its host follows the model', () => {
-  const keeps = { start: kept => kept + 1, keep: kept => kept + 1, endKept: kept => kept - 1, deliverKept: () => 0, refuseKept: () => 0, stopAndRefuseKept: () => 0 };
+  const keeps = { start: (kept, op) => (op === 'call' ? kept + 1 : kept), keep: kept => kept + 1, endKept: kept => kept - 1, deliverKept: () => 0, refuseKept: () => 0, stopAndRefuseKept: () => 0 };
   rowsOf('hosted').forEach((row, script) => {
     let hosted = model.hostedTaken(row.attached);
     let kept = 0;
@@ -63,10 +63,10 @@ test('TEST25154: a cartridge at its host follows the model', () => {
       if (op.op === 'refuse') event.atOnce = op.at_once;
       const turn = model.hostedOn(hosted, event);
       hosted = turn.next;
-      kept = keeps[turn.act.kind]?.(kept) ?? kept;
+      kept = keeps[turn.act.kind]?.(kept, op.op) ?? kept;
       const expected = row.steps[at];
       agree('cartridge', script, at,
-        { act: turn.act.kind, place: hosted.place.kind, process: hosted.process.kind, serving: Number(hosted.serving), kept },
+        { act: turn.act.kind, place: hosted.place.kind, in_use: model.inUse(hosted), process: hosted.process.kind, serving: Number(hosted.serving), kept },
         { ...expected, act: camel(expected.act) });
     });
   });
